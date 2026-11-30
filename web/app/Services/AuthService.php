@@ -58,6 +58,23 @@ class AuthService
             return null;
         }
 
+        if (! $user->canAccessErp()) {
+            $reason = $user->isArchivedEmployee() ? 'Staff archived' : 'Account inactive';
+            $this->auditService->log(
+                'auth.login.failed',
+                'users',
+                $user->id,
+                null,
+                ['login' => $login, 'channel' => $this->channel($request)],
+                $reason,
+                'failure',
+                $user->id,
+                $request
+            );
+
+            return null;
+        }
+
         $user->forceFill([
             'last_login_at' => now(),
             'failed_login_attempts' => 0,
@@ -652,6 +669,7 @@ class AuthService
                 $query->where('organisation_email', $login)
                     ->orWhere('primary_email', $login);
             })
+            ->whereNull('archived_at')
             ->whereNotNull('user_id')
             ->value('user_id');
 

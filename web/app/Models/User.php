@@ -78,6 +78,36 @@ class User extends Authenticatable
         return $this->belongsTo(Staff::class);
     }
 
+    public function linkedStaffRecord(bool $withTrashed = false): ?Staff
+    {
+        $query = $withTrashed ? Staff::withTrashed() : Staff::query();
+
+        if ($this->staff_id) {
+            $staff = (clone $query)->find($this->staff_id);
+            if ($staff) {
+                return $staff;
+            }
+        }
+
+        return (clone $query)->where('user_id', $this->id)->first();
+    }
+
+    public function isArchivedEmployee(): bool
+    {
+        $staff = $this->linkedStaffRecord(withTrashed: true);
+
+        return $staff !== null && $staff->isArchived();
+    }
+
+    public function canAccessErp(): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        return ! $this->isArchivedEmployee();
+    }
+
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
