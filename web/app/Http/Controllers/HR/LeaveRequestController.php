@@ -84,7 +84,9 @@ class LeaveRequestController extends Controller
             $selectedStaff->loadMissing('department');
             $staffBalances = $this->employeePortal->leaveBalancesFor($selectedStaff);
             $coverageDepartments = $this->coverages->departmentsRequiringCoverage($selectedStaff);
-            $eligibleCoverStaff = $this->coverages->eligibleCoverStaff($selectedStaff->id);
+            $eligibleCoverStaff = $this->coverages->eligibleCoverStaff($selectedStaff->id)
+                ->filter(fn ($cover) => $coverageDepartments->contains('id', (int) $cover->department_id))
+                ->values();
 
             $leaveTypeMeta = $leaveTypes->mapWithKeys(function ($type) use ($staffBalances) {
                 $def = $this->catalog->definitionForType($type);
@@ -133,34 +135,37 @@ class LeaveRequestController extends Controller
             'contact_postal_address' => ['nullable', 'string', 'max:255'],
             'is_emergency' => ['nullable', 'boolean'],
             'family_relation' => ['nullable', 'string', 'in:mother,father,child,spouse'],
-            'cover_staff_id' => ['nullable', 'array'],
-            'cover_staff_id.*' => ['nullable', 'integer', 'exists:staff,id'],
+            'cover_staff_id' => ['nullable', 'integer', 'exists:staff,id'],
             'medical_certificate' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'approve_immediately' => ['nullable', 'boolean'],
         ]);
 
         $employee = Staff::query()->excludePlatformOperators()->findOrFail($data['staff_id']);
         $coverageDepartments = $this->coverages->departmentsRequiringCoverage($employee);
-        $eligibleCoverStaff = $this->coverages->eligibleCoverStaff($employee->id)->keyBy('id');
-        $coverStaffByDepartment = $data['cover_staff_id'] ?? [];
+        $coverStaffId = (int) ($data['cover_staff_id'] ?? 0);
 
-        foreach ($coverageDepartments as $department) {
-            $field = 'cover_staff_id.'.$department->id;
-            $coverStaffId = (int) ($coverStaffByDepartment[$department->id] ?? 0);
+        if ($coverageDepartments->isNotEmpty()) {
+            $eligibleCoverStaff = $this->coverages->eligibleCoverStaff($employee->id)->keyBy('id');
             $coverStaff = $eligibleCoverStaff->get($coverStaffId);
+            $coverageDepartmentIds = $coverageDepartments->pluck('id')->map(fn ($id) => (int) $id);
 
-            if (! $coverStaff || (int) $coverStaff->department_id !== (int) $department->id) {
+            if (! $coverStaff || ! $coverageDepartmentIds->contains((int) $coverStaff->department_id)) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    $field => 'Select an eligible stand-in from '.$department->dept_name.'.',
+                    'cover_staff_id' => 'Select an eligible stand-in from one of the employee’s departments.',
                 ]);
             }
+
+            $data['cover_staff_id'] = $coverageDepartmentIds
+                ->mapWithKeys(fn ($departmentId) => [$departmentId => $coverStaffId])
+                ->all();
+        } else {
+            $data['cover_staff_id'] = [];
         }
 
         $hrStaff = $this->employeePortal->staffForUser($request->user());
         abort_unless($hrStaff, 403, 'Your user account is not linked to an employee profile.');
 
         $data['is_emergency'] = $request->boolean('is_emergency');
-        $data['cover_staff_id'] = $data['cover_staff_id'] ?? [];
         $approveImmediately = $request->boolean('approve_immediately', true);
 
         try {

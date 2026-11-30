@@ -15,10 +15,11 @@
         table.data { width: 100%; border-collapse: collapse; }
         table.data th { background: #123b52; color: #fff; text-align: left; padding: 6pt; }
         table.data td { border-bottom: 1px solid #dbe3eb; padding: 5pt 6pt; vertical-align: middle; }
-        .bar-track { background: #e2e8f0; height: 10pt; width: 100%; }
-        .bar { height: 10pt; }
-        .applications { background: #277da1; }
-        .enrollments { background: #43aa8b; }
+        .bar-table { width: 100%; border-collapse: collapse; }
+        table.data .bar-table td { border: 0; padding: 0; height: 8pt; line-height: 8pt; font-size: 1pt; }
+        .bar-applications { background: #277da1; }
+        .bar-enrollments { background: #43aa8b; }
+        .bar-remaining { background: #e2e8f0; }
         .legend { color: #475569; font-size: 8pt; margin: 6pt 0; }
         .note { color: #64748b; font-size: 8pt; margin-top: 12pt; }
     </style>
@@ -64,17 +65,26 @@
         </thead>
         <tbody>
             @forelse ($programBreakdown as $row)
+                @php
+                    $applicationsWidth = (int) ceil(min(100, $row['applications'] / $maxProgramCount * 100));
+                    $enrolledWidth = (int) ceil(min(100, $row['enrolled'] / $maxProgramCount * 100));
+                @endphp
                 <tr>
                     <td>{{ $row['name'] }}</td>
                     <td>{{ number_format($row['applications']) }}</td>
                     <td>{{ number_format($row['enrolled']) }}</td>
                     <td>
-                        <div class="bar-track">
-                            <div class="bar applications" style="width: {{ min(100, $row['applications'] / $maxProgramCount * 100) }}%;"></div>
-                        </div>
-                        <div class="bar-track" style="margin-top:2pt;">
-                            <div class="bar enrollments" style="width: {{ min(100, $row['enrolled'] / $maxProgramCount * 100) }}%;"></div>
-                        </div>
+                        <table class="bar-table" cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td class="bar-applications" width="{{ $applicationsWidth }}%">&nbsp;</td>
+                                <td class="bar-remaining" width="{{ 100 - $applicationsWidth }}%">&nbsp;</td>
+                            </tr>
+                            <tr><td colspan="2" style="height:2pt;line-height:2pt;">&nbsp;</td></tr>
+                            <tr>
+                                <td class="bar-enrollments" width="{{ $enrolledWidth }}%">&nbsp;</td>
+                                <td class="bar-remaining" width="{{ 100 - $enrolledWidth }}%">&nbsp;</td>
+                            </tr>
+                        </table>
                     </td>
                 </tr>
             @empty
@@ -95,17 +105,26 @@
         </thead>
         <tbody>
             @foreach ($trend as $row)
+                @php
+                    $applicationsWidth = (int) ceil(min(100, $row['applications'] / $maxTrendCount * 100));
+                    $enrollmentsWidth = (int) ceil(min(100, $row['enrollments'] / $maxTrendCount * 100));
+                @endphp
                 <tr>
                     <td>{{ $row['month'] }}</td>
                     <td>{{ number_format($row['applications']) }}</td>
                     <td>{{ number_format($row['enrollments']) }}</td>
                     <td>
-                        <div class="bar-track">
-                            <div class="bar applications" style="width: {{ min(100, $row['applications'] / $maxTrendCount * 100) }}%;"></div>
-                        </div>
-                        <div class="bar-track" style="margin-top:2pt;">
-                            <div class="bar enrollments" style="width: {{ min(100, $row['enrollments'] / $maxTrendCount * 100) }}%;"></div>
-                        </div>
+                        <table class="bar-table" cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td class="bar-applications" width="{{ $applicationsWidth }}%">&nbsp;</td>
+                                <td class="bar-remaining" width="{{ 100 - $applicationsWidth }}%">&nbsp;</td>
+                            </tr>
+                            <tr><td colspan="2" style="height:2pt;line-height:2pt;">&nbsp;</td></tr>
+                            <tr>
+                                <td class="bar-enrollments" width="{{ $enrollmentsWidth }}%">&nbsp;</td>
+                                <td class="bar-remaining" width="{{ 100 - $enrollmentsWidth }}%">&nbsp;</td>
+                            </tr>
+                        </table>
                     </td>
                 </tr>
             @endforeach

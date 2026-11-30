@@ -89,40 +89,29 @@
 
                 @if ($coverageDepartments->isNotEmpty())
                     <section class="uf-field">
-                        <label>While the employee is away (stand-in)</label>
-                        <p class="uf-hint">Select an eligible colleague from each department the employee covers. The stand-in will be asked to accept.</p>
-                        @foreach ($coverageDepartments as $department)
-                            @php
-                                $departmentCoverStaff = $eligibleCoverStaff->filter(
-                                    fn ($cover) => (int) $cover->department_id === (int) $department->id
-                                );
-                                $coverField = 'cover_staff_id.'.$department->id;
-                            @endphp
-                            <div class="uf-field">
-                                <label for="cover_staff_{{ $department->id }}">{{ $department->dept_name }} <span class="uf-req">*</span></label>
-                                <select
-                                    id="cover_staff_{{ $department->id }}"
-                                    name="cover_staff_id[{{ $department->id }}]"
-                                    class="tich-input"
-                                    required
-                                >
-                                    <option value="">Select stand-in</option>
-                                    @foreach ($departmentCoverStaff as $cover)
-                                        <option value="{{ $cover->id }}" @selected((string) old($coverField) === (string) $cover->id)>
-                                            {{ $cover->fullName() }}
-                                            @if ($cover->job_title) — {{ $cover->job_title }} @endif
-                                            @if ($cover->employee_number) ({{ $cover->employee_number }}) @endif
-                                        </option>
-                                    @endforeach
-                                </select>
-                                @if ($departmentCoverStaff->isEmpty())
-                                    <span class="uf-hint">No eligible stand-in is available in this department. Add an active employee with an account to continue.</span>
-                                @endif
-                                @if ($errors->has($coverField))
-                                    <span class="uf-hint" style="color:#b91c1c;">{{ $errors->first($coverField) }}</span>
-                                @endif
-                            </div>
-                        @endforeach
+                        <label for="cover_staff_id">While the employee is away (stand-in) <span class="uf-req">*</span></label>
+                        <p class="uf-hint">
+                            Select one eligible colleague from any of the employee’s departments to cover all duties:
+                            {{ $coverageDepartments->pluck('dept_name')->join(', ') }}.
+                            The stand-in will be asked to accept.
+                        </p>
+                        <select id="cover_staff_id" name="cover_staff_id" class="tich-input" required>
+                            <option value="">Select one stand-in</option>
+                            @foreach ($eligibleCoverStaff as $cover)
+                                <option value="{{ $cover->id }}" @selected((string) old('cover_staff_id') === (string) $cover->id)>
+                                    {{ $cover->fullName() }}
+                                    @if ($cover->department?->dept_name) — {{ $cover->department->dept_name }} @endif
+                                    @if ($cover->job_title) ({{ $cover->job_title }}) @endif
+                                    @if ($cover->employee_number) [{{ $cover->employee_number }}] @endif
+                                </option>
+                            @endforeach
+                        </select>
+                        @if ($eligibleCoverStaff->isEmpty())
+                            <span class="uf-hint">No eligible stand-in is available in the employee’s departments. Add an active employee with an account to continue.</span>
+                        @endif
+                        @if ($errors->has('cover_staff_id'))
+                            <span class="uf-hint" style="color:#b91c1c;">{{ $errors->first('cover_staff_id') }}</span>
+                        @endif
                     </section>
                 @endif
 
