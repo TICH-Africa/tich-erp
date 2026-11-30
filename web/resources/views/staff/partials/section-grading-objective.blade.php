@@ -60,7 +60,7 @@
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="allocation_id" value="{{ $allocation->id }}">
-                    <div class="tich-grid tich-grid--2" style="gap:1rem;">
+                    <div class="tich-grid tich-grid--3" style="gap:1rem;">
                         <div class="tich-form-group" style="margin:0;">
                             <label class="tich-label">Available from (date & time)</label>
                             <input type="datetime-local" name="available_from" class="tich-input" value="{{ $selected->available_from?->format('Y-m-d\TH:i') }}">
@@ -68,6 +68,10 @@
                         <div class="tich-form-group" style="margin:0;">
                             <label class="tich-label">Available until (date & time)</label>
                             <input type="datetime-local" name="available_until" class="tich-input" value="{{ $selected->available_until?->format('Y-m-d\TH:i') }}">
+                        </div>
+                        <div class="tich-form-group" style="margin:0;">
+                            <label class="tich-label">Time limit (minutes)</label>
+                            <input type="number" name="time_limit_minutes" class="tich-input" value="{{ old('time_limit_minutes', $selected->time_limit_minutes) }}" min="1" max="480">
                         </div>
                     </div>
                     <div class="tich-grading-availability-foot">
@@ -83,7 +87,7 @@
                                 Shuffle the question and answer order for every student
                             </label>
                         </div>
-                        <button type="submit" class="tich-btn tich-btn-secondary">Update availability</button>
+                        <button type="submit" class="tich-btn tich-btn-secondary">Update assessment settings</button>
                     </div>
                     <p class="tich-caption tich-mt-4">
                         Marks are calculated automatically from the answer key

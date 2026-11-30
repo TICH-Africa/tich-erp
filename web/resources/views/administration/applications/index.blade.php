@@ -79,6 +79,9 @@
                             <td>{{ ucfirst($student->enrollment_status) }}</td>
                             <td>
                                 <a href="{{ route('administration.applications.existing-student.show', $student->id) }}" class="tich-link">View</a>
+                                @if ($canEditStudentRecords)
+                                    <a href="{{ route('administration.applications.existing-student.edit', $student->id) }}" class="tich-link">Edit</a>
+                                @endif
                             </td>
                         </tr>
                     @empty

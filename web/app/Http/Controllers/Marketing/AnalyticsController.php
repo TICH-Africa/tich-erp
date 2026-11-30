@@ -6,12 +6,22 @@ use App\Http\Controllers\Controller;
 use App\Models\Marketing\Lead;
 use App\Models\Marketing\LeadActivity;
 use App\Models\Marketing\Report;
+use App\Models\Applicant;
 use App\Models\Student;
 use App\Models\AcademicProgram;
+use App\Services\PrintDocumentService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\View\View;
 
 class AnalyticsController extends Controller
 {
+    public function __construct(
+        protected PrintDocumentService $documents,
+    ) {}
+
     public function index(): View
     {
         // Leads overview
@@ -86,7 +96,7 @@ class AnalyticsController extends Controller
         $eventCount = \App\Models\Portal\Event::count();
         $heroSlideCount = \App\Models\Portal\CarouselSlide::count();
 
-        return view('marketing.analytics.index', [
+        return view('marketing.analytics.index', array_merge([
             'totalLeads' => $totalLeads,
             'leadsByStage' => $leadsByStage,
             'leadsBySource' => $leadsBySource,
@@ -109,6 +119,113 @@ class AnalyticsController extends Controller
             'pageCount' => $pageCount,
             'eventCount' => $eventCount,
             'heroSlideCount' => $heroSlideCount,
+        ], $this->studentAnalyticsData()));
+    }
+
+    public function downloadStudentAnalytics(): StreamedResponse
+    {
+        return $this->documents->downloadPdf(
+            'marketing.analytics.student-report',
+            $this->studentAnalyticsData(),
+            'student-admissions-analytics-'.now()->format('Y-m-d').'.pdf',
+            'landscape',
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function studentAnalyticsData(): array
+    {
+        $hasApplicants = Schema::hasTable('applicants');
+        $hasStudents = Schema::hasTable('students');
+
+        $totalApplications = $hasApplicants ? Applicant::query()->count() : 0;
+        $submittedApplications = $hasApplicants
+            ? Applicant::query()->whereNotNull('status')->where('status', '!=', 'draft')->count()
+            : 0;
+        $underReview = $hasApplicants
+            ? Applicant::query()
+                ->whereIn('status', ['submitted_admin', 'submitted', 'academic_review'])
+                ->where(function (Builder $query): void {
+                    $query->whereNull('academic_review_status')
+                        ->orWhereNotIn('academic_review_status', ['approved', 'rejected']);
+                })
+                ->count()
+            : 0;
+        $activeStudents = $hasStudents ? Student::query()->where('is_active', 1)->count() : 0;
+
+        $programs = Schema::hasTable('academic_programs')
+            ? AcademicProgram::query()->orderBy('program_name')->get(['id', 'program_code', 'program_name'])
+            : collect();
+        $applicationCounts = $hasApplicants
+            ? DB::table('applicants')
+                ->select('program_id', DB::raw('COUNT(*) as total'))
+                ->whereNotNull('status')
+                ->where('status', '!=', 'draft')
+                ->groupBy('program_id')
+                ->pluck('total', 'program_id')
+            : collect();
+        $studentCounts = $hasStudents
+            ? DB::table('students')
+                ->select('program_id', DB::raw('COUNT(*) as total'))
+                ->where('is_active', 1)
+                ->groupBy('program_id')
+                ->pluck('total', 'program_id')
+            : collect();
+
+        $programBreakdown = $programs->map(fn (AcademicProgram $program): array => [
+            'name' => trim(($program->program_code ? $program->program_code.' - ' : '').$program->program_name),
+            'applications' => (int) ($applicationCounts[$program->id] ?? 0),
+            'enrolled' => (int) ($studentCounts[$program->id] ?? 0),
         ]);
+
+        $unassignedApplications = (int) ($applicationCounts[null] ?? 0);
+        $unassignedStudents = (int) ($studentCounts[null] ?? 0);
+        if ($unassignedApplications > 0 || $unassignedStudents > 0) {
+            $programBreakdown->push([
+                'name' => 'Programme not assigned',
+                'applications' => $unassignedApplications,
+                'enrolled' => $unassignedStudents,
+            ]);
+        }
+
+        $trend = collect(range(11, 0))->map(function (int $monthsAgo) use ($hasApplicants, $hasStudents): array {
+            $month = now()->startOfMonth()->subMonths($monthsAgo);
+            $nextMonth = $month->copy()->addMonth();
+
+            $applications = $hasApplicants
+                ? Applicant::query()
+                    ->whereNotNull('status')
+                    ->where('status', '!=', 'draft')
+                    ->where('created_at', '>=', $month)
+                    ->where('created_at', '<', $nextMonth)
+                    ->count()
+                : 0;
+            $enrollments = $hasStudents
+                ? Student::query()
+                    ->where('is_active', 1)
+                    ->where('date_of_admission', '>=', $month->toDateString())
+                    ->where('date_of_admission', '<', $nextMonth->toDateString())
+                    ->count()
+                : 0;
+
+            return [
+                'month' => $month->format('M Y'),
+                'applications' => $applications,
+                'enrollments' => $enrollments,
+            ];
+        });
+
+        return [
+            'totalApplications' => $totalApplications,
+            'submittedApplications' => $submittedApplications,
+            'underReview' => $underReview,
+            'activeStudents' => $activeStudents,
+            'programBreakdown' => $programBreakdown,
+            'trend' => $trend,
+            'maxProgramCount' => max(1, (int) $programBreakdown->max(fn (array $row): int => max($row['applications'], $row['enrolled'])) ?: 0),
+            'maxTrendCount' => max(1, (int) $trend->max(fn (array $row): int => max($row['applications'], $row['enrollments'])) ?: 0),
+        ];
     }
 }

@@ -479,6 +479,7 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
         Route::post('/reports/{report}/distribute', [\App\Http\Controllers\Marketing\ReportsController::class, 'distribute'])->name('marketing.reports.distribute');
 
         Route::get('/analytics', [\App\Http\Controllers\Marketing\AnalyticsController::class, 'index'])->name('marketing.analytics.index');
+        Route::get('/analytics/students/pdf', [\App\Http\Controllers\Marketing\AnalyticsController::class, 'downloadStudentAnalytics'])->name('marketing.analytics.students.download');
 
         Route::get('/efundi', [\App\Http\Controllers\EfundiOpportunityAdminController::class, 'index'])->name('marketing.efundi.index');
         Route::get('/efundi/create', [\App\Http\Controllers\EfundiOpportunityAdminController::class, 'create'])->name('marketing.efundi.create');
@@ -785,10 +786,10 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
         Route::post('/applications/existing-student', [\App\Http\Controllers\Administration\ExistingStudentController::class, 'store'])->name('administration.applications.existing-student.store');
         Route::get('/applications/existing-student/{student}', [\App\Http\Controllers\Administration\ExistingStudentController::class, 'show'])->name('administration.applications.existing-student.show');
         Route::get('/applications/existing-student/{student}/edit', [\App\Http\Controllers\Administration\ExistingStudentController::class, 'edit'])
-            ->middleware('role:Admissions Officer')
+            ->middleware('role:Super Admin,Admissions Officer,Head of Admission,Head of Admissions')
             ->name('administration.applications.existing-student.edit');
         Route::put('/applications/existing-student/{student}', [\App\Http\Controllers\Administration\ExistingStudentController::class, 'update'])
-            ->middleware('role:Admissions Officer')
+            ->middleware('role:Super Admin,Admissions Officer,Head of Admission,Head of Admissions')
             ->name('administration.applications.existing-student.update');
 
         Route::get('/alumni', [\App\Http\Controllers\Administration\AlumniController::class, 'index'])->name('administration.alumni.index');

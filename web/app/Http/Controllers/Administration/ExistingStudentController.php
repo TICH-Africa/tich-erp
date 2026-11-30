@@ -392,7 +392,12 @@ class ExistingStudentController extends Controller
     {
         $user = auth()->user();
 
-        return $user !== null && $user->hasRole('Admissions Officer');
+        return $user !== null && $user->hasAnyRole([
+            'Super Admin',
+            'Admissions Officer',
+            'Head of Admission',
+            'Head of Admissions',
+        ]);
     }
 
     /**

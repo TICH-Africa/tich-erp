@@ -140,6 +140,22 @@ class LeaveRequestController extends Controller
         ]);
 
         $employee = Staff::query()->excludePlatformOperators()->findOrFail($data['staff_id']);
+        $coverageDepartments = $this->coverages->departmentsRequiringCoverage($employee);
+        $eligibleCoverStaff = $this->coverages->eligibleCoverStaff($employee->id)->keyBy('id');
+        $coverStaffByDepartment = $data['cover_staff_id'] ?? [];
+
+        foreach ($coverageDepartments as $department) {
+            $field = 'cover_staff_id.'.$department->id;
+            $coverStaffId = (int) ($coverStaffByDepartment[$department->id] ?? 0);
+            $coverStaff = $eligibleCoverStaff->get($coverStaffId);
+
+            if (! $coverStaff || (int) $coverStaff->department_id !== (int) $department->id) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    $field => 'Select an eligible stand-in from '.$department->dept_name.'.',
+                ]);
+            }
+        }
+
         $hrStaff = $this->employeePortal->staffForUser($request->user());
         abort_unless($hrStaff, 403, 'Your user account is not linked to an employee profile.');
 

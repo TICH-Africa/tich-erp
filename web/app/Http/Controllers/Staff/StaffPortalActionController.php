@@ -817,6 +817,7 @@ class StaffPortalActionController extends Controller
         $validated = $request->validate([
             'available_from' => ['nullable', 'date'],
             'available_until' => ['nullable', 'date', 'after_or_equal:available_from'],
+            'time_limit_minutes' => ['nullable', 'integer', 'min:1', 'max:480'],
             'show_results_immediately' => ['nullable', 'boolean'],
             'shuffle_questions' => ['nullable', 'boolean'],
         ]);
@@ -824,6 +825,7 @@ class StaffPortalActionController extends Controller
         $assessment->update([
             'available_from' => isset($validated['available_from']) ? now()->parse($validated['available_from']) : null,
             'available_until' => isset($validated['available_until']) ? now()->parse($validated['available_until']) : null,
+            'time_limit_minutes' => $validated['time_limit_minutes'] ?? null,
             'show_results_immediately' => (bool) ($validated['show_results_immediately'] ?? false),
             'shuffle_questions' => (bool) ($validated['shuffle_questions'] ?? false),
         ]);
@@ -833,7 +835,7 @@ class StaffPortalActionController extends Controller
             'allocation' => $allocation->id,
             'objective_assessment' => $assessment->id,
             'grading_tab' => 'objective',
-        ])->with('status', 'Assessment availability updated.');
+        ])->with('status', 'Assessment settings updated.');
     }
 
     /**

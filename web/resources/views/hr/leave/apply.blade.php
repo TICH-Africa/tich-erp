@@ -87,6 +87,45 @@
                     <textarea id="handover_notes" name="handover_notes" rows="2" class="tich-input">{{ old('handover_notes') }}</textarea>
                 </div>
 
+                @if ($coverageDepartments->isNotEmpty())
+                    <section class="uf-field">
+                        <label>While the employee is away (stand-in)</label>
+                        <p class="uf-hint">Select an eligible colleague from each department the employee covers. The stand-in will be asked to accept.</p>
+                        @foreach ($coverageDepartments as $department)
+                            @php
+                                $departmentCoverStaff = $eligibleCoverStaff->filter(
+                                    fn ($cover) => (int) $cover->department_id === (int) $department->id
+                                );
+                                $coverField = 'cover_staff_id.'.$department->id;
+                            @endphp
+                            <div class="uf-field">
+                                <label for="cover_staff_{{ $department->id }}">{{ $department->dept_name }} <span class="uf-req">*</span></label>
+                                <select
+                                    id="cover_staff_{{ $department->id }}"
+                                    name="cover_staff_id[{{ $department->id }}]"
+                                    class="tich-input"
+                                    required
+                                >
+                                    <option value="">Select stand-in</option>
+                                    @foreach ($departmentCoverStaff as $cover)
+                                        <option value="{{ $cover->id }}" @selected((string) old($coverField) === (string) $cover->id)>
+                                            {{ $cover->fullName() }}
+                                            @if ($cover->job_title) — {{ $cover->job_title }} @endif
+                                            @if ($cover->employee_number) ({{ $cover->employee_number }}) @endif
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @if ($departmentCoverStaff->isEmpty())
+                                    <span class="uf-hint">No eligible stand-in is available in this department. Add an active employee with an account to continue.</span>
+                                @endif
+                                @if ($errors->has($coverField))
+                                    <span class="uf-hint" style="color:#b91c1c;">{{ $errors->first($coverField) }}</span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </section>
+                @endif
+
                 <div class="uf-field">
                     <label for="medical_certificate">Supporting document (optional for sick leave)</label>
                     <input type="file" id="medical_certificate" name="medical_certificate" accept=".pdf,.jpg,.jpeg,.png">

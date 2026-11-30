@@ -14,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdmissionsOpsController extends Controller
 {
@@ -85,6 +84,12 @@ class AdmissionsOpsController extends Controller
             'search' => $search,
             'programId' => $programId,
             'programs' => $programs,
+            'canEditStudentRecords' => $request->user()?->hasAnyRole([
+                'Super Admin',
+                'Admissions Officer',
+                'Head of Admission',
+                'Head of Admissions',
+            ]) ?? false,
         ]);
     }
 

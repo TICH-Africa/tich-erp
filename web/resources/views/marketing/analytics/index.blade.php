@@ -3,7 +3,11 @@
 @section('title', 'Marketing Analytics')
 
 @section('department-content')
-    <x-page-toolbar title="Marketing Analytics" meta="Overview of all marketing activities and metrics" />
+    <x-page-toolbar title="Marketing Analytics" meta="Overview of all marketing activities and metrics">
+        <x-slot:actions>
+            <a href="{{ route('marketing.analytics.students.download') }}" class="tich-btn tich-btn-primary">Download Student Analytics PDF</a>
+        </x-slot:actions>
+    </x-page-toolbar>
 
     <div class="tich-grid tich-grid--4 tich-mt-4 tich-mb-4">
         <article class="tich-card tich-p-4">
@@ -23,6 +27,94 @@
             <p class="tich-caption tich-text-muted">Enrolled Students</p>
         </article>
     </div>
+
+    <section class="tich-card tich-p-4 tich-mb-4">
+        <h3 class="tich-h3">Student Recruitment and Enrolment</h3>
+        <p class="tich-caption tich-text-muted tich-mb-4">Application pipeline, active enrolments by programme, and 12-month trends.</p>
+        <div class="tich-grid tich-grid--4 tich-mb-4">
+            <article class="tich-card tich-p-4">
+                <h4 class="tich-h3">{{ number_format($totalApplications) }}</h4>
+                <p class="tich-caption tich-text-muted">All applications</p>
+            </article>
+            <article class="tich-card tich-p-4">
+                <h4 class="tich-h3">{{ number_format($submittedApplications) }}</h4>
+                <p class="tich-caption tich-text-muted">Submitted applications</p>
+            </article>
+            <article class="tich-card tich-p-4">
+                <h4 class="tich-h3">{{ number_format($underReview) }}</h4>
+                <p class="tich-caption tich-text-muted">Under review</p>
+            </article>
+            <article class="tich-card tich-p-4">
+                <h4 class="tich-h3">{{ number_format($activeStudents) }}</h4>
+                <p class="tich-caption tich-text-muted">Active enrolled students</p>
+            </article>
+        </div>
+
+        <h4 class="tich-h4 tich-mb-3">By Programme</h4>
+        <div class="tich-table-wrap">
+            <table class="tich-admin-table">
+                <thead>
+                    <tr>
+                        <th>Programme</th>
+                        <th>Submitted applications</th>
+                        <th>Enrolled</th>
+                        <th>Relative volume</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($programBreakdown as $row)
+                        <tr>
+                            <td>{{ $row['name'] }}</td>
+                            <td>{{ number_format($row['applications']) }}</td>
+                            <td>{{ number_format($row['enrolled']) }}</td>
+                            <td style="min-width: 180px;">
+                                <div style="background:#e2e8f0; height:8px; margin-bottom:4px;">
+                                    <div style="background:#277da1; height:8px; width:{{ min(100, $row['applications'] / $maxProgramCount * 100) }}%;"></div>
+                                </div>
+                                <div style="background:#e2e8f0; height:8px;">
+                                    <div style="background:#43aa8b; height:8px; width:{{ min(100, $row['enrolled'] / $maxProgramCount * 100) }}%;"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4">No programme data is available.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <h4 class="tich-h4 tich-mt-6 tich-mb-3">Monthly Trends (Last 12 Months)</h4>
+        <div class="tich-table-wrap">
+            <table class="tich-admin-table">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Submitted applications</th>
+                        <th>Enrolments</th>
+                        <th>Trend</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($trend as $row)
+                        <tr>
+                            <td>{{ $row['month'] }}</td>
+                            <td>{{ number_format($row['applications']) }}</td>
+                            <td>{{ number_format($row['enrollments']) }}</td>
+                            <td style="min-width: 180px;">
+                                <div style="background:#e2e8f0; height:8px; margin-bottom:4px;">
+                                    <div style="background:#277da1; height:8px; width:{{ min(100, $row['applications'] / $maxTrendCount * 100) }}%;"></div>
+                                </div>
+                                <div style="background:#e2e8f0; height:8px;">
+                                    <div style="background:#43aa8b; height:8px; width:{{ min(100, $row['enrollments'] / $maxTrendCount * 100) }}%;"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        <p class="tich-caption tich-text-muted tich-mt-3">Blue bars show submitted applications; green bars show active student enrolments.</p>
+    </section>
 
     <div class="tich-grid tich-grid--2 tich-mb-4">
         <section class="tich-card tich-p-4">
