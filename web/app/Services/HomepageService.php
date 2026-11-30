@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AcademicProgram;
+use App\Models\CurriculumVersion;
 use App\Models\Portal\BlogPost;
 use App\Models\Portal\CarouselSlide;
 use App\Models\Portal\Event;
@@ -29,6 +30,7 @@ class HomepageService
             'events' => $this->getUpcomingEvents(),
             'countdownEvent' => $this->getCountdownEvent(),
             'blogPosts' => $this->getLatestBlogPosts(),
+            'intakeBanner' => $this->getIntakeBanner(),
             'tickerMessage' => $this->settings->get('site.ticker_message', ''),
             'usingFallback' => [
                 'carousel' => $this->carouselUsesFallback,
@@ -254,6 +256,27 @@ class HomepageService
         return collect();
     }
 
+    public function getIntakeBanner(): ?object
+    {
+        if (! $this->tableExists('academic_programs') || ! $this->tableExists('curriculum_versions')) {
+            return null;
+        }
+
+        $hasPublishedIntake = CurriculumVersion::query()
+            ->applicationOptions()
+            ->where('status', 'published')
+            ->whereHas('program', fn ($query) => $query->where('status', 'active'))
+            ->exists();
+
+        if (! $hasPublishedIntake) {
+            return null;
+        }
+
+        return (object) [
+            'apply_url' => route('apply.index'),
+        ];
+    }
+
     public function getFeaturedResearch(): ?object
     {
         if ($this->tableExists('research_projects')) {
@@ -421,12 +444,14 @@ class HomepageService
 
     public function mapEventForPublic(Event $event): object
     {
-        return $this->mapEvent($event);
+        $event->loadMissing('media');
+
+        return $this->mapEvent($event, true);
     }
 
-    private function mapEvent(Event $event): object
+    private function mapEvent(Event $event, bool $withMedia = false): object
     {
-        return (object) [
+        $payload = (object) [
             'id' => $event->id,
             'title' => $event->title,
             'subtitle' => $event->subtitle,
@@ -449,6 +474,17 @@ class HomepageService
             'url' => route('events.show', ['event' => $event->slug ?: $event->id]),
             'slug' => $event->slug,
         ];
+
+        if ($withMedia) {
+            $payload->media = $event->media->map(fn ($media) => (object) [
+                'id' => $media->id,
+                'url' => $media->url(),
+                'type' => $media->file_type,
+                'caption' => $media->caption,
+            ])->values();
+        }
+
+        return $payload;
     }
 
     private function mapBlogPost(BlogPost $post, bool $withBody = false): object

@@ -4,6 +4,13 @@
     'fieldIdPrefix' => '',
 ])
 
+@php
+    $eventMedia = $event?->media ?? collect();
+    $newMediaCaptions = old('media_captions', []);
+    $newMediaRows = max(1, is_array($newMediaCaptions) ? count($newMediaCaptions) : 1);
+    $removedMediaIds = array_map('intval', old('remove_media_ids', []));
+@endphp
+
 <div class="tich-form-group">
     <label class="tich-label" @if ($fieldIdPrefix) for="{{ $fieldIdPrefix }}cover_image" @endif>Cover image</label>
     @if ($event?->coverImageUrl())
@@ -63,6 +70,86 @@
     />
 </div>
 
+<div class="tich-form-group" data-event-media-manager>
+    <label class="tich-label">Event photos and videos</label>
+    <p class="tich-caption tich-mt-2">Add photos or short videos from the event, whether it is upcoming or already past. Visitors see them on the event page with their captions.</p>
+
+    <div data-existing-event-media class="tich-event-media-editor-list">
+        @foreach ($eventMedia as $media)
+            <div class="tich-event-media-editor" data-existing-event-media-item>
+                <input type="hidden" name="existing_media_ids[]" value="{{ $media->id }}">
+                <div class="tich-event-media-editor__preview">
+                    @if ($media->file_type === 'video')
+                        <video src="{{ $media->url() }}" controls preload="metadata" playsinline></video>
+                    @else
+                        <img src="{{ $media->url() }}" alt="{{ $media->caption ?: $event->title }}" loading="lazy">
+                    @endif
+                </div>
+                <div class="tich-event-media-editor__fields">
+                    <label class="tich-label" for="{{ $fieldIdPrefix }}media_caption_{{ $media->id }}">Caption</label>
+                    <input
+                        type="text"
+                        id="{{ $fieldIdPrefix }}media_caption_{{ $media->id }}"
+                        name="existing_media_captions[{{ $media->id }}]"
+                        class="tich-input"
+                        maxlength="500"
+                        value="{{ old("existing_media_captions.$media->id", $media->caption) }}"
+                    >
+                    <label class="tich-event-media-editor__remove">
+                        <input type="checkbox" name="remove_media_ids[]" value="{{ $media->id }}" @checked(in_array($media->id, $removedMediaIds, true))>
+                        Remove this attachment
+                    </label>
+                </div>
+            </div>
+        @endforeach
+    </div>
+
+    <template data-existing-event-media-template>
+        <div class="tich-event-media-editor" data-existing-event-media-item>
+            <input type="hidden" name="existing_media_ids[]" value="" data-existing-media-id>
+            <div class="tich-event-media-editor__preview" data-existing-media-preview></div>
+            <div class="tich-event-media-editor__fields">
+                <label class="tich-label">Caption</label>
+                <input type="text" name="existing_media_captions[]" class="tich-input" maxlength="500" data-existing-media-caption>
+                <label class="tich-event-media-editor__remove">
+                    <input type="checkbox" name="remove_media_ids[]" value="" data-remove-existing-media>
+                    Remove this attachment
+                </label>
+            </div>
+        </div>
+    </template>
+
+    <div data-event-media-rows class="tich-event-media-editor-list">
+        @for ($mediaRow = 0; $mediaRow < $newMediaRows; $mediaRow++)
+            <div class="tich-event-media-editor" data-event-media-row>
+                <div class="tich-event-media-editor__fields">
+                    <label class="tich-label" for="{{ $fieldIdPrefix }}media_file_{{ $mediaRow }}">Photo or video</label>
+                    <input
+                        type="file"
+                        id="{{ $fieldIdPrefix }}media_file_{{ $mediaRow }}"
+                        name="media_files[]"
+                        class="tich-input"
+                        accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm"
+                    >
+                    <label class="tich-label" for="{{ $fieldIdPrefix }}media_new_caption_{{ $mediaRow }}">Caption</label>
+                    <input
+                        type="text"
+                        id="{{ $fieldIdPrefix }}media_new_caption_{{ $mediaRow }}"
+                        name="media_captions[]"
+                        class="tich-input"
+                        maxlength="500"
+                        value="{{ old("media_captions.$mediaRow") }}"
+                        placeholder="What is happening in this photo or video?"
+                    >
+                    <button type="button" class="tich-btn tich-btn-secondary" data-remove-event-media-row>Remove row</button>
+                </div>
+            </div>
+        @endfor
+    </div>
+    <button type="button" class="tich-btn tich-btn-secondary tich-mt-3" data-add-event-media-row>Add another photo or video</button>
+    <p class="tich-caption tich-mt-2">JPG, PNG, GIF, WebP, MP4, MOV, or WebM. Each file can be up to 50 MB; an event can hold up to 24 attachments.</p>
+</div>
+
 <div class="tich-form-group">
     <label class="tich-label" @if ($fieldIdPrefix) for="{{ $fieldIdPrefix }}start_datetime" @endif>Starts</label>
     <input
@@ -71,8 +158,8 @@
         @if ($fieldIdPrefix) id="{{ $fieldIdPrefix }}start_datetime" @endif
         class="tich-input"
         value="{{ old('start_datetime', isset($event) && $event->start_datetime ? $event->start_datetime->format('Y-m-d\\TH:i') : '') }}"
-        required
     >
+    <p class="tich-caption tich-mt-2">Optional. Leave the start and end blank when the date is not set.</p>
 </div>
 
 <div class="tich-form-group">

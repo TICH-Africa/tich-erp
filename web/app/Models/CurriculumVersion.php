@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -82,6 +83,15 @@ class CurriculumVersion extends Model
         }
 
         return $this->version_label;
+    }
+
+    public function scopeApplicationOptions(Builder $query): void
+    {
+        $query->whereNotNull('intake_year')
+            ->whereNotNull('intake_month')
+            ->whereNotIn('status', ['superseded'])
+            ->orderByDesc('intake_year')
+            ->orderByDesc('intake_month');
     }
 
     /**

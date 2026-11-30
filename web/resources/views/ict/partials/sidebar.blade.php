@@ -17,6 +17,9 @@
         @include('partials.navigation.department-me-reports-link', ['module' => 'ict'])
 
         <p class="tich-admin-sidebar__title tich-mt-4">Website content</p>
+        @can('site_settings.read')
+            @include('partials.navigation.sidebar-link', ['href' => route('site-settings.index', ['panel' => 'general']), 'label' => 'Page backgrounds', 'icon' => 'settings', 'active' => request()->routeIs('site-settings.*')])
+        @endcan
         @include('partials.navigation.sidebar-link', ['href' => route('ict.content.about.index'), 'label' => 'About Us', 'icon' => 'book-open', 'active' => request()->routeIs('ict.content.about.*')])
         @include('partials.navigation.sidebar-link', ['href' => route('ict.content.blogs.index'), 'label' => 'Blogs', 'icon' => 'layers', 'active' => request()->routeIs('ict.content.blogs.*')])
         @include('partials.navigation.sidebar-link', ['href' => route('ict.content.pages.index'), 'label' => 'Legal pages', 'icon' => 'file-text', 'active' => request()->routeIs('ict.content.pages.*'), 'badgeKey' => 'pages'])

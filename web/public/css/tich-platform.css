@@ -3606,6 +3606,116 @@ body.tich-body:has(.tich-admin) .tich-header--solid:not(.tich-header--over-hero)
     background: var(--tich-neutral);
 }
 
+.tich-intake-banner {
+    background: rgba(202, 224, 175, 0.9);
+    border-top: 1px solid rgba(108, 171, 51, 0.14);
+    border-bottom: 1px solid rgba(108, 171, 51, 0.14);
+    color: #17324d;
+}
+
+.tich-intake-banner__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    min-height: 15rem;
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+}
+
+.tich-intake-banner__copy {
+    max-width: 48rem;
+}
+
+.tich-intake-banner__eyebrow {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #3f621f;
+}
+
+.tich-intake-banner__title {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: clamp(2rem, 5vw, 3.75rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+    color: #17324d;
+}
+
+.tich-intake-banner__months {
+    display: inline-block;
+    font-size: clamp(0.875rem, 2.2vw, 1.5rem);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    white-space: nowrap;
+}
+
+.tich-intake-banner__text {
+    max-width: 42rem;
+    margin: 1rem 0 0;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    line-height: 1.65;
+    color: #29465c;
+}
+
+.tich-intake-banner__action {
+    flex: 0 0 auto;
+}
+
+.tich-intake-banner__button {
+    min-height: 3.75rem;
+    padding: 0.875rem 2rem;
+    background: #1669a6;
+    border-color: #1669a6;
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.tich-intake-banner__button:hover {
+    background: #125a8c;
+    border-color: #125a8c;
+    color: #ffffff;
+}
+
+.tich-intake-banner__button:focus-visible {
+    outline: 3px solid #17324d;
+    outline-offset: 4px;
+}
+
+@media (max-width: 767px) {
+    .tich-intake-banner__inner {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 1.75rem;
+        min-height: 0;
+        padding-top: 2.5rem;
+        padding-bottom: 2.5rem;
+    }
+
+    .tich-intake-banner__title {
+        font-size: clamp(2rem, 10vw, 3rem);
+    }
+
+    .tich-intake-banner__text {
+        font-size: 0.9375rem;
+    }
+
+    .tich-intake-banner__button {
+        width: 100%;
+    }
+}
+
 .tich-course-filters {
     display: flex;
     flex-wrap: wrap;
@@ -4034,6 +4144,48 @@ body.tich-body:has(.tich-admin) .tich-header--solid:not(.tich-header--over-hero)
     background-color: var(--study-page-bg, var(--tich-white));
 }
 
+.tich-section.tich-section--white.tich-research-hub--background,
+.tich-course-page-header,
+.tich-section--hero-plain,
+.tich-public-section-background {
+    background-color: var(--tich-public-section-background-color, #0b5b88);
+    background-image: var(--tich-public-section-overlay, linear-gradient(90deg, rgba(6, 50, 85, 0.90) 0%, rgba(10, 82, 124, 0.76) 58%, rgba(10, 82, 124, 0.64) 100%)), var(--tich-public-section-background-image, url('/images/graduation-parade-background.webp'));
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+.tich-public-page-head {
+    padding: 2.5rem;
+    border-radius: var(--radius-lg);
+    color: #ffffff;
+}
+
+.tich-public-page-head .tich-h1,
+.tich-public-page-head .tich-h2,
+[data-theme="dark"] .tich-public-page-head .tich-h1,
+[data-theme="dark"] .tich-public-page-head .tich-h2 {
+    color: #ffffff;
+}
+
+.tich-public-page-head .tich-text,
+.tich-public-page-head .tich-caption,
+[data-theme="dark"] .tich-public-page-head .tich-text,
+[data-theme="dark"] .tich-public-page-head .tich-caption {
+    color: rgba(255, 255, 255, 0.86);
+}
+
+.tich-public-page-head .tich-btn-ghost {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.72);
+}
+
+@media (max-width: 639px) {
+    .tich-public-page-head {
+        padding: 1.75rem 1.25rem;
+    }
+}
+
 .tich-research-hub--tinted h2.tich-h2,
 .tich-research-hub--tinted h3.tich-h3,
 .tich-research-hub--tinted .tich-text,
@@ -4050,6 +4202,15 @@ body.tich-body:has(.tich-admin) .tich-header--solid:not(.tich-header--over-hero)
 
 .tich-research-hub--tinted .tich-btn-secondary:hover {
     background-color: rgba(255, 255, 255, 0.14);
+}
+
+.tich-research-hub--background .tich-research-card,
+.tich-research-hub--background .tich-research-card__placeholder {
+    background: rgba(255, 255, 255, 0.94);
+}
+
+.tich-research-hub--background .tich-research-card__placeholder p {
+    color: #1f2937;
 }
 
 /* A pale study colour is the office's choice for that block, so it keeps the light theme's ink even
@@ -7096,7 +7257,7 @@ a.tich-notification-badge:hover {
 /* ??? Programs catalogue ??????????????????????????????????????????????? */
 
 .tich-section--hero-plain {
-    background: var(--tich-blue-dark);
+    background-color: var(--tich-blue-dark);
     border-bottom: 3px solid var(--tich-green);
 }
 
@@ -7348,7 +7509,7 @@ a.tich-notification-badge:hover {
 }
 
 [data-theme="dark"] .tich-course-page-header {
-    background: #1a1c1e;
+    background-color: #1a1c1e;
 }
 
 [data-theme="dark"] .tich-course-page-header__lead {
@@ -8351,7 +8512,7 @@ body.page-home .tich-header--over-hero.tich-header--solid .tich-theme-toggle:hov
 }
 
 [data-theme="dark"] .tich-section--hero-plain {
-    background: var(--tich-blue-light);
+    background-color: var(--tich-blue-light);
 }
 
 [data-theme="dark"] .tich-section--hero-plain .tich-text {
@@ -11370,6 +11531,100 @@ a.tich-tabs__btn {
     flex-wrap: wrap;
     gap: 0.75rem;
     margin-top: 1.5rem;
+}
+
+.tich-event-gallery {
+    margin-top: 2rem;
+}
+
+.tich-event-gallery__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.tich-event-gallery__item {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--tich-border, #e2e4e5);
+    border-radius: var(--radius-md, 0.5rem);
+    background: var(--tich-surface, #fff);
+}
+
+.tich-event-gallery__image,
+.tich-event-gallery__video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    background: #111827;
+}
+
+.tich-event-gallery__video {
+    object-fit: contain;
+}
+
+.tich-event-gallery__item figcaption {
+    padding: 0.75rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--tich-text, #1f2933);
+}
+
+.tich-event-media-editor-list {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.tich-event-media-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid var(--tich-border, #e2e4e5);
+    border-radius: var(--radius-md, 0.5rem);
+    background: var(--tich-surface, #fff);
+}
+
+.tich-event-media-editor__preview img,
+.tich-event-media-editor__preview video {
+    display: block;
+    width: 100%;
+    max-height: 10rem;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    border-radius: var(--radius-sm, 0.375rem);
+    background: #111827;
+}
+
+.tich-event-media-editor__preview video {
+    object-fit: contain;
+}
+
+.tich-event-media-editor[data-event-media-row] .tich-event-media-editor__fields {
+    grid-column: 1 / -1;
+}
+
+.tich-event-media-editor__fields {
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+}
+
+.tich-event-media-editor__remove {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+    .tich-event-media-editor {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* Public programme detail */

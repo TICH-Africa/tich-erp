@@ -7,7 +7,7 @@
     <x-animated-section animation="top">
         <article class="tich-section tich-article">
             <div class="tich-container" style="max-width: 48rem;">
-                <header>
+                <header class="tich-public-page-head tich-public-section-background">
                     <h1 class="tich-h1">{{ $page->title }}</h1>
                     @if (!empty($page->updated_at))
                         <p class="tich-caption tich-mt-2">Last updated {{ $page->updated_at->format('j F Y') }}</p>

@@ -66,7 +66,7 @@
                             <td>
                                 @if ($event->is_important && $event->start_datetime?->isPast())
                                     <span class="tich-caption">Started</span>
-                                @elseif ($event->is_important)
+                                @elseif ($event->is_important && $event->start_datetime)
                                     <span class="tich-badge tich-badge--info">Timer</span>
                                 @else
                                     <span class="tich-caption">-</span>
@@ -94,6 +94,7 @@
                                         data-is-featured="{{ $event->is_featured ? '1' : '0' }}"
                                         data-is-important="{{ $event->is_important ? '1' : '0' }}"
                                         data-cover-image-url="{{ $event->coverImageUrl() ?? '' }}"
+                                        data-event-media="{{ $event->media->map(fn ($media) => ['id' => $media->id, 'url' => $media->url(), 'type' => $media->file_type, 'caption' => $media->caption])->values()->toJson() }}"
                                     >
                                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                             <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
@@ -136,7 +137,7 @@
             </div>
             <form method="POST" action="{{ route('admin.events.store') }}" class="tich-modal__body" enctype="multipart/form-data">
                 @csrf
-                @include('admin.partials.event-form-fields', ['eventTypes' => $eventTypes, 'fieldIdPrefix' => 'create_'])
+                @include('admin.partials.event-form-fields', ['event' => null, 'eventTypes' => $eventTypes, 'fieldIdPrefix' => 'create_'])
                 <div class="tich-modal__footer">
                     <button type="button" class="tich-btn tich-btn-secondary" data-close-modal="event-create-modal">Cancel</button>
                     <button type="submit" class="tich-btn tich-btn-primary">Save event</button>
@@ -182,7 +183,9 @@
     </div>
 
     @push('scripts')
+    @include('admin.partials.tich-modal-assets')
     <x-asset.script path="js/tich-cms-editor.js" :defer="false" />
+    <x-asset.script path="js/tich-event-media.js" :defer="false" />
     <script>
         document.querySelectorAll('.event-edit-trigger').forEach(function (btn) {
             btn.addEventListener('click', function () {

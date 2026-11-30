@@ -176,11 +176,7 @@ class ApplicationService
         }
 
         return CurriculumVersion::query()
-            ->whereNotNull('intake_year')
-            ->whereNotNull('intake_month')
-            ->whereNotIn('status', ['superseded'])
-            ->orderByDesc('intake_year')
-            ->orderByDesc('intake_month')
+            ->applicationOptions()
             ->get()
             ->groupBy('program_id')
             ->all();
@@ -529,11 +525,7 @@ class ApplicationService
 
         return CurriculumVersion::query()
             ->where('program_id', $programId)
-            ->whereNotNull('intake_year')
-            ->whereNotNull('intake_month')
-            ->whereNotIn('status', ['superseded'])
-            ->orderByDesc('intake_year')
-            ->orderByDesc('intake_month')
+            ->applicationOptions()
             ->get();
     }
 

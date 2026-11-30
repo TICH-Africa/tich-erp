@@ -7,7 +7,7 @@
     <x-animated-section animation="top">
         <section class="tich-section" aria-labelledby="support-heading">
             <div class="tich-container">
-                <header class="tich-mb-8">
+                <header class="tich-public-page-head tich-public-section-background tich-mb-8">
                     <h1 id="support-heading" class="tich-h1">Support Us</h1>
                     <p class="tich-text tich-mt-2">Partner with TICH Fund to expand community health education across Africa.</p>
                 </header>

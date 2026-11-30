@@ -7,7 +7,7 @@
     <x-animated-section animation="top">
         <section class="tich-section tich-section--white" aria-labelledby="efundi-heading">
             <div class="tich-container">
-                <header class="tich-mb-8">
+                <header class="tich-public-page-head tich-public-section-background tich-mb-8">
                     <h1 id="efundi-heading" class="tich-h1">e-Fundi</h1>
                     <p class="tich-text tich-mt-2">
                         Jobs, internships, scholarships, and other opportunities for current students. New listings also appear in your student portal notifications.

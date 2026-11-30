@@ -7,7 +7,7 @@
     <x-animated-section animation="top">
         <section class="tich-section tich-section--white" aria-labelledby="contact-heading">
             <div class="tich-container">
-                <header class="tich-mb-8">
+                <header class="tich-public-page-head tich-public-section-background tich-mb-8">
                     <h1 id="contact-heading" class="tich-h1">Contact Us</h1>
                     <p class="tich-text tich-mt-2">Reach TICH admissions, research, and general enquiries.</p>
                 </header>

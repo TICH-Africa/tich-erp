@@ -14,15 +14,7 @@
 
     @include('components.home.blog-feed', ['blogPosts' => $blogPosts, 'usingFallback' => $usingFallback])
 
-    <section class="tich-section" id="about" aria-labelledby="home-about-heading" data-home-reveal data-home-reveal-cols="1">
-        <div class="tich-container tich-home-reveal">
-            <div class="tich-section__intro">
-                <h2 id="home-about-heading" class="tich-h2">About Us</h2>
-                <p class="tich-text">Learn about our vision, mission, and history.</p>
-            </div>
-            <div class="tich-mt-6">
-                <a href="{{ route('about') }}" class="tich-btn tich-btn-primary">Read About Us</a>
-            </div>
-        </div>
-    </section>
+    @if ($intakeBanner)
+        @include('components.home.intake-banner', ['intakeBanner' => $intakeBanner])
+    @endif
 @endsection

@@ -40,9 +40,9 @@
                         </td>
                         <td>{{ $event->title }}</td>
                         <td>{{ ucfirst(str_replace('_', ' ', $event->event_type)) }}</td>
-                        <td>{{ $event->start_datetime?->format('d M Y H:i') }}</td>
+                        <td>{{ $event->start_datetime?->format('d M Y H:i') ?? '-' }}</td>
                         <td>{{ $event->is_featured ? 'Hero' : '-' }}</td>
-                        <td>{{ $event->is_important ? ($event->start_datetime?->isPast() ? 'Started' : 'Timer') : '-' }}</td>
+                        <td>{{ $event->is_important ? ($event->start_datetime ? ($event->start_datetime->isPast() ? 'Started' : 'Timer') : '-') : '-' }}</td>
                         <td style="display:flex;gap:0.35rem;">
                             <button
                                 type="button"
@@ -61,6 +61,8 @@
                                 data-is-public="{{ $event->is_public ? '1' : '0' }}"
                                 data-is-featured="{{ $event->is_featured ? '1' : '0' }}"
                                 data-is-important="{{ $event->is_important ? '1' : '0' }}"
+                                data-cover-image-url="{{ $event->coverImageUrl() ?? '' }}"
+                                data-event-media="{{ $event->media->map(fn ($media) => ['id' => $media->id, 'url' => $media->url(), 'type' => $media->file_type, 'caption' => $media->caption])->values()->toJson() }}"
                             >Edit</button>
                             <form method="POST" action="{{ route('ict.content.events.destroy', ['event' => $event->id]) }}" onsubmit="return confirm('Delete this event?');">
                                 @csrf
@@ -82,7 +84,7 @@
             <div class="tich-modal__header"><h2 class="tich-h3">Add event</h2><button type="button" class="tich-squircle-btn" data-close-modal="event-create-modal">×</button></div>
             <form method="POST" action="{{ route('ict.content.events.store') }}" class="tich-modal__body" enctype="multipart/form-data">
                 @csrf
-                @include('admin.partials.event-form-fields', ['eventTypes' => $eventTypes, 'fieldIdPrefix' => 'create_'])
+                @include('admin.partials.event-form-fields', ['event' => null, 'eventTypes' => $eventTypes, 'fieldIdPrefix' => 'create_'])
                 <div class="tich-modal__footer">
                     <button type="button" class="tich-btn tich-btn-secondary" data-close-modal="event-create-modal">Cancel</button>
                     <button type="submit" class="tich-btn tich-btn-primary">Save</button>
@@ -111,6 +113,7 @@
     @push('scripts')
     @include('admin.partials.tich-modal-assets')
     <x-asset.script path="js/tich-cms-editor.js" :defer="false" />
+    <x-asset.script path="js/tich-event-media.js" :defer="false" />
     <script>
         document.querySelectorAll('.event-edit-trigger').forEach(function (btn) {
             btn.addEventListener('click', function () {

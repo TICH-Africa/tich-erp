@@ -61,6 +61,39 @@
                                 <p class="tich-text">More details for this event will be published soon.</p>
                             @endif
                         </x-animated-card>
+
+                        @if (! empty($event->media) && count($event->media))
+                            <x-animated-card animation="fade">
+                                <section class="tich-event-gallery" aria-labelledby="event-gallery-heading">
+                                    <h2 class="tich-h3" id="event-gallery-heading">Event photos and videos</h2>
+                                    <div class="tich-event-gallery__grid">
+                                        @foreach ($event->media as $media)
+                                            <figure class="tich-event-gallery__item">
+                                                @if ($media->type === 'video')
+                                                    <video
+                                                        src="{{ $media->url }}"
+                                                        class="tich-event-gallery__video"
+                                                        controls
+                                                        preload="metadata"
+                                                        playsinline
+                                                    ></video>
+                                                @else
+                                                    <img
+                                                        src="{{ $media->url }}"
+                                                        alt="{{ $media->caption ?: $event->title }}"
+                                                        class="tich-event-gallery__image"
+                                                        loading="lazy"
+                                                    >
+                                                @endif
+                                                @if (! empty($media->caption))
+                                                    <figcaption>{{ $media->caption }}</figcaption>
+                                                @endif
+                                            </figure>
+                                        @endforeach
+                                    </div>
+                                </section>
+                            </x-animated-card>
+                        @endif
                     </div>
 
                     <x-animated-card animation="right">

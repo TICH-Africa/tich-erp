@@ -52,11 +52,19 @@ class SiteSettingsController extends Controller
             'remove_logo' => ['nullable', 'boolean'],
             'og_image' => ['nullable', 'file', 'image', 'mimes:jpeg,jpg,png,gif,webp'],
             'remove_og_image' => ['nullable', 'boolean'],
+            'public_section_background' => ['nullable', 'file', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:5120'],
+            'remove_public_section_background' => ['nullable', 'boolean'],
+            'public_section_overlay_color' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'public_section_overlay_opacity' => ['nullable', 'numeric', 'min:0', 'max:1'],
         ]);
 
         $userId = (int) $request->user()->id;
         $previousLogo = $this->settings->get('site.logo_path');
         $previousOgImage = $this->settings->get('site.og_image_path');
+        $previousPublicBackground = $this->settings->get('site.public_section_background_path');
+        $replaceablePublicBackground = $previousPublicBackground && ! str_starts_with($previousPublicBackground, 'images/')
+            ? $previousPublicBackground
+            : null;
 
         $this->settings->set('site.institution_name', $validated['institution_name'], $userId, [
             'group_name' => 'identity',
@@ -123,13 +131,44 @@ class SiteSettingsController extends Controller
             ]);
         }
 
+        if ($request->boolean('remove_public_section_background')) {
+            if ($replaceablePublicBackground) {
+                $this->files->delete($replaceablePublicBackground, 'public');
+            }
+            $this->settings->set('site.public_section_background_path', null, $userId, [
+                'group_name' => 'appearance',
+                'label' => 'Public page heading background',
+                'value_type' => 'file_path',
+            ]);
+        } elseif ($request->hasFile('public_section_background')) {
+            $publicBackgroundPath = $this->files->replace($replaceablePublicBackground, $request->file('public_section_background'), 'site/public-background', 'public', null, true);
+            $this->settings->set('site.public_section_background_path', $publicBackgroundPath, $userId, [
+                'group_name' => 'appearance',
+                'label' => 'Public page heading background',
+                'value_type' => 'file_path',
+            ]);
+        }
+
+        if (array_key_exists('public_section_overlay_color', $validated)) {
+            $this->settings->set('site.public_section_overlay_color', strtolower($validated['public_section_overlay_color'] ?: '#0a527c'), $userId, [
+                'group_name' => 'appearance',
+                'label' => 'Public page heading overlay colour',
+            ]);
+        }
+        if (array_key_exists('public_section_overlay_opacity', $validated)) {
+            $this->settings->set('site.public_section_overlay_opacity', (string) ($validated['public_section_overlay_opacity'] ?? 0.76), $userId, [
+                'group_name' => 'appearance',
+                'label' => 'Public page heading overlay opacity',
+            ]);
+        }
+
         $this->auditService->log(
             'site_settings.general.updated',
             'site_settings',
             null,
             null,
             ['panel' => 'general'],
-            'Site identity settings updated',
+            'Site identity and page heading settings updated',
             'success',
             $userId,
             $request
@@ -137,7 +176,7 @@ class SiteSettingsController extends Controller
 
         return redirect()
             ->route('site-settings.index', ['panel' => 'general'])
-            ->with('status', 'Site identity settings saved.');
+            ->with('status', 'Site identity and page heading settings saved.');
     }
 
     public function storeSlide(Request $request): RedirectResponse

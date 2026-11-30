@@ -10,6 +10,8 @@
     $appleIcon = is_file(public_path('images/favicon-180.png'))
         ? \App\Support\PublicAsset::url('images/favicon-180.png')
         : $faviconUrl;
+    $publicHeadingBackgroundUrl = $siteMetaForHead['public_section_background_url'] ?? \App\Support\PublicAsset::url('images/graduation-parade-background.webp');
+    $publicHeadingOverlay = $siteMetaForHead['public_section_overlay'] ?? 'linear-gradient(90deg, rgba(10, 82, 124, 0.9) 0%, rgba(10, 82, 124, 0.76) 58%, rgba(10, 82, 124, 0.64) 100%)';
 @endphp
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
@@ -22,6 +24,13 @@
 <link rel="apple-touch-icon" href="{{ $appleIcon }}" sizes="180x180">
 <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
 @include('partials.theme-init')
+<style>
+    :root {
+        --tich-public-section-background-image: url({!! json_encode($publicHeadingBackgroundUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS) !!});
+        --tich-public-section-background-color: {!! $siteMetaForHead['public_section_overlay_color'] ?? '#0a527c' !!};
+        --tich-public-section-overlay: {!! $publicHeadingOverlay !!};
+    }
+</style>
 <link href="https://fonts.bunny.net/css?family=merriweather:400,700,900" rel="stylesheet" type="text/css" />
 <x-asset.stylesheet path="css/tich-platform.css" />
 <x-asset.stylesheet path="css/tich-unified-sidebar.css" />

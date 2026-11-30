@@ -7,7 +7,7 @@
     <x-animated-section animation="top">
         <section class="tich-section tich-mobile-app-page" aria-labelledby="mobile-app-heading">
             <div class="tich-container" style="max-width: 52rem;">
-                <header class="tich-mb-8">
+                <header class="tich-public-page-head tich-public-section-background tich-mb-8">
                     <h1 id="mobile-app-heading" class="tich-h1">TICH mobile app</h1>
                     <p class="tich-text tich-mt-2">
                         Employee, student, staff, and procurement portals on your phone - connected to the same TICH ERP account as the web.

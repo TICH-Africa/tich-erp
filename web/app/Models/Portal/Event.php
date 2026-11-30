@@ -4,6 +4,7 @@ namespace App\Models\Portal;
 
 use App\Models\Concerns\PrunesStoredFiles;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -11,6 +12,8 @@ use Illuminate\Validation\ValidationException;
 class Event extends Model
 {
     use PrunesStoredFiles;
+
+    public const MEDIA_ENTITY_TYPE = 'event';
 
     protected $table = 'events';
 
@@ -110,6 +113,21 @@ class Event extends Model
         }
 
         return Str::limit($slug, 300, '');
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (self $event): void {
+            $event->media()->get()->each(fn (EventMedia $media) => $media->delete());
+        });
+    }
+
+    public function media(): HasMany
+    {
+        return $this->hasMany(EventMedia::class, 'entity_id')
+            ->where('entity_type', self::MEDIA_ENTITY_TYPE)
+            ->orderBy('display_order')
+            ->orderBy('id');
     }
 
     public function coverImageUrl(): ?string

@@ -80,6 +80,22 @@ class SiteSettingsService
         );
         $logoUrl = $this->resolvedLogoUrl($logoPath);
         $ogImageUrl = $this->resolvedPublicAssetUrl($ogImagePath) ?? $logoUrl;
+        $publicBackgroundPath = trim((string) $this->get('site.public_section_background_path'));
+        $publicBackgroundUrl = $this->resolvedPublicAssetUrl($publicBackgroundPath)
+            ?: \App\Support\PublicAsset::url('images/graduation-parade-background.webp');
+        $publicOverlayColor = strtolower(trim((string) ($this->get('site.public_section_overlay_color') ?: '#0a527c')));
+        $publicOverlayOpacityValue = $this->get('site.public_section_overlay_opacity');
+        $publicOverlayOpacity = is_numeric($publicOverlayOpacityValue)
+            ? max(0, min(1, (float) $publicOverlayOpacityValue))
+            : 0.76;
+
+        if (! preg_match('/^#[0-9a-f]{6}$/', $publicOverlayColor)) {
+            $publicOverlayColor = '#0a527c';
+        }
+
+        [$publicOverlayRed, $publicOverlayGreen, $publicOverlayBlue] = sscanf($publicOverlayColor, '#%02x%02x%02x');
+        $publicOverlayRgb = implode(', ', [$publicOverlayRed, $publicOverlayGreen, $publicOverlayBlue]);
+        $publicOverlay = 'linear-gradient(90deg, rgba('.$publicOverlayRgb.', '.number_format(min(1, $publicOverlayOpacity * 1.18), 2, '.', '').') 0%, rgba('.$publicOverlayRgb.', '.number_format($publicOverlayOpacity, 2, '.', '').') 58%, rgba('.$publicOverlayRgb.', '.number_format($publicOverlayOpacity * 0.84, 2, '.', '').') 100%)';
 
         return [
             'institution_name' => $this->get('site.institution_name', $defaults['institution_name'] ?? $shortName),
@@ -99,6 +115,11 @@ class SiteSettingsService
             'brand_name' => $this->get('site.brand_name', $shortName),
             'brand_tagline' => $this->get('site.brand_tagline', $tagline),
             'ticker_message' => $this->get('site.ticker_message', ''),
+            'public_section_background_path' => $publicBackgroundPath !== '' ? $publicBackgroundPath : null,
+            'public_section_background_url' => $publicBackgroundUrl,
+            'public_section_overlay_color' => $publicOverlayColor,
+            'public_section_overlay_opacity' => $publicOverlayOpacity,
+            'public_section_overlay' => $publicOverlay,
         ];
     }
 

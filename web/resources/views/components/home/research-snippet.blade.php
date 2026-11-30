@@ -1,12 +1,8 @@
 @if ($research)
     @php
-        // The study's own colour paints this block, so that colour and not the visitor's theme has
-        // to pick the ink: --tinted carries pale words on a dark wash, --pale keeps dark words on a
-        // light wash even when the site is in dark mode.
         $wash = !empty($research->page_color) ? trim((string) $research->page_color) : null;
-        $washInk = $wash ? (!empty($research->page_dark) ? 'tinted' : 'pale') : null;
     @endphp
-<section class="tich-section tich-section--white tich-research-hub{{ $washInk ? ' tich-research-hub--'.$washInk : '' }}" id="research" @if ($wash) style="--study-page-bg: {{ $wash }};" @endif>
+<section class="tich-section tich-section--white tich-research-hub tich-research-hub--background tich-research-hub--tinted tich-public-section-background" id="research"@if ($wash) style="--study-page-bg: {{ $wash }};"@endif>
     <div class="tich-container">
         <div class="tich-grid tich-grid--2" style="align-items: center; gap: 2rem;" data-home-reveal data-home-reveal-cols="2">
             <div class="tich-home-reveal">

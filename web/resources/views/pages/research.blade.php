@@ -7,7 +7,7 @@
     <x-animated-section animation="top">
         <section class="tich-section" aria-labelledby="research-heading">
             <div class="tich-container">
-                <header class="tich-section__intro tich-mb-8">
+                <header class="tich-section__intro tich-public-page-head tich-public-section-background tich-mb-8">
                     <h1 id="research-heading" class="tich-h1">Research</h1>
                     <p class="tich-text tich-mt-2">A hub of research excellence linking classrooms to communities and policy.</p>
                 </header>

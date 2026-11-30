@@ -57,10 +57,12 @@
                                         <div class="tich-event-card__body">
                                             <span class="tich-event-card__tag">{{ strtoupper(str_replace('_', ' ', $event->event_type ?? 'EVENT')) }}</span>
                                             <h2 class="tich-event-card__title">{{ $event->title }}</h2>
-                                            @if (!empty($event->formatted_date) || !empty($event->venue))
+                                            @if (!empty($event->formatted_date) || !empty($event->venue) || empty($event->start_datetime))
                                                 <p class="tich-event-card__meta">
                                                     @if (!empty($event->formatted_date))
                                                         <span>{{ $event->formatted_date }}</span>
+                                                    @else
+                                                        <span>Date to be announced</span>
                                                     @endif
                                                     @if (!empty($event->formatted_date) && !empty($event->venue))
                                                         <span aria-hidden="true"> · </span>

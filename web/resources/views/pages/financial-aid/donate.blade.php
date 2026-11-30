@@ -4,7 +4,7 @@
 @section('meta_description', 'Express your interest in donating to TICH students. Our finance team will contact you to discuss donation options.')
 
 @section('content')
-    <header class="tich-course-page-header" style="background: linear-gradient(135deg, #166534 0%, #16a34a 100%);">
+    <header class="tich-course-page-header">
         <div class="tich-container">
             <h1 class="tich-course-page-header__title">Support Our Students</h1>
             <p class="tich-course-page-header__lead">

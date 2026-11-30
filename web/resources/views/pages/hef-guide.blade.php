@@ -7,7 +7,7 @@
     <x-animated-section animation="top">
         <section class="tich-section" aria-labelledby="hef-heading">
             <div class="tich-container">
-                <header class="tich-mb-8">
+                <header class="tich-public-page-head tich-public-section-background tich-mb-8">
                     <h1 id="hef-heading" class="tich-h1">Higher Education Finance Application guide</h1>
                     <p class="tich-text tich-mt-2">
                         HEF (Higher Education Funding) is Government of Kenya funding for university and college students.

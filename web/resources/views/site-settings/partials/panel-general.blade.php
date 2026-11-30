@@ -260,6 +260,35 @@
                 </div>
 
                 <div class="tich-form-group tich-mt-4">
+                    <label for="public_section_background" class="tich-label">Public page heading background</label>
+                    <div class="tich-mb-4" style="border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--tich-border);">
+                        <img src="{{ $siteMeta['public_section_background_url'] }}" alt="Current public page heading background" style="display:block; width:100%; height:150px; object-fit:cover;">
+                    </div>
+                    @if (! empty($siteMeta['public_section_background_path']))
+                        <label class="tich-text" style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+                            <input type="checkbox" name="remove_public_section_background" value="1">
+                            Remove custom background and restore the default
+                        </label>
+                    @endif
+                    <input type="file" id="public_section_background" name="public_section_background" accept="image/jpeg,image/png,image/webp,image/gif" class="tich-input">
+                    <p class="tich-caption tich-mt-2">Used on the homepage research section and shared public page headers. Wide images work best; maximum 5 MB.</p>
+                </div>
+
+                <div class="tich-grid tich-grid--2 tich-mt-4" style="gap:1rem;">
+                    <div class="tich-form-group">
+                        <label for="public_section_overlay_color" class="tich-label">Heading overlay colour</label>
+                        <input type="color" id="public_section_overlay_color" name="public_section_overlay_color" class="tich-input" required
+                            value="{{ old('public_section_overlay_color', $siteMeta['public_section_overlay_color'] ?? '#0a527c') }}">
+                    </div>
+                    <div class="tich-form-group">
+                        <label for="public_section_overlay_opacity" class="tich-label">Heading overlay opacity</label>
+                        <input type="number" id="public_section_overlay_opacity" name="public_section_overlay_opacity" class="tich-input" required
+                            min="0" max="1" step="0.05" value="{{ old('public_section_overlay_opacity', $siteMeta['public_section_overlay_opacity'] ?? 0.76) }}">
+                        <p class="tich-caption tich-mt-2">0 is clear; 1 is fully opaque.</p>
+                    </div>
+                </div>
+
+                <div class="tich-form-group tich-mt-4">
                     <label for="logo" class="tich-label">Site logo</label>
                     @if ($hasLogo)
                         <div class="tich-mb-4" style="display:flex; align-items:center; gap:1rem;">
