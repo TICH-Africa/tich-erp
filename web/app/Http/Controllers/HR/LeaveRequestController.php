@@ -84,9 +84,7 @@ class LeaveRequestController extends Controller
             $selectedStaff->loadMissing('department');
             $staffBalances = $this->employeePortal->leaveBalancesFor($selectedStaff);
             $coverageDepartments = $this->coverages->departmentsRequiringCoverage($selectedStaff);
-            $eligibleCoverStaff = $this->coverages->eligibleCoverStaff($selectedStaff->id)
-                ->filter(fn ($cover) => $coverageDepartments->contains('id', (int) $cover->department_id))
-                ->values();
+            $eligibleCoverStaff = $this->coverages->eligibleCoverStaffForDepartments($selectedStaff, $coverageDepartments);
 
             $leaveTypeMeta = $leaveTypes->mapWithKeys(function ($type) use ($staffBalances) {
                 $def = $this->catalog->definitionForType($type);
@@ -145,17 +143,18 @@ class LeaveRequestController extends Controller
         $coverStaffId = (int) ($data['cover_staff_id'] ?? 0);
 
         if ($coverageDepartments->isNotEmpty()) {
-            $eligibleCoverStaff = $this->coverages->eligibleCoverStaff($employee->id)->keyBy('id');
+            $eligibleCoverStaff = $this->coverages
+                ->eligibleCoverStaffForDepartments($employee, $coverageDepartments)
+                ->keyBy('id');
             $coverStaff = $eligibleCoverStaff->get($coverStaffId);
-            $coverageDepartmentIds = $coverageDepartments->pluck('id')->map(fn ($id) => (int) $id);
 
-            if (! $coverStaff || ! $coverageDepartmentIds->contains((int) $coverStaff->department_id)) {
+            if (! $coverStaff) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
                     'cover_staff_id' => 'Select an eligible stand-in from one of the employee’s departments.',
                 ]);
             }
 
-            $data['cover_staff_id'] = $coverageDepartmentIds
+            $data['cover_staff_id'] = $coverageDepartments->pluck('id')->map(fn ($id) => (int) $id)
                 ->mapWithKeys(fn ($departmentId) => [$departmentId => $coverStaffId])
                 ->all();
         } else {
