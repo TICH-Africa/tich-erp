@@ -653,4 +653,40 @@ class LeaveCoverageService
             ->orderBy('surname')
             ->get(['id', 'first_name', 'surname', 'employee_number', 'department_id', 'user_id', 'job_title']);
     }
+
+    /**
+     * Eligible staff whose home department or active role assignment matches one
+     * of the departments the applicant covers.
+     *
+     * @param  Collection<int, Department>  $departments
+     * @return Collection<int, Staff>
+     */
+    public function eligibleCoverStaffForDepartments(Staff $applicant, Collection $departments): Collection
+    {
+        $departmentIds = $departments
+            ->map(fn (Department $department) => (int) $department->id)
+            ->unique()
+            ->values();
+
+        if ($departmentIds->isEmpty()) {
+            return collect();
+        }
+
+        $roleAssignedUserIds = collect();
+        if (SchemaProbe::hasTable('user_roles')) {
+            $roleAssignedUserIds = DB::table('user_roles')
+                ->whereIn('department_id', $departmentIds->all())
+                ->where(function ($query) {
+                    $query->whereNull('expires_at')
+                        ->orWhere('expires_at', '>', now());
+                })
+                ->pluck('user_id')
+                ->map(fn ($userId) => (int) $userId);
+        }
+
+        return $this->eligibleCoverStaff($applicant->id)
+            ->filter(fn (Staff $candidate) => $departmentIds->contains((int) $candidate->department_id)
+                || $roleAssignedUserIds->contains((int) $candidate->user_id))
+            ->values();
+    }
 }
