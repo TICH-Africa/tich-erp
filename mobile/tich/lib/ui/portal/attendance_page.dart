@@ -30,6 +30,7 @@ class _AttendancePageState extends State<AttendancePage> {
   late Future<Map<String, dynamic>> _future;
   Object? _dataCache;
   bool _busy = false;
+  DateTime? _lastClockMutationAt;
   bool _offCampus = false;
   final _campusOther = TextEditingController();
   Object? _selectedCampusId;
@@ -118,14 +119,77 @@ class _AttendancePageState extends State<AttendancePage> {
       base['clock_in_status'] = Map<String, dynamic>.from(status);
     }
     TichScreenCache.write(_cacheKey, base);
+    _lastClockMutationAt = DateTime.now();
     if (mounted) setState(() => _dataCache = base);
+  }
+
+  /// Prefer the more advanced local "today" when a background GET races clock-in.
+  void _applyAttendanceSnapshot(Map<String, dynamic> data) {
+    final prev = _dataCache is Map<String, dynamic>
+        ? _dataCache as Map<String, dynamic>
+        : null;
+    if (prev != null && _shouldKeepLocalToday(prev, data)) {
+      final merged = Map<String, dynamic>.from(data);
+      merged['today'] = Map<String, dynamic>.from(prev['today'] as Map);
+      final status = prev['clock_in_status'];
+      if (status is Map) {
+        merged['clock_in_status'] = Map<String, dynamic>.from(status);
+      }
+      data = merged;
+    }
+    _dataCache = data;
+  }
+
+  bool _shouldKeepLocalToday(
+    Map<String, dynamic> prev,
+    Map<String, dynamic> next,
+  ) {
+    final prevToday = prev['today'] as Map?;
+    final nextToday = next['today'] as Map?;
+    if (prevToday == null) return false;
+    final prevIn = prevToday['clock_in_at'];
+    final nextIn = nextToday?['clock_in_at'];
+    if (prevIn != null && nextIn == null) return true;
+    final prevOut = prevToday['clock_out_at'];
+    final nextOut = nextToday?['clock_out_at'];
+    if (prevOut != null && nextOut == null && prevIn != null) return true;
+    if (_lastClockMutationAt != null &&
+        DateTime.now().difference(_lastClockMutationAt!) <
+            const Duration(seconds: 45)) {
+      if (prevIn != null && nextIn == null) return true;
+    }
+    return false;
+  }
+
+  void _applyOptimisticClockIn() {
+    final now = DateTime.now().toUtc().toIso8601String();
+    _mergeTodayFromMutation({
+      'today': {
+        'clock_in_at': now,
+        'clock_out_at': null,
+        'attendance_date': DateTime.now().toIso8601String().split('T').first,
+      },
+      'clock_in_status': {'needs_clock_out': true, 'needs_clock_in': false},
+    });
+  }
+
+  void _applyOptimisticClockOut() {
+    final base = _dataCache is Map<String, dynamic>
+        ? Map<String, dynamic>.from(_dataCache as Map<String, dynamic>)
+        : <String, dynamic>{};
+    final today = Map<String, dynamic>.from(base['today'] as Map? ?? {});
+    today['clock_out_at'] = DateTime.now().toUtc().toIso8601String();
+    _mergeTodayFromMutation({
+      'today': today,
+      'clock_in_status': {'needs_clock_out': false, 'needs_clock_in': false},
+    });
   }
 
   Future<void> _reload({bool fresh = false}) => tichRefreshCached<Map<String, dynamic>>(
       mounted: () => mounted,
       setState: setState,
       fetch: () => widget.api.attendance(fresh: fresh),
-      onData: (data) => _dataCache = data,
+      onData: _applyAttendanceSnapshot,
       persistKey: _cacheKey,
     );
 
@@ -133,8 +197,8 @@ class _AttendancePageState extends State<AttendancePage> {
     tichSilentReload(
       mounted: () => mounted,
       setState: setState,
-      fetch: () => widget.api.attendance(),
-      onData: (data) => _dataCache = data,
+      fetch: () => widget.api.attendance(fresh: true),
+      onData: _applyAttendanceSnapshot,
       persistKey: _cacheKey,
     );
   }
@@ -186,6 +250,7 @@ class _AttendancePageState extends State<AttendancePage> {
           payload['clock_in_campus_id'] = _selectedCampusId;
         }
       }
+      _applyOptimisticClockIn();
       final response = await widget.api.clockIn(payload);
       _mergeTodayFromMutation(response);
       await TichNotifications.instance
@@ -198,14 +263,15 @@ class _AttendancePageState extends State<AttendancePage> {
         const SnackBar(content: Text('Clocked in.')),
       );
       EmployeePortalNavSignals.onAttendanceChanged?.call();
-      unawaited(_reload(fresh: true));
     } on ApiException catch (e) {
       if (!mounted) return;
+      unawaited(_reload(fresh: true));
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(
               content: Text(tichFormatClockInDistanceMessage(e.message))));
     } catch (e) {
       if (!mounted) return;
+      unawaited(_reload(fresh: true));
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('$e')));
     } finally {
@@ -215,6 +281,7 @@ class _AttendancePageState extends State<AttendancePage> {
 
   Future<void> _clockOut() async {
     setState(() => _busy = true);
+    _applyOptimisticClockOut();
     try {
       final response = await widget.api.clockOut();
       _mergeTodayFromMutation(response);
@@ -226,9 +293,9 @@ class _AttendancePageState extends State<AttendancePage> {
         const SnackBar(content: Text('Clocked out.')),
       );
       EmployeePortalNavSignals.onAttendanceChanged?.call();
-      unawaited(_reload(fresh: true));
     } on ApiException catch (e) {
       if (!mounted) return;
+      unawaited(_reload(fresh: true));
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(
               content: Text(tichFormatClockInDistanceMessage(e.message))));

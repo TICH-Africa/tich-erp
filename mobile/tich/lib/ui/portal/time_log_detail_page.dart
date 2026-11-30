@@ -88,8 +88,6 @@ class _TimeLogDetailPageState extends State<TimeLogDetailPage> {
           }
         },
         persistKey: _cacheKey,
-        // User may pull to refresh while a field still has the keyboard up.
-        respectTypingGuard: false,
       );
 
   void _liveRefresh() {
@@ -653,21 +651,30 @@ class _DayEditor {
     final nextTasks = day['tasks_accomplished']?.toString() ?? '';
     final nextDepts = _dayDepts(day);
 
-    if (dirty) return;
+    final inDirty = timeIn.text.trim() != savedIn;
+    final outDirty = timeOut.text.trim() != savedOut;
+    final tasksDirty = tasks.text.trim() != savedTasks;
+    final deptsDirty = !_sameIds(deptIds, savedDepts);
 
-    tichSyncControllerText(timeIn, nextIn, focus: focusTimeIn);
-    tichSyncControllerText(timeOut, nextOut, focus: focusTimeOut);
-    tichSyncControllerText(tasks, nextTasks, focus: focusTasks);
-    if (!_sameIds(deptIds, nextDepts)) {
+    if (!timeInLocked && !inDirty) {
+      tichSyncControllerText(timeIn, nextIn, focus: focusTimeIn);
+    }
+    if (!timeOutLocked && !outDirty) {
+      tichSyncControllerText(timeOut, nextOut, focus: focusTimeOut);
+    }
+    if (!tasksDirty) {
+      tichSyncControllerText(tasks, nextTasks, focus: focusTasks);
+    }
+    if (!deptsDirty && !_sameIds(deptIds, nextDepts)) {
       deptIds
         ..clear()
         ..addAll(nextDepts);
     }
 
-    savedIn = nextIn;
-    savedOut = nextOut;
-    savedTasks = nextTasks;
-    savedDepts = nextDepts;
+    if (!inDirty && !timeInLocked) savedIn = nextIn;
+    if (!outDirty && !timeOutLocked) savedOut = nextOut;
+    if (!tasksDirty) savedTasks = nextTasks;
+    if (!deptsDirty) savedDepts = nextDepts;
   }
 
   /// Called once a save lands. A time still mid-typing keeps its older baseline
