@@ -7,7 +7,10 @@ All notable releases of the Flutter app (`com.tich.africa.tich`).
 ### Sync & reliability (Android + iOS)
 
 - Fix HTTP GET cache invalidation after writes (clock-in, leave, notifications, etc.) so lists update immediately instead of waiting up to ~25s.
-- Clock-in/out: optimistic UI from server response, forced badge refresh, fresh attendance refetch.
+- Clock-in/out: instant green clock-out button (optimistic UI + merge server response); stop stale in-flight GETs from overwriting today's attendance after clock-in/out.
+- Prevent in-flight GET responses from repopulating the dedupe cache after a mutation invalidates the path.
+- Time logs & forms: field-level sync on background refresh; respect keyboard/focus and IME composing; pull-to-refresh skips clobbering while typing.
+- Clock-in/out: forced badge refresh; background attendance polls use fresh GET when merging snapshots.
 - App resume: clear short-lived GET cache and nudge visible screens to refresh (throttled).
 - Bottom-nav badges: refresh on data-stale signal, resume, and after mutations (employee, student, staff, procurement).
 - Slightly faster background refresh when a screen opens with cached data (12s → 6s delay before first silent poll).

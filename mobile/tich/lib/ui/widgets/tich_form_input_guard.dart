@@ -22,6 +22,9 @@ void tichSyncControllerText(
   if (focus?.hasFocus == true) {
     return;
   }
+  if (controller.value.composing != TextRange.empty) {
+    return;
+  }
   if (controller.text == next) {
     return;
   }

@@ -106,6 +106,9 @@ class ApiClient {
 
   String? _cachedToken;
   final Map<String, _GetDedupeEntry> _getDedupe = {};
+  /// Bumped when a mutation invalidates a GET path so in-flight GETs cannot
+  /// write a stale body back into [_getDedupe].
+  final Map<String, int> _getVersions = {};
 
   static int _coldGetInflight = 0;
   static final Queue<Completer<void>> _coldGetWaiters = Queue();
@@ -229,6 +232,7 @@ class ApiClient {
       uri = uri.replace(queryParameters: query);
     }
     final key = uri.toString();
+    final versionAtStart = _getVersions[key] ?? 0;
     final now = DateTime.now();
     final existing = _getDedupe[key];
     if (existing?.inFlight != null && !bypassDedupe) {
@@ -245,10 +249,12 @@ class ApiClient {
     _getDedupe[key] = _GetDedupeEntry(inFlight: future);
     try {
       final body = await future;
-      _getDedupe[key] = _GetDedupeEntry(
-        body: body,
-        completedAt: DateTime.now(),
-      );
+      if ((_getVersions[key] ?? 0) == versionAtStart) {
+        _getDedupe[key] = _GetDedupeEntry(
+          body: body,
+          completedAt: DateTime.now(),
+        );
+      }
       return body;
     } catch (e) {
       _getDedupe.remove(key);
@@ -372,18 +378,20 @@ class ApiClient {
 
   void _invalidateGetCacheForMutation(String path) {
     final mutationPath = _apiPath(path);
+    final bumped = <String>[];
     _getDedupe.removeWhere((key, _) {
       final getPath = _apiPath(key);
-      if (getPath == mutationPath) {
-        return true;
+      final match = getPath == mutationPath ||
+          mutationPath.startsWith('$getPath/') ||
+          key.contains(mutationPath);
+      if (match) {
+        bumped.add(key);
       }
-      // POST /employee/attendance/clock-in must drop cached GET /employee/attendance.
-      if (mutationPath == getPath ||
-          mutationPath.startsWith('$getPath/')) {
-        return true;
-      }
-      return key.contains(mutationPath);
+      return match;
     });
+    for (final key in bumped) {
+      _getVersions[key] = (_getVersions[key] ?? 0) + 1;
+    }
     // Our own write is a staleness signal like a server push: screens still on
     // screen (the list behind a form, the drawer counts) refresh now instead of
     // waiting for the next poll, which matters while broadcasting is off.
