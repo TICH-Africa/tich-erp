@@ -133,6 +133,11 @@ class Staff extends Model
         return $this->belongsTo(Staff::class, 'archived_by');
     }
 
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null || $this->trashed();
+    }
+
     public function subordinates(): HasMany
     {
         return $this->hasMany(Staff::class, 'line_manager_id');

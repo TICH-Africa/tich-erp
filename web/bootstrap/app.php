@@ -47,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\PreventDuplicateFormSubmission::class,
             \App\Http\Middleware\SecurityHeaders::class,
             \App\Http\Middleware\RecordPlatformMetrics::class,
+            \App\Http\Middleware\DenyInactiveOrArchivedUser::class,
         ]);
 
         $middleware->api(append: [
@@ -54,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\PreventDuplicateFormSubmission::class,
             \App\Http\Middleware\SecurityHeaders::class,
             \App\Http\Middleware\RecordPlatformMetrics::class,
+            \App\Http\Middleware\DenyInactiveOrArchivedUser::class,
         ]);
 
         $middleware->alias([

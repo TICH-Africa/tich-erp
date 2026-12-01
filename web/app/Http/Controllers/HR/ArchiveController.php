@@ -59,6 +59,11 @@ class ArchiveController extends Controller
 
         $staff->delete();
 
+        if ($staff->user) {
+            $staff->user->update(['is_active' => false]);
+            $staff->user->tokens()->delete();
+        }
+
         $this->auditService->log(
             'hr.staff.archived',
             'staff',
