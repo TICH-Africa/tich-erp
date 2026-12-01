@@ -1042,7 +1042,8 @@ class WeeklyTimeLogService
             return null;
         }
 
-        [$windowStart, $windowEnd] = $this->portalComplianceWindow($today);
+        $windowEnd = $this->latestElapsedComplianceCutoff($today);
+        $windowStart = $windowEnd->copy()->subMonth()->startOfDay();
         $accountYear = (int) $windowEnd->year;
         $accountMonth = (int) $windowEnd->month;
         $monthLabel = Carbon::create($accountYear, $accountMonth, 1)->format('F Y');
@@ -1076,7 +1077,7 @@ class WeeklyTimeLogService
         }
 
         $today = ($today ?? now())->copy()->startOfDay();
-        [, $windowEnd] = $this->portalComplianceWindow($today);
+        $windowEnd = $this->latestElapsedComplianceCutoff($today);
 
         $monthsToCheck = [
             [(int) $windowEnd->year, (int) $windowEnd->month],
@@ -1085,9 +1086,7 @@ class WeeklyTimeLogService
         $priorCutoff = $windowEnd->copy()->subMonth()->startOfDay();
         $priorYear = (int) $priorCutoff->year;
         $priorMonth = (int) $priorCutoff->month;
-        if ($today->gt($this->monthlyComplianceCutoffDate($priorYear, $priorMonth))) {
-            $monthsToCheck[] = [$priorYear, $priorMonth];
-        }
+        $monthsToCheck[] = [$priorYear, $priorMonth];
 
         $merged = [];
         $seen = [];
@@ -1105,6 +1104,15 @@ class WeeklyTimeLogService
         }
 
         return $merged;
+    }
+
+    private function latestElapsedComplianceCutoff(Carbon $today): Carbon
+    {
+        $thisMonthCutoff = $this->monthlyComplianceCutoffDate((int) $today->year, (int) $today->month);
+
+        return $today->lt($thisMonthCutoff)
+            ? $thisMonthCutoff->subMonth()->startOfDay()
+            : $thisMonthCutoff;
     }
 
     /**
