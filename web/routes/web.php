@@ -1365,7 +1365,10 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
                 Route::get('/invitations', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'index'])->name('invitations.index');
                 Route::get('/invitations/create', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'create'])->name('invitations.create');
                 Route::post('/invitations', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'store'])->name('invitations.store');
+                Route::post('/invitations/paper', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'storePaper'])->name('invitations.store-paper');
                 Route::get('/invitations/{invitation}', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'show'])->name('invitations.show');
+                Route::post('/invitations/{invitation}/paper', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'uploadPaper'])->name('invitations.upload-paper');
+                Route::get('/invitations/{invitation}/paper', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'downloadPaper'])->name('invitations.download-paper');
             });
 
             Route::get('/offboarding', [\App\Http\Controllers\HR\OffboardingController::class, 'index'])->name('hr.offboarding.index');

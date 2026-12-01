@@ -95,4 +95,53 @@
 
         <button type="submit" class="tich-btn tich-btn-primary tich-mt-4" @disabled($templates->isEmpty())>Send to employee</button>
     </form>
+
+    <div class="tich-card tich-mt-8" style="padding: 1.25rem;">
+        <h2 class="tich-h4">Paper form completed offline</h2>
+        <p class="tich-caption">Use when the employee filled a printed questionnaire and HR is filing the scanned copy — no portal notification is sent.</p>
+
+        @error('paper')
+            <div class="tich-alert tich-alert--error tich-mt-4">{{ $message }}</div>
+        @enderror
+
+        <form method="POST" action="{{ route('hr.offboarding.questionnaires.invitations.store-paper') }}" enctype="multipart/form-data" class="uf-form tich-mt-4">
+            @csrf
+            <input type="hidden" name="staff_contract_id" value="{{ old('staff_contract_id', request('staff_contract_id')) }}">
+
+            <div class="uf-field">
+                <label for="paper_staff_id">Employee <span class="uf-req">*</span></label>
+                <select name="staff_id" id="paper_staff_id" class="tich-input" required>
+                    <option value="">Select staff</option>
+                    @foreach ($staffList as $member)
+                        <option value="{{ $member->id }}" @selected(old('staff_id', $preselectedStaffId) == $member->id)>
+                            {{ $member->fullName() }} · {{ $member->employee_number }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="uf-field">
+                <label for="paper_template_id">Questionnaire template <span class="uf-req">*</span></label>
+                <select name="template_id" id="paper_template_id" class="tich-input" required @disabled($templates->isEmpty())>
+                    <option value="">Select template</option>
+                    @foreach ($templates as $template)
+                        <option value="{{ $template->id }}" @selected(old('template_id') == $template->id)>{{ $template->title }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="uf-field">
+                <label for="paper_file">Upload document <span class="uf-req">*</span></label>
+                <input type="file" name="paper_file" id="paper_file" class="tich-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,application/pdf" required @disabled($templates->isEmpty())>
+                <p class="uf-hint">PDF, DOC/DOCX, or image (JPG, PNG, WebP). Max 20 MB.</p>
+            </div>
+
+            <div class="uf-field">
+                <label for="paper_notes">Notes (optional)</label>
+                <textarea name="paper_notes" id="paper_notes" class="tich-input" rows="2" maxlength="2000">{{ old('paper_notes') }}</textarea>
+            </div>
+
+            <button type="submit" class="tich-btn tich-btn-secondary tich-mt-4" @disabled($templates->isEmpty())>Save paper submission</button>
+        </form>
+    </div>
 @endsection
