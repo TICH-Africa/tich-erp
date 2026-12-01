@@ -98,6 +98,11 @@ Local reminders and limited background sync use **Workmanager** / notification A
 
 Same as Play: accounts are provisioned by the institution; erasure requests via organization / privacy policy contact.
 
+## App icon and privacy manifest
+
+- Icons are generated with `dart run flutter_launcher_icons` (`remove_alpha_ios: true` for App Store).
+- **Privacy manifest:** `ios/Runner/PrivacyInfo.xcprivacy` (required-reason APIs for UserDefaults / file timestamps).
+
 ## Engineering checklist
 
 - [ ] Bundle ID `com.tich.africa.tich` in Developer portal and Xcode

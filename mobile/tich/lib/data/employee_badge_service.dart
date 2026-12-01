@@ -73,11 +73,11 @@ class EmployeeBadgeService extends ChangeNotifier {
     if (_inFlight != null) {
       return _inFlight;
     }
-    _inFlight = _fetch().whenComplete(() => _inFlight = null);
+    _inFlight = _fetch(force: force).whenComplete(() => _inFlight = null);
     return _inFlight;
   }
 
-  Future<void> _fetch() async {
+  Future<void> _fetch({required bool force}) async {
     try {
       final results = await Future.wait([
         _api.attendance(fresh: force),

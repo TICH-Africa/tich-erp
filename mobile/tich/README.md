@@ -1,6 +1,6 @@
 # TICH mobile (`mobile/tich`)
 
-**Current release:** **1.0.0** (build **1**) — `pubspec.yaml` `version: 1.0.0+1`. See [`CHANGELOG.md`](CHANGELOG.md) and [`releases/v1.0.0/`](releases/v1.0.0/).
+**Current release:** **1.0.2** (build **3**) — `pubspec.yaml` `version: 1.0.2+3`. See [`CHANGELOG.md`](CHANGELOG.md), [`docs/store-readiness.md`](docs/store-readiness.md), and [`releases/v1.0.0/`](releases/v1.0.0/).
 
 Flutter client for the TICH ERP Laravel API - **My Employee Portal**.
 

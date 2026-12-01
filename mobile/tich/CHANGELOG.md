@@ -4,6 +4,14 @@ All notable releases of the Flutter app (`com.tich.africa.tich`).
 
 ## [Unreleased]
 
+### Store readiness (Play + App Store)
+
+- Fix release build error in `EmployeeBadgeService` (`force` not in scope on `_fetch`).
+- Generate and commit iOS `AppIcon.appiconset`; `remove_alpha_ios: true` for App Store transparency rules.
+- Add `PrivacyInfo.xcprivacy` (required-reason APIs) and link in Xcode project.
+- Add `ITSAppUsesNonExemptEncryption`, `NSPhotoLibraryAddUsageDescription` in `Info.plist`.
+- See `docs/store-readiness.md`.
+
 ### Sync & reliability (Android + iOS)
 
 - Fix HTTP GET cache invalidation after writes (clock-in, leave, notifications, etc.) so lists update immediately instead of waiting up to ~25s.
