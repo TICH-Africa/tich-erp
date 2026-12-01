@@ -61,7 +61,7 @@ class LeaveCoverageService
      */
     public function pendingForCoverStaff(Staff $coverStaff): Collection
     {
-        return LeaveRequestCoverage::query()
+        $coverages = LeaveRequestCoverage::query()
             ->with(['leaveRequest.staff', 'leaveRequest.leaveType', 'department', 'coverStaff'])
             ->where('cover_staff_id', $coverStaff->id)
             ->where('status', LeaveRequestCoverage::STATUS_PENDING)
@@ -71,6 +71,16 @@ class LeaveCoverageService
             })
             ->orderByDesc('id')
             ->get();
+
+        return $coverages
+            ->groupBy(fn (LeaveRequestCoverage $coverage) => $coverage->leave_request_id.':'.$coverage->cover_staff_id)
+            ->map(function (Collection $departmentCoverages): LeaveRequestCoverage {
+                $coverage = $departmentCoverages->first();
+                $coverage->setRelation('siblingCoverages', $departmentCoverages);
+
+                return $coverage;
+            })
+            ->values();
     }
 
     /**
@@ -100,6 +110,7 @@ class LeaveCoverageService
     {
         $required = $this->departmentsRequiringCoverage($applicant);
         $created = [];
+        $coverPersonNotifications = [];
 
         foreach ($required as $department) {
             $coverStaffId = (int) ($coverByDepartment[$department->id] ?? 0);
@@ -158,10 +169,14 @@ class LeaveCoverageService
             }
 
             if (! $samePersonAlreadyAccepted) {
-                $this->notifyCoverPerson($coverage->load('department'), $leaveRequest, $applicant, $coverStaff);
+                $coverPersonNotifications[$coverStaffId] = [$coverage->load('department'), $coverStaff];
             }
 
             $created[] = $coverage;
+        }
+
+        foreach ($coverPersonNotifications as [$coverage, $coverStaff]) {
+            $this->notifyCoverPerson($coverage, $leaveRequest, $applicant, $coverStaff);
         }
 
         return $created;
@@ -171,23 +186,35 @@ class LeaveCoverageService
     {
         $this->assertCanRespond($coverage, $actingStaff);
 
-        if ($coverage->isAccepted()) {
-            return $coverage;
-        }
-
         if ($coverage->isDeclined()) {
             throw new \InvalidArgumentException('This stand-in request was already declined.');
         }
 
-        $coverage->update([
-            'status' => LeaveRequestCoverage::STATUS_ACCEPTED,
-            'responded_at' => now(),
-            'response_notes' => filled($notes) ? trim($notes) : null,
-        ]);
+        $hasNewResponse = DB::transaction(function () use ($coverage, $actingStaff, $notes): bool {
+            $pendingCoverages = LeaveRequestCoverage::query()
+                ->where('leave_request_id', $coverage->leave_request_id)
+                ->where('cover_staff_id', $actingStaff->id)
+                ->where('status', LeaveRequestCoverage::STATUS_PENDING)
+                ->lockForUpdate()
+                ->get();
 
+            foreach ($pendingCoverages as $pendingCoverage) {
+                $pendingCoverage->update([
+                    'status' => LeaveRequestCoverage::STATUS_ACCEPTED,
+                    'responded_at' => now(),
+                    'response_notes' => filled($notes) ? trim($notes) : null,
+                ]);
+            }
+
+            return $pendingCoverages->isNotEmpty();
+        });
+
+        $coverage->refresh();
         $coverage->loadMissing(['leaveRequest.staff', 'leaveRequest.leaveType', 'department', 'coverStaff']);
-        $this->notifyApplicantOfResponse($coverage, accepted: true);
-        $this->notifyCoverPersonOfOwnResponse($coverage, accepted: true);
+        if ($hasNewResponse) {
+            $this->notifyApplicantOfResponse($coverage, accepted: true);
+            $this->notifyCoverPersonOfOwnResponse($coverage, accepted: true);
+        }
 
         $leave = $coverage->leaveRequest;
         if ($leave && $leave->overall_status === 'approved') {
@@ -209,12 +236,30 @@ class LeaveCoverageService
             throw new \InvalidArgumentException('You already have leave cover access for this request and cannot decline it.');
         }
 
-        $coverage->update([
-            'status' => LeaveRequestCoverage::STATUS_DECLINED,
-            'responded_at' => now(),
-            'response_notes' => filled($notes) ? trim($notes) : null,
-        ]);
+        DB::transaction(function () use ($coverage, $actingStaff, $notes): void {
+            $pendingCoverages = LeaveRequestCoverage::query()
+                ->where('leave_request_id', $coverage->leave_request_id)
+                ->where('cover_staff_id', $actingStaff->id)
+                ->whereIn('status', [LeaveRequestCoverage::STATUS_PENDING, LeaveRequestCoverage::STATUS_ACCEPTED])
+                ->lockForUpdate()
+                ->get();
 
+            foreach ($pendingCoverages as $pendingCoverage) {
+                if ($pendingCoverage->isAccepted()
+                    && $pendingCoverage->access_granted_at
+                    && ! $pendingCoverage->access_revoked_at) {
+                    throw new \InvalidArgumentException('You already have leave cover access for this request and cannot decline it.');
+                }
+
+                $pendingCoverage->update([
+                    'status' => LeaveRequestCoverage::STATUS_DECLINED,
+                    'responded_at' => now(),
+                    'response_notes' => filled($notes) ? trim($notes) : null,
+                ]);
+            }
+        });
+
+        $coverage->refresh();
         $coverage->loadMissing(['leaveRequest.staff', 'leaveRequest.leaveType', 'department', 'coverStaff']);
         $this->notifyApplicantOfResponse($coverage, accepted: false);
         $this->notifyCoverPersonOfOwnResponse($coverage, accepted: false);
@@ -504,11 +549,11 @@ class LeaveCoverageService
             return;
         }
 
-        $dept = $coverage->department?->dept_name ?? 'department';
+        $dept = $this->departmentNamesForCoverage($coverage);
         $this->notifications->notifyUser(
             (int) $coverStaff->user_id,
             'Leave stand-in request - please respond',
-            $applicant->fullName().' asked you to cover '.$dept.' from '
+            $applicant->fullName().' asked you to cover the following department(s): '.$dept.' from '
                 .$leaveRequest->start_date?->format('d M Y').' to '.$leaveRequest->end_date?->format('d M Y')
                 .'. Please accept or decline on My leave. Department access begins on the first day of leave and ends when leave ends, after HR approval.',
             'leave_request',
@@ -527,14 +572,14 @@ class LeaveCoverageService
             return;
         }
 
-        $dept = $coverage->department?->dept_name ?? 'department';
+        $dept = $this->departmentNamesForCoverage($coverage);
         $title = $accepted
             ? 'Stand-in accepted your leave cover request'
             : 'Stand-in declined your leave cover request';
         $body = $accepted
-            ? $coverStaff->fullName().' accepted covering '.$dept.' for your leave '
+            ? $coverStaff->fullName().' accepted covering all assigned departments ('.$dept.') for your leave '
                 .$leave->start_date?->format('d M Y').' to '.$leave->end_date?->format('d M Y').'.'
-            : $coverStaff->fullName().' declined covering '.$dept.' for your leave '
+            : $coverStaff->fullName().' declined covering all assigned departments ('.$dept.') for your leave '
                 .$leave->start_date?->format('d M Y').' to '.$leave->end_date?->format('d M Y')
                 .'. Please edit the leave request and appoint someone else.';
 
@@ -564,7 +609,7 @@ class LeaveCoverageService
             return;
         }
 
-        $dept = $coverage->department?->dept_name ?? 'department';
+        $dept = $this->departmentNamesForCoverage($coverage);
         $this->notifications->notifyUser(
             (int) $formerCoverStaff->user_id,
             'You were replaced as leave stand-in',
@@ -619,10 +664,10 @@ class LeaveCoverageService
         $dept = $coverage->department?->dept_name ?? 'department';
         $title = $accepted ? 'You accepted a leave stand-in request' : 'You declined a leave stand-in request';
         $body = $accepted
-            ? 'You accepted covering '.$dept.' for '.$applicant->fullName().' ('
+            ? 'You accepted covering all assigned departments ('.$dept.') for '.$applicant->fullName().' ('
                 .$leave->start_date?->format('d M Y').' to '.$leave->end_date?->format('d M Y')
                 .'). You will receive department access on the first day of leave through the last day, once HR has approved the leave.'
-            : 'You declined covering '.$dept.' for '.$applicant->fullName().' ('
+            : 'You declined covering all assigned departments ('.$dept.') for '.$applicant->fullName().' ('
                 .$leave->start_date?->format('d M Y').' to '.$leave->end_date?->format('d M Y').').';
 
         $this->notifications->notifyUser(
@@ -634,6 +679,21 @@ class LeaveCoverageService
             'normal',
             route('employee.leave.index'),
         );
+    }
+
+    private function departmentNamesForCoverage(LeaveRequestCoverage $coverage): string
+    {
+        $names = LeaveRequestCoverage::query()
+            ->with('department')
+            ->where('leave_request_id', $coverage->leave_request_id)
+            ->where('cover_staff_id', $coverage->cover_staff_id)
+            ->get()
+            ->pluck('department.dept_name')
+            ->filter()
+            ->unique()
+            ->implode(', ');
+
+        return $names !== '' ? $names : ($coverage->department?->dept_name ?? 'department');
     }
 
     /**

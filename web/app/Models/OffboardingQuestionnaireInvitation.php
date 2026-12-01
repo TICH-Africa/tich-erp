@@ -14,12 +14,20 @@ class OffboardingQuestionnaireInvitation extends Model
 
     public const STATUS_CANCELLED = 'cancelled';
 
+    public const SOURCE_EMPLOYEE_PORTAL = 'employee_portal';
+
+    public const SOURCE_OFFLINE_UPLOAD = 'offline_upload';
+
     protected $fillable = [
         'staff_id',
         'template_id',
         'staff_contract_id',
         'status',
+        'response_source',
         'prefill_snapshot',
+        'offline_document_path',
+        'offline_document_name',
+        'offline_document_mime',
         'sent_by_user_id',
         'sent_at',
         'submitted_at',

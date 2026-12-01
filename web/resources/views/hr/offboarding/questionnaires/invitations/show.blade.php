@@ -17,6 +17,9 @@
             <p class="tich-caption">Exit questionnaire</p>
             <h1 class="tich-leave-hero__title">{{ $invitation->template?->title ?? 'Questionnaire' }}</h1>
             <div class="tich-leave-hero__meta">
+                <span class="tich-badge tich-badge--secondary">
+                    {{ $invitation->response_source === \App\Models\OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD ? 'Offline upload' : 'Employee portal' }}
+                </span>
                 <span class="tich-badge tich-badge--{{ $invitation->statusBadgeTone() }}">
                     {{ $invitation->statusLabel() }}
                 </span>
@@ -79,7 +82,7 @@
             <div class="tich-card__body">
                 <div class="tich-kv-grid">
                     <div>
-                        <span class="tich-kv-grid__label">Sent to employee</span>
+                        <span class="tich-kv-grid__label">{{ $invitation->response_source === \App\Models\OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD ? 'Uploaded by HR' : 'Sent to employee' }}</span>
                         <span class="tich-kv-grid__value">{{ $invitation->sent_at?->format('d M Y, H:i') ?? '-' }}</span>
                     </div>
                     <div>
@@ -97,7 +100,7 @@
                         </span>
                     </div>
                     <div>
-                        <span class="tich-kv-grid__label">HR seen</span>
+                        <span class="tich-kv-grid__label">{{ $invitation->response_source === \App\Models\OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD ? 'Recorded in HR' : 'HR seen' }}</span>
                         <span class="tich-kv-grid__value">
                             @if ($invitation->hr_acknowledged_at)
                                 {{ $invitation->hr_acknowledged_at->format('d M Y, H:i') }}
@@ -127,7 +130,9 @@
             <div>
                 <h2 class="tich-h3" style="margin: 0;">Responses</h2>
                 <p class="tich-caption">
-                    @if ($invitation->status === 'submitted')
+                    @if ($invitation->response_source === \App\Models\OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD)
+                        Completed paper questionnaire
+                    @elseif ($invitation->status === 'submitted')
                         {{ $invitation->answers->count() }} answer(s) recorded
                     @else
                         Employee has not submitted yet
@@ -139,7 +144,46 @@
             @endif
         </div>
         <div class="tich-card__body">
-            @if ($invitation->status !== 'submitted')
+            @if ($invitation->response_source === \App\Models\OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD)
+                @if ($invitation->offline_document_path)
+                    <div class="tich-mb-4">
+                        <p class="tich-caption">{{ $invitation->offline_document_name }}</p>
+                        <div style="border:1px solid var(--tich-border,#e2e6ea);border-radius:4px;overflow:hidden;background:#f8fafc;">
+                            @if ($invitation->offline_document_mime === 'application/pdf')
+                                <iframe
+                                    src="{{ route('hr.offboarding.questionnaires.invitations.offline-document.preview', $invitation) }}"
+                                    title="Offline questionnaire preview"
+                                    style="width:100%;height:75vh;border:0;"
+                                ></iframe>
+                            @elseif (str_starts_with((string) $invitation->offline_document_mime, 'image/'))
+                                <img
+                                    src="{{ route('hr.offboarding.questionnaires.invitations.offline-document.preview', $invitation) }}"
+                                    alt="Offline questionnaire"
+                                    style="display:block;max-width:100%;max-height:75vh;margin:auto;object-fit:contain;"
+                                >
+                            @else
+                                <p class="tich-caption" style="padding:1rem;">Preview is not available for this file type.</p>
+                            @endif
+                        </div>
+                        <form
+                            method="POST"
+                            action="{{ route('hr.offboarding.questionnaires.invitations.offline-document.replace', $invitation) }}"
+                            enctype="multipart/form-data"
+                            class="uf-form tich-mt-4"
+                        >
+                            @csrf
+                            <div class="uf-field">
+                                <label for="replacement-file">Edit uploaded file</label>
+                                <input id="replacement-file" name="file" type="file" class="tich-input" accept=".pdf,.jpg,.jpeg,.png" required>
+                                @error('file') <span class="uf-error">{{ $message }}</span> @enderror
+                            </div>
+                            <button type="submit" class="tich-btn tich-btn-secondary">Replace questionnaire file</button>
+                        </form>
+                    </div>
+                @else
+                    <div class="ob-q-empty"><p class="tich-caption">The uploaded questionnaire file is missing.</p></div>
+                @endif
+            @elseif ($invitation->status !== 'submitted')
                 <div class="ob-q-empty">
                     <p class="tich-h4" style="margin: 0 0 0.35rem;">Waiting for submission</p>
                     <p class="tich-caption">The employee will see this questionnaire in their portal. You will be notified when they submit.</p>

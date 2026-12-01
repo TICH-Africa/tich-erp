@@ -136,7 +136,9 @@
                                     {{ $coverage->leaveRequest?->leaveType?->leave_name ?? 'Leave' }}
                                     <p class="tich-caption">{{ $coverage->leaveRequest?->leave_number }}</p>
                                 </td>
-                                <td>{{ $coverage->department?->dept_name ?? '-' }}</td>
+                                <td>
+                                    {{ $coverage->siblingCoverages->pluck('department.dept_name')->filter()->unique()->join(', ') ?: ($coverage->department?->dept_name ?? '-') }}
+                                </td>
                                 <td class="tich-caption">
                                     {{ $coverage->leaveRequest?->start_date?->format('d M Y') }}
                                     -
