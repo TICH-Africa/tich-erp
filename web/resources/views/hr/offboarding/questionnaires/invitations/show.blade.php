@@ -18,7 +18,7 @@
             <h1 class="tich-leave-hero__title">{{ $invitation->template?->title ?? 'Questionnaire' }}</h1>
             <div class="tich-leave-hero__meta">
                 <span class="tich-badge tich-badge--secondary">
-                    {{ $invitation->response_source === \App\Models\OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD ? 'Offline upload' : 'Employee portal' }}
+                    {{ $invitation->isPaperSubmission() ? 'Offline upload' : 'Employee portal' }}
                 </span>
                 <span class="tich-badge tich-badge--{{ $invitation->statusBadgeTone() }}">
                     {{ $invitation->statusLabel() }}
@@ -38,6 +38,16 @@
             </span>
         </div>
     </section>
+
+    @if (session('success'))
+        <div class="tich-alert tich-alert--success tich-mt-4">{{ session('success') }}</div>
+    @endif
+    @error('paper')
+        <div class="tich-alert tich-alert--error tich-mt-4">{{ $message }}</div>
+    @enderror
+    @error('paper_file')
+        <div class="tich-alert tich-alert--error tich-mt-4">{{ $message }}</div>
+    @enderror
 
     <div class="tich-grid tich-grid--2 tich-mb-6" style="align-items: start; gap: 1.25rem;">
         <article class="tich-card tich-card--flush">
@@ -82,7 +92,7 @@
             <div class="tich-card__body">
                 <div class="tich-kv-grid">
                     <div>
-                        <span class="tich-kv-grid__label">{{ $invitation->response_source === \App\Models\OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD ? 'Uploaded by HR' : 'Sent to employee' }}</span>
+                        <span class="tich-kv-grid__label">{{ $invitation->isPaperSubmission() ? 'Uploaded by HR' : 'Sent to employee' }}</span>
                         <span class="tich-kv-grid__value">{{ $invitation->sent_at?->format('d M Y, H:i') ?? '-' }}</span>
                     </div>
                     <div>
@@ -99,8 +109,14 @@
                             @endif
                         </span>
                     </div>
+                    @if ($invitation->submission_channel)
+                        <div>
+                            <span class="tich-kv-grid__label">Channel</span>
+                            <span class="tich-kv-grid__value">{{ $invitation->isPaperSubmission() ? 'Paper form (HR upload)' : 'Employee portal' }}</span>
+                        </div>
+                    @endif
                     <div>
-                        <span class="tich-kv-grid__label">{{ $invitation->response_source === \App\Models\OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD ? 'Recorded in HR' : 'HR seen' }}</span>
+                        <span class="tich-kv-grid__label">{{ $invitation->isPaperSubmission() ? 'Recorded in HR' : 'HR seen' }}</span>
                         <span class="tich-kv-grid__value">
                             @if ($invitation->hr_acknowledged_at)
                                 {{ $invitation->hr_acknowledged_at->format('d M Y, H:i') }}
@@ -125,13 +141,93 @@
         </article>
     </div>
 
+    @if ($invitation->hasPaperFile())
+        <article class="tich-card tich-mb-6">
+            <div class="tich-card__head">
+                <h2 class="tich-h3">Paper form on file</h2>
+            </div>
+            <div class="tich-card__body">
+                <p class="tich-caption">
+                    {{ $invitation->paperFileDisplayName() }}
+                    @if ($invitation->paperUploader)
+                        · uploaded by {{ $invitation->paperUploader->displayName() }}
+                    @endif
+                    @if ($invitation->submitted_at)
+                        · {{ $invitation->submitted_at->format('d M Y, H:i') }}
+                    @endif
+                </p>
+                @if ($invitation->paper_upload_notes)
+                    <p class="tich-mt-2"><strong>Notes:</strong> {{ $invitation->paper_upload_notes }}</p>
+                @endif
+                @if (in_array($paperPreviewMime, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true))
+                    <div class="tich-mt-4" style="border:1px solid var(--tich-border,#e2e6ea);border-radius:4px;overflow:hidden;background:#f8fafc;">
+                        @if ($paperPreviewMime === 'application/pdf')
+                            <iframe
+                                src="{{ route('hr.offboarding.questionnaires.invitations.preview-paper', $invitation) }}"
+                                title="Paper questionnaire preview"
+                                style="width:100%;height:75vh;border:0;"
+                            ></iframe>
+                        @else
+                            <img
+                                src="{{ route('hr.offboarding.questionnaires.invitations.preview-paper', $invitation) }}"
+                                alt="Paper questionnaire"
+                                style="display:block;max-width:100%;max-height:75vh;margin:auto;object-fit:contain;"
+                            >
+                        @endif
+                    </div>
+                @else
+                    <p class="tich-caption tich-mt-4">
+                        {{ $paperPreviewMime ? 'Preview is unavailable for this file type.' : 'The uploaded file is missing.' }}
+                    </p>
+                @endif
+                <a href="{{ route('hr.offboarding.questionnaires.invitations.download-paper', $invitation) }}" class="tich-btn tich-btn-primary tich-mt-4">Download document</a>
+                <form method="POST" action="{{ route('hr.offboarding.questionnaires.invitations.upload-paper', $invitation) }}" enctype="multipart/form-data" class="uf-form tich-mt-4" style="max-width:32rem;">
+                    @csrf
+                    <div class="uf-field">
+                        <label for="replacement-paper-file">Edit uploaded file</label>
+                        <input type="file" name="paper_file" id="replacement-paper-file" class="tich-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" required>
+                        <p class="uf-hint">Choose a replacement PDF, DOC/DOCX, or image (JPG, PNG, WebP), up to 20 MB.</p>
+                        @error('paper_file') <span class="uf-error">{{ $message }}</span> @enderror
+                    </div>
+                    <div class="uf-field">
+                        <label for="replacement-paper-notes">Notes (optional)</label>
+                        <textarea name="paper_notes" id="replacement-paper-notes" class="tich-input" rows="2" maxlength="2000">{{ old('paper_notes', $invitation->paper_upload_notes) }}</textarea>
+                    </div>
+                    <button type="submit" class="tich-btn tich-btn-secondary">Replace questionnaire file</button>
+                </form>
+            </div>
+        </article>
+    @elseif ($invitation->isPending())
+        <article class="tich-card tich-mb-6">
+            <div class="tich-card__head">
+                <h2 class="tich-h3">Upload paper form instead</h2>
+                <p class="tich-caption">Employee did not use the portal — attach their completed paper questionnaire.</p>
+            </div>
+            <div class="tich-card__body">
+                <form method="POST" action="{{ route('hr.offboarding.questionnaires.invitations.upload-paper', $invitation) }}" enctype="multipart/form-data" class="uf-form" style="max-width: 32rem;">
+                    @csrf
+                    <div class="uf-field">
+                        <label for="pending_paper_file">Document <span class="uf-req">*</span></label>
+                        <input type="file" name="paper_file" id="pending_paper_file" class="tich-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,application/pdf" required>
+                        <p class="uf-hint">PDF, DOC/DOCX, or image. Max 20 MB.</p>
+                    </div>
+                    <div class="uf-field">
+                        <label for="pending_paper_notes">Notes (optional)</label>
+                        <textarea name="paper_notes" id="pending_paper_notes" class="tich-input" rows="2" maxlength="2000"></textarea>
+                    </div>
+                    <button type="submit" class="tich-btn tich-btn-secondary">Save paper submission</button>
+                </form>
+            </div>
+        </article>
+    @endif
+
     <article class="tich-card tich-card--flush ob-q-responses-panel">
         <div class="tich-card__head tich-flex tich-flex--between tich-flex--center" style="flex-wrap: wrap; gap: 0.75rem;">
             <div>
                 <h2 class="tich-h3" style="margin: 0;">Responses</h2>
                 <p class="tich-caption">
-                    @if ($invitation->response_source === \App\Models\OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD)
-                        Completed paper questionnaire
+                    @if ($invitation->isPaperSubmission())
+                        Answers are on the uploaded document
                     @elseif ($invitation->status === 'submitted')
                         {{ $invitation->answers->count() }} answer(s) recorded
                     @else
@@ -144,49 +240,15 @@
             @endif
         </div>
         <div class="tich-card__body">
-            @if ($invitation->response_source === \App\Models\OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD)
-                @if ($invitation->offline_document_path)
-                    <div class="tich-mb-4">
-                        <p class="tich-caption">{{ $invitation->offline_document_name }}</p>
-                        <div style="border:1px solid var(--tich-border,#e2e6ea);border-radius:4px;overflow:hidden;background:#f8fafc;">
-                            @if ($invitation->offline_document_mime === 'application/pdf')
-                                <iframe
-                                    src="{{ route('hr.offboarding.questionnaires.invitations.offline-document.preview', $invitation) }}"
-                                    title="Offline questionnaire preview"
-                                    style="width:100%;height:75vh;border:0;"
-                                ></iframe>
-                            @elseif (str_starts_with((string) $invitation->offline_document_mime, 'image/'))
-                                <img
-                                    src="{{ route('hr.offboarding.questionnaires.invitations.offline-document.preview', $invitation) }}"
-                                    alt="Offline questionnaire"
-                                    style="display:block;max-width:100%;max-height:75vh;margin:auto;object-fit:contain;"
-                                >
-                            @else
-                                <p class="tich-caption" style="padding:1rem;">Preview is not available for this file type.</p>
-                            @endif
-                        </div>
-                        <form
-                            method="POST"
-                            action="{{ route('hr.offboarding.questionnaires.invitations.offline-document.replace', $invitation) }}"
-                            enctype="multipart/form-data"
-                            class="uf-form tich-mt-4"
-                        >
-                            @csrf
-                            <div class="uf-field">
-                                <label for="replacement-file">Edit uploaded file</label>
-                                <input id="replacement-file" name="file" type="file" class="tich-input" accept=".pdf,.jpg,.jpeg,.png" required>
-                                @error('file') <span class="uf-error">{{ $message }}</span> @enderror
-                            </div>
-                            <button type="submit" class="tich-btn tich-btn-secondary">Replace questionnaire file</button>
-                        </form>
-                    </div>
-                @else
-                    <div class="ob-q-empty"><p class="tich-caption">The uploaded questionnaire file is missing.</p></div>
-                @endif
+            @if ($invitation->isPaperSubmission())
+                <div class="ob-q-empty">
+                    <p class="tich-h4" style="margin: 0 0 0.35rem;">Recorded as paper submission</p>
+                    <p class="tich-caption">HR filed this questionnaire as a document — there are no typed portal answers.</p>
+                </div>
             @elseif ($invitation->status !== 'submitted')
                 <div class="ob-q-empty">
                     <p class="tich-h4" style="margin: 0 0 0.35rem;">Waiting for submission</p>
-                    <p class="tich-caption">The employee will see this questionnaire in their portal. You will be notified when they submit.</p>
+                    <p class="tich-caption">The employee will see this questionnaire in their portal. You will be notified when they submit, or upload a paper form above.</p>
                 </div>
             @else
                 <div class="ob-q-response-list">

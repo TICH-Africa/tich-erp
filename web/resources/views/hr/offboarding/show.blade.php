@@ -116,4 +116,84 @@
             </table>
         </div>
     </div>
+
+    <article class="tich-card tich-mb-8">
+        <div class="tich-flex tich-flex--between tich-flex--center" style="flex-wrap: wrap; gap: 0.75rem;">
+            <h3 class="tich-h3" style="margin: 0;">Exit questionnaire</h3>
+            <a href="{{ route('hr.offboarding.questionnaires.invitations.create', ['staff_id' => $offboarding->staff_id]) }}" class="tich-btn tich-btn-ghost">Send via portal</a>
+        </div>
+        <p class="tich-caption tich-mt-2">If the employee completed a paper form outside the platform, upload the signed copy here (PDF, Word, or image). You can also attach a file on an existing invitation if they did not use the portal.</p>
+
+        @if (session('success'))
+            <div class="tich-alert tich-alert--success tich-mt-4">{{ session('success') }}</div>
+        @endif
+        @error('paper')
+            <div class="tich-alert tich-alert--error tich-mt-4">{{ $message }}</div>
+        @enderror
+
+        @if (($questionnaireTemplates ?? collect())->isNotEmpty())
+            <form method="POST" action="{{ route('hr.offboarding.questionnaires.invitations.store-paper') }}" enctype="multipart/form-data" class="uf-form tich-mt-4" style="max-width: 36rem;">
+                @csrf
+                <input type="hidden" name="staff_id" value="{{ $offboarding->staff_id }}">
+                <input type="hidden" name="return_offboarding_id" value="{{ $offboarding->id }}">
+
+                <div class="uf-field">
+                    <label for="ob_paper_template_id">Template <span class="uf-req">*</span></label>
+                    <select name="template_id" id="ob_paper_template_id" class="tich-input" required>
+                        <option value="">Select template</option>
+                        @foreach ($questionnaireTemplates as $template)
+                            <option value="{{ $template->id }}" @selected(old('template_id') == $template->id)>{{ $template->title }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="uf-field">
+                    <label for="ob_paper_file">Signed questionnaire (PDF or scan) <span class="uf-req">*</span></label>
+                    <input type="file" name="paper_file" id="ob_paper_file" class="tich-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,application/pdf" required>
+                    <p class="uf-hint">PDF, DOC/DOCX, or image (JPG, PNG, WebP). Max 20 MB.</p>
+                </div>
+
+                <div class="uf-field">
+                    <label for="ob_paper_notes">Notes (optional)</label>
+                    <textarea name="paper_notes" id="ob_paper_notes" class="tich-input" rows="2" maxlength="2000">{{ old('paper_notes') }}</textarea>
+                </div>
+
+                <button type="submit" class="tich-btn tich-btn-primary tich-mt-2">Upload paper questionnaire</button>
+            </form>
+        @else
+            <div class="tich-alert tich-alert--warning tich-mt-4">No active questionnaire templates — <a href="{{ route('hr.offboarding.questionnaires.templates.index') }}">create one</a> before uploading.</div>
+        @endif
+
+        @if (($questionnaireInvitations ?? collect())->isNotEmpty())
+            <div class="tich-table-wrap tich-mt-6">
+                <table class="tich-admin-table">
+                    <thead>
+                        <tr>
+                            <th>Template</th>
+                            <th>Sent</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($questionnaireInvitations as $qRow)
+                            <tr>
+                                <td>{{ $qRow->template?->title }}</td>
+                                <td class="tich-caption">{{ $qRow->sent_at?->format('d M Y') }}</td>
+                                <td>
+                                    <span class="tich-badge tich-badge--{{ $qRow->statusBadgeTone() }}">{{ $qRow->statusLabel() }}</span>
+                                </td>
+                                <td>
+                                    <a href="{{ route('hr.offboarding.questionnaires.invitations.show', $qRow) }}" class="tich-btn tich-btn-ghost tich-btn--sm">Open</a>
+                                    @if ($qRow->hasPaperFile())
+                                        <a href="{{ route('hr.offboarding.questionnaires.invitations.download-paper', $qRow) }}" class="tich-btn tich-btn-ghost tich-btn--sm">Download file</a>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </article>
 @endsection

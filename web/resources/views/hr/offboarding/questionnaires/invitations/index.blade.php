@@ -6,8 +6,7 @@
     <x-page-toolbar title="Questionnaires sent" meta="Exit feedback from staff who are not renewing">
         <x-slot:actions>
             <a href="{{ route('hr.offboarding.questionnaires.templates.index') }}" class="tich-btn tich-btn-ghost">Templates</a>
-            <a href="{{ route('hr.offboarding.questionnaires.invitations.create') }}" class="tich-btn tich-btn-primary">Send questionnaire</a>
-            <a href="{{ route('hr.offboarding.questionnaires.invitations.offline.create') }}" class="tich-btn tich-btn-secondary">Upload completed paper form</a>
+            <a href="{{ route('hr.offboarding.questionnaires.invitations.create') }}" class="tich-btn tich-btn-primary">Send or upload questionnaire</a>
         </x-slot:actions>
     </x-page-toolbar>
 
@@ -33,7 +32,7 @@
                             </td>
                             <td>{{ $row->template?->title }}</td>
                             <td class="tich-caption">{{ $row->sent_at?->format('d M Y') }}</td>
-                            <td>{{ $row->response_source === \App\Models\OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD ? 'Offline upload' : 'Employee portal' }}</td>
+                            <td>{{ $row->isPaperSubmission() ? 'Offline upload' : 'Employee portal' }}</td>
                             <td>
                                 <span class="tich-badge tich-badge--{{ $row->statusBadgeTone() }}" title="{{ $row->statusLabel() }}">
                                     {{ $row->statusLabel() }}

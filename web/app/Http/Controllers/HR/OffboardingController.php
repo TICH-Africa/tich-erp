@@ -4,6 +4,8 @@ namespace App\Http\Controllers\HR;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClearanceChecklistItem;
+use App\Models\OffboardingQuestionnaireInvitation;
+use App\Models\OffboardingQuestionnaireTemplate;
 use App\Models\OffboardingRequest;
 use App\Models\Staff;
 use Illuminate\Http\Request;
@@ -75,7 +77,23 @@ class OffboardingController extends Controller
     {
         $offboarding = OffboardingRequest::with(['staff', 'initiator', 'approver', 'clearanceItems'])->findOrFail($id);
 
-        return view('hr.offboarding.show', ['offboarding' => $offboarding]);
+        $questionnaireInvitations = OffboardingQuestionnaireInvitation::query()
+            ->where('staff_id', $offboarding->staff_id)
+            ->with(['template', 'paperUploader'])
+            ->orderByDesc('sent_at')
+            ->limit(10)
+            ->get();
+
+        $questionnaireTemplates = OffboardingQuestionnaireTemplate::query()
+            ->where('is_active', true)
+            ->orderBy('title')
+            ->get();
+
+        return view('hr.offboarding.show', [
+            'offboarding' => $offboarding,
+            'questionnaireInvitations' => $questionnaireInvitations,
+            'questionnaireTemplates' => $questionnaireTemplates,
+        ]);
     }
 
     public function approve(Request $request, int $id)

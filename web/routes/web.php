@@ -1365,11 +1365,11 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
                 Route::get('/invitations', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'index'])->name('invitations.index');
                 Route::get('/invitations/create', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'create'])->name('invitations.create');
                 Route::post('/invitations', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'store'])->name('invitations.store');
-                Route::get('/invitations/offline/create', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'createOffline'])->name('invitations.offline.create');
-                Route::post('/invitations/offline', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'storeOffline'])->name('invitations.offline.store');
-                Route::post('/invitations/{invitation}/offline-document', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'replaceOfflineDocument'])->name('invitations.offline-document.replace');
-                Route::get('/invitations/{invitation}/offline-document/preview', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'previewOfflineDocument'])->name('invitations.offline-document.preview');
+                Route::post('/invitations/paper', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'storePaper'])->name('invitations.store-paper');
                 Route::get('/invitations/{invitation}', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'show'])->name('invitations.show');
+                Route::post('/invitations/{invitation}/paper', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'uploadPaper'])->name('invitations.upload-paper');
+                Route::get('/invitations/{invitation}/paper', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'downloadPaper'])->name('invitations.download-paper');
+                Route::get('/invitations/{invitation}/paper/preview', [\App\Http\Controllers\HR\OffboardingQuestionnaireInvitationController::class, 'previewPaper'])->name('invitations.preview-paper');
             });
 
             Route::get('/offboarding', [\App\Http\Controllers\HR\OffboardingController::class, 'index'])->name('hr.offboarding.index');

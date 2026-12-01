@@ -1,7 +1,7 @@
 -- =============================================================================
 -- TICH ERP - production schema sync (idempotent, non-destructive)
 -- =============================================================================
--- Generated: 2026-11-23 12:12:35 EAT
+-- Generated: 2026-12-01 08:11:45 EAT
 -- Source DB: tich_erp
 -- Time zone: Africa/Nairobi (GMT+3)
 --
@@ -7896,11 +7896,16 @@ CREATE TABLE IF NOT EXISTS `offboarding_questionnaire_invitations` (
   `template_id` bigint(20) unsigned NOT NULL,
   `staff_contract_id` bigint(20) unsigned DEFAULT NULL,
   `status` varchar(32) NOT NULL DEFAULT 'pending',
+  `submission_channel` varchar(16) DEFAULT NULL,
   `prefill_snapshot` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`prefill_snapshot`)),
   `sent_by_user_id` bigint(20) unsigned DEFAULT NULL,
   `sent_at` timestamp NULL DEFAULT NULL,
   `submitted_at` timestamp NULL DEFAULT NULL,
   `hr_acknowledged_at` timestamp NULL DEFAULT NULL,
+  `paper_file_path` varchar(500) DEFAULT NULL,
+  `paper_file_original_name` varchar(255) DEFAULT NULL,
+  `paper_upload_notes` text DEFAULT NULL,
+  `paper_uploaded_by_user_id` bigint(20) unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -7909,6 +7914,8 @@ CREATE TABLE IF NOT EXISTS `offboarding_questionnaire_invitations` (
   KEY `offboarding_questionnaire_invitations_sent_by_user_id_foreign` (`sent_by_user_id`),
   KEY `ob_q_inv_staff_status_idx` (`staff_id`,`status`),
   KEY `ob_q_inv_status_sub_idx` (`status`,`submitted_at`),
+  KEY `ob_q_inv_paper_uploader_fk` (`paper_uploaded_by_user_id`),
+  CONSTRAINT `ob_q_inv_paper_uploader_fk` FOREIGN KEY (`paper_uploaded_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `offboarding_questionnaire_invitations_sent_by_user_id_foreign` FOREIGN KEY (`sent_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `offboarding_questionnaire_invitations_staff_contract_id_foreign` FOREIGN KEY (`staff_contract_id`) REFERENCES `staff_contracts` (`id`) ON DELETE SET NULL,
   CONSTRAINT `offboarding_questionnaire_invitations_staff_id_foreign` FOREIGN KEY (`staff_id`) REFERENCES `staff` (`id`) ON DELETE CASCADE,
@@ -7921,15 +7928,21 @@ CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'staff_id', '
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'template_id', 'bigint(20) unsigned NOT NULL');
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'staff_contract_id', 'bigint(20) unsigned NULL DEFAULT NULL');
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'status', 'varchar(32) NOT NULL DEFAULT \'\\\'pending\\\'\'');
+CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'submission_channel', 'varchar(16) NULL DEFAULT NULL');
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'prefill_snapshot', 'longtext NOT NULL');
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'sent_by_user_id', 'bigint(20) unsigned NULL DEFAULT NULL');
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'sent_at', 'timestamp NULL DEFAULT NULL');
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'submitted_at', 'timestamp NULL DEFAULT NULL');
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'hr_acknowledged_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'paper_file_path', 'varchar(500) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'paper_file_original_name', 'varchar(255) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'paper_upload_notes', 'text NULL DEFAULT NULL');
+CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'paper_uploaded_by_user_id', 'bigint(20) unsigned NULL DEFAULT NULL');
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'created_at', 'timestamp NULL DEFAULT NULL');
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'updated_at', 'timestamp NULL DEFAULT NULL');
 
 -- Indexes for `offboarding_questionnaire_invitations` (add only if missing)
+CALL `tich_ensure_index`('offboarding_questionnaire_invitations', 'ob_q_inv_paper_uploader_fk', '`paper_uploaded_by_user_id`');
 CALL `tich_ensure_index`('offboarding_questionnaire_invitations', 'ob_q_inv_staff_status_idx', '`staff_id`, `status`');
 CALL `tich_ensure_index`('offboarding_questionnaire_invitations', 'ob_q_inv_status_sub_idx', '`status`, `submitted_at`');
 CALL `tich_ensure_index`('offboarding_questionnaire_invitations', 'offboarding_questionnaire_invitations_sent_by_user_id_foreign', '`sent_by_user_id`');
@@ -15107,6 +15120,7 @@ CALL `tich_ensure_fk`('offboarding_questionnaire_answers', 'offboarding_question
 CALL `tich_ensure_fk`('offboarding_questionnaire_answers', 'offboarding_questionnaire_answers_question_id_foreign', '`question_id`', 'offboarding_questionnaire_questions', '`id`', 'RESTRICT', 'CASCADE');
 
 -- Foreign keys for `offboarding_questionnaire_invitations`
+CALL `tich_ensure_fk`('offboarding_questionnaire_invitations', 'ob_q_inv_paper_uploader_fk', '`paper_uploaded_by_user_id`', 'users', '`id`', 'RESTRICT', 'SET NULL');
 CALL `tich_ensure_fk`('offboarding_questionnaire_invitations', 'offboarding_questionnaire_invitations_sent_by_user_id_foreign', '`sent_by_user_id`', 'users', '`id`', 'RESTRICT', 'SET NULL');
 CALL `tich_ensure_fk`('offboarding_questionnaire_invitations', 'offboarding_questionnaire_invitations_staff_contract_id_foreign', '`staff_contract_id`', 'staff_contracts', '`id`', 'RESTRICT', 'SET NULL');
 CALL `tich_ensure_fk`('offboarding_questionnaire_invitations', 'offboarding_questionnaire_invitations_staff_id_foreign', '`staff_id`', 'staff', '`id`', 'RESTRICT', 'CASCADE');

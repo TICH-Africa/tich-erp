@@ -10,9 +10,7 @@ use App\Models\StaffContract;
 use App\Services\OffboardingQuestionnaireService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -105,119 +103,6 @@ class OffboardingQuestionnaireInvitationController extends Controller
             ->with('success', 'Questionnaire sent to '.$staff->fullName().'.');
     }
 
-    public function createOffline(): View
-    {
-        return view('hr.offboarding.questionnaires.invitations.offline', [
-            'staffList' => Staff::query()
-                ->excludePlatformOperators()
-                ->orderBy('surname')
-                ->orderBy('first_name')
-                ->get(['id', 'first_name', 'surname', 'employee_number', 'employment_category']),
-            'templates' => OffboardingQuestionnaireTemplate::query()
-                ->where('is_active', true)
-                ->orderBy('title')
-                ->get(),
-            'categoryLabels' => config('tich-payroll.employment_categories', []),
-        ]);
-    }
-
-    public function storeOffline(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'staff_id' => ['required', 'integer', 'exists:staff,id'],
-            'template_id' => [
-                'required',
-                'integer',
-                Rule::exists('offboarding_questionnaire_templates', 'id')->where('is_active', true),
-            ],
-            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
-        ]);
-
-        $staff = Staff::query()->excludePlatformOperators()->findOrFail($validated['staff_id']);
-        $template = OffboardingQuestionnaireTemplate::query()->where('is_active', true)->findOrFail($validated['template_id']);
-        $this->assertTemplateMatchesStaff($template, $staff);
-
-        $file = $validated['file'];
-        $filePath = $this->storeOfflineQuestionnaireFile($file, $staff);
-        try {
-            $invitation = OffboardingQuestionnaireInvitation::query()->create([
-                'staff_id' => $staff->id,
-                'template_id' => $template->id,
-                'status' => OffboardingQuestionnaireInvitation::STATUS_SUBMITTED,
-                'response_source' => OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD,
-                'prefill_snapshot' => $this->questionnaires->buildPrefillSnapshot($staff),
-                'offline_document_path' => $filePath,
-                'offline_document_name' => $this->safeOriginalFileName($file),
-                'offline_document_mime' => $file->getMimeType() ?: 'application/octet-stream',
-                'sent_by_user_id' => $request->user()->id,
-                'sent_at' => now(),
-                'submitted_at' => now(),
-                'hr_acknowledged_at' => now(),
-            ]);
-        } catch (\Throwable $exception) {
-            Storage::disk('local')->delete($filePath);
-            throw $exception;
-        }
-
-        return redirect()
-            ->route('hr.offboarding.questionnaires.invitations.show', $invitation)
-            ->with('success', 'Offline questionnaire uploaded.');
-    }
-
-    public function replaceOfflineDocument(Request $request, OffboardingQuestionnaireInvitation $invitation): RedirectResponse
-    {
-        abort_unless($invitation->response_source === OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD, 404);
-        $validated = $request->validate([
-            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
-        ]);
-
-        $file = $validated['file'];
-        $newPath = $this->storeOfflineQuestionnaireFile($file, $invitation->staff);
-        $oldPath = $invitation->offline_document_path;
-
-        try {
-            $invitation->update([
-                'offline_document_path' => $newPath,
-                'offline_document_name' => $this->safeOriginalFileName($file),
-                'offline_document_mime' => $file->getMimeType() ?: 'application/octet-stream',
-            ]);
-        } catch (\Throwable $exception) {
-            Storage::disk('local')->delete($newPath);
-            throw $exception;
-        }
-
-        if ($oldPath && $oldPath !== $newPath) {
-            Storage::disk('local')->delete($oldPath);
-        }
-
-        return redirect()
-            ->route('hr.offboarding.questionnaires.invitations.show', $invitation)
-            ->with('success', 'Offline questionnaire file replaced.');
-    }
-
-    public function previewOfflineDocument(OffboardingQuestionnaireInvitation $invitation): StreamedResponse
-    {
-        abort_unless($invitation->response_source === OffboardingQuestionnaireInvitation::SOURCE_OFFLINE_UPLOAD, 404);
-        abort_unless($invitation->offline_document_path
-            && Storage::disk('local')->exists($invitation->offline_document_path), 404);
-
-        $mime = $invitation->offline_document_mime ?: 'application/octet-stream';
-        abort_unless($mime === 'application/pdf' || str_starts_with($mime, 'image/'), 415);
-
-        $filename = preg_replace('/[^\w.\-() ]+/u', '_', $invitation->offline_document_name ?: 'questionnaire') ?: 'questionnaire';
-
-        return Storage::disk('local')->response(
-            $invitation->offline_document_path,
-            $filename,
-            [
-                'Content-Type' => $mime,
-                'Content-Disposition' => 'inline; filename="'.$filename.'"',
-                'Cache-Control' => 'private, no-store',
-                'X-Content-Type-Options' => 'nosniff',
-            ],
-        );
-    }
-
     public function show(OffboardingQuestionnaireInvitation $invitation): View
     {
         $invitation->load([
@@ -225,8 +110,16 @@ class OffboardingQuestionnaireInvitationController extends Controller
             'template.questions',
             'answers.question',
             'sender.staff',
+            'paperUploader',
             'contract',
         ]);
+        $paperPreviewMime = null;
+        if ($invitation->hasPaperFile()) {
+            $disk = Storage::disk('local');
+            if ($disk->exists($invitation->paper_file_path)) {
+                $paperPreviewMime = $disk->mimeType($invitation->paper_file_path) ?: 'application/octet-stream';
+            }
+        }
 
         if ($invitation->status === OffboardingQuestionnaireInvitation::STATUS_SUBMITTED
             && $invitation->hr_acknowledged_at === null) {
@@ -238,49 +131,111 @@ class OffboardingQuestionnaireInvitationController extends Controller
             'invitation' => $invitation,
             'prefill' => $invitation->prefill_snapshot ?? [],
             'categoryLabels' => config('tich-payroll.employment_categories', []),
+            'paperPreviewMime' => $paperPreviewMime,
         ]);
     }
 
-    private function assertTemplateMatchesStaff(OffboardingQuestionnaireTemplate $template, Staff $staff): void
+    public function storePaper(Request $request): RedirectResponse
     {
-        $category = \App\Support\EmploymentCategory::normalize(
-            strtolower((string) $staff->employment_category)
-        );
-        $allowed = array_values(array_filter(array_map(
-            fn ($code) => \App\Support\EmploymentCategory::normalize(strtolower((string) $code)),
-            $template->employment_categories ?? []
-        )));
+        $validated = $request->validate([
+            'staff_id' => ['required', 'integer', 'exists:staff,id'],
+            'template_id' => [
+                'required',
+                'integer',
+                Rule::exists('offboarding_questionnaire_templates', 'id')->where('is_active', true),
+            ],
+            'staff_contract_id' => ['nullable', 'integer', 'exists:staff_contracts,id'],
+            'paper_file' => ['required', 'file', 'max:20480', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp'],
+            'paper_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
 
-        if ($category && $allowed !== [] && ! in_array($category, $allowed, true)) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'template_id' => 'Selected questionnaire template does not apply to this employee category.',
-            ]);
-        }
-    }
+        $staff = Staff::query()->findOrFail($validated['staff_id']);
 
-    private function storeOfflineQuestionnaireFile(UploadedFile $file, Staff $staff): string
-    {
-        $extension = match ($file->getMimeType()) {
-            'application/pdf' => 'pdf',
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            default => throw new \RuntimeException('Unsupported questionnaire file type.'),
-        };
-        $path = $file->storeAs(
-            'offboarding-questionnaires/'.$staff->id,
-            Str::uuid().'.'.$extension,
-            'local',
-        );
-
-        if ($path === false) {
-            throw new \RuntimeException('Unable to store the uploaded questionnaire file.');
+        try {
+            $invitation = $this->questionnaires->registerPaperSubmission(
+                $staff,
+                $request->user(),
+                (int) $validated['template_id'],
+                $request->file('paper_file'),
+                $validated['staff_contract_id'] ?? null,
+                $validated['paper_notes'] ?? null,
+            );
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['paper' => $e->getMessage()])->withInput();
         }
 
-        return $path;
+        if ($request->filled('return_offboarding_id')) {
+            return redirect()
+                ->route('hr.offboarding.show', (int) $request->input('return_offboarding_id'))
+                ->with('success', 'Paper questionnaire uploaded for '.$staff->fullName().'.');
+        }
+
+        return redirect()
+            ->route('hr.offboarding.questionnaires.invitations.show', $invitation)
+            ->with('success', 'Paper questionnaire uploaded for '.$staff->fullName().'.');
     }
 
-    private function safeOriginalFileName(UploadedFile $file): string
+    public function uploadPaper(Request $request, OffboardingQuestionnaireInvitation $invitation): RedirectResponse
     {
-        return mb_substr($file->getClientOriginalName(), 0, 255);
+        $validated = $request->validate([
+            'paper_file' => ['required', 'file', 'max:20480', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp'],
+            'paper_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        try {
+            $this->questionnaires->attachPaperUpload(
+                $invitation,
+                $request->user(),
+                $request->file('paper_file'),
+                $validated['paper_notes'] ?? null,
+            );
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['paper' => $e->getMessage()]);
+        }
+
+        return redirect()
+            ->route('hr.offboarding.questionnaires.invitations.show', $invitation)
+            ->with('success', 'Paper questionnaire saved on file.');
+    }
+
+    public function downloadPaper(OffboardingQuestionnaireInvitation $invitation): StreamedResponse
+    {
+        abort_unless($invitation->hasPaperFile(), 404);
+
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($invitation->paper_file_path), 404);
+
+        $filename = $invitation->paperFileDisplayName() ?? 'offboarding-questionnaire.pdf';
+
+        return $disk->download($invitation->paper_file_path, $filename);
+    }
+
+    public function previewPaper(OffboardingQuestionnaireInvitation $invitation): StreamedResponse
+    {
+        abort_unless($invitation->hasPaperFile(), 404);
+
+        $disk = Storage::disk('local');
+        $path = $invitation->paper_file_path;
+        abort_unless($disk->exists($path), 404);
+
+        $mime = $disk->mimeType($path) ?: 'application/octet-stream';
+        abort_unless(in_array($mime, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true), 415);
+
+        $filename = preg_replace(
+            '/[^\w.\-() ]+/u',
+            '_',
+            $invitation->paperFileDisplayName() ?: 'questionnaire',
+        ) ?: 'questionnaire';
+
+        return $disk->response(
+            $path,
+            $filename,
+            [
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'inline; filename="'.$filename.'"',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+        );
     }
 }

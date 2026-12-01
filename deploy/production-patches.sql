@@ -7,7 +7,7 @@
 -- production.sql is non-destructive (add-only). This file applies the deltas.
 -- Safe to re-run: uses IF EXISTS / checks where possible.
 --
--- Last updated: 2026-11-17
+-- Last updated: 2026-12-01
 -- =============================================================================
 
 SET NAMES utf8mb4;
@@ -2913,16 +2913,22 @@ CREATE TABLE IF NOT EXISTS `offboarding_questionnaire_invitations` (
     `template_id` bigint(20) unsigned NOT NULL,
     `staff_contract_id` bigint(20) unsigned DEFAULT NULL,
     `status` varchar(32) NOT NULL DEFAULT 'pending',
+    `submission_channel` varchar(16) DEFAULT NULL,
     `prefill_snapshot` json NOT NULL,
     `sent_by_user_id` bigint(20) unsigned DEFAULT NULL,
     `sent_at` timestamp NULL DEFAULT NULL,
     `submitted_at` timestamp NULL DEFAULT NULL,
     `hr_acknowledged_at` timestamp NULL DEFAULT NULL,
+    `paper_file_path` varchar(500) DEFAULT NULL,
+    `paper_file_original_name` varchar(255) DEFAULT NULL,
+    `paper_upload_notes` text DEFAULT NULL,
+    `paper_uploaded_by_user_id` bigint(20) unsigned DEFAULT NULL,
     `created_at` timestamp NULL DEFAULT NULL,
     `updated_at` timestamp NULL DEFAULT NULL,
     PRIMARY KEY (`id`),
     KEY `ob_q_inv_staff_status_idx` (`staff_id`,`status`),
-    KEY `ob_q_inv_status_sub_idx` (`status`,`submitted_at`)
+    KEY `ob_q_inv_status_sub_idx` (`status`,`submitted_at`),
+    KEY `ob_q_inv_paper_uploader_fk` (`paper_uploaded_by_user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `offboarding_questionnaire_answers` (
@@ -2935,6 +2941,46 @@ CREATE TABLE IF NOT EXISTS `offboarding_questionnaire_answers` (
     PRIMARY KEY (`id`),
     UNIQUE KEY `offboarding_q_answer_unique` (`invitation_id`,`question_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- Offboarding questionnaire: HR upload of paper/PDF offline forms
+--     (migration 2026_12_01_120000_add_paper_upload_to_offboarding_questionnaire_invitations)
+-- -----------------------------------------------------------------------------
+ALTER TABLE `offboarding_questionnaire_invitations`
+    ADD COLUMN IF NOT EXISTS `submission_channel` varchar(16) NULL DEFAULT NULL AFTER `status`,
+    ADD COLUMN IF NOT EXISTS `paper_file_path` varchar(500) NULL DEFAULT NULL AFTER `hr_acknowledged_at`,
+    ADD COLUMN IF NOT EXISTS `paper_file_original_name` varchar(255) NULL DEFAULT NULL AFTER `paper_file_path`,
+    ADD COLUMN IF NOT EXISTS `paper_upload_notes` text NULL DEFAULT NULL AFTER `paper_file_original_name`,
+    ADD COLUMN IF NOT EXISTS `paper_uploaded_by_user_id` bigint(20) unsigned NULL DEFAULT NULL AFTER `paper_upload_notes`;
+
+-- Failed deploys may have attempted the too-long Laravel default constraint name (MySQL 64-char limit).
+SET @tich_fk_sql := (
+    SELECT IF(
+        EXISTS(
+            SELECT 1 FROM information_schema.TABLE_CONSTRAINTS
+            WHERE CONSTRAINT_SCHEMA = DATABASE()
+              AND TABLE_NAME = 'offboarding_questionnaire_invitations'
+              AND CONSTRAINT_NAME = 'offboarding_questionnaire_invitations_paper_uploaded_by_user_id_foreign'
+        ),
+        'ALTER TABLE `offboarding_questionnaire_invitations` DROP FOREIGN KEY `offboarding_questionnaire_invitations_paper_uploaded_by_user_id_foreign`',
+        'SELECT 1'
+    )
+);
+PREPARE tich_fk_stmt FROM @tich_fk_sql; EXECUTE tich_fk_stmt; DEALLOCATE PREPARE tich_fk_stmt;
+
+SET @tich_fk_sql := (
+    SELECT IF(
+        EXISTS(
+            SELECT 1 FROM information_schema.TABLE_CONSTRAINTS
+            WHERE CONSTRAINT_SCHEMA = DATABASE()
+              AND TABLE_NAME = 'offboarding_questionnaire_invitations'
+              AND CONSTRAINT_NAME = 'ob_q_inv_paper_uploader_fk'
+        ),
+        'SELECT 1',
+        'ALTER TABLE `offboarding_questionnaire_invitations` ADD CONSTRAINT `ob_q_inv_paper_uploader_fk` FOREIGN KEY (`paper_uploaded_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL'
+    )
+);
+PREPARE tich_fk_stmt FROM @tich_fk_sql; EXECUTE tich_fk_stmt; DEALLOCATE PREPARE tich_fk_stmt;
 
 SET FOREIGN_KEY_CHECKS = @OLD_FOREIGN_KEY_CHECKS;
 SET time_zone = '+03:00';
