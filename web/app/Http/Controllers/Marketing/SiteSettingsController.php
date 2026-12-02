@@ -205,7 +205,7 @@ class SiteSettingsController extends Controller
 
         ContactChannel::create([
             ...$validated,
-            'display_value' => $validated['display_value'] ?: $validated['value'],
+            'display_value' => $this->contactDisplayValue($validated),
             'is_primary' => $request->boolean('is_primary'),
             'display_order' => (int) ContactChannel::query()->max('display_order') + 1,
             'is_active' => 1,
@@ -227,7 +227,7 @@ class SiteSettingsController extends Controller
 
         $contact->update([
             ...$validated,
-            'display_value' => $validated['display_value'] ?: $validated['value'],
+            'display_value' => $this->contactDisplayValue($validated),
             'is_primary' => $request->boolean('is_primary'),
             'is_active' => $request->boolean('is_active', true),
         ]);
@@ -300,6 +300,15 @@ class SiteSettingsController extends Controller
     public function reorderSocialLinks(Request $request): JsonResponse
     {
         return $this->reorderByDisplayOrder($request, SocialLink::class, 'social_links', 'Invalid social link order.');
+    }
+
+    private function contactDisplayValue(array $validated): string
+    {
+        if ($validated['channel_type'] === 'email') {
+            return $validated['value'];
+        }
+
+        return $validated['display_value'] ?: $validated['value'];
     }
 
     private function resolvePanel(string $panel): string

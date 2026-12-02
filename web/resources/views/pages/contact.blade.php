@@ -45,26 +45,21 @@
                         <aside aria-labelledby="contact-info-heading">
                             <div class="tich-card tich-mb-6">
                                 <h2 id="contact-info-heading" class="tich-h3">Contact Information</h2>
-
-                                <section class="tich-mt-4" aria-labelledby="contact-admissions-heading">
-                                    <h3 id="contact-admissions-heading" class="tich-h4">Admissions</h3>
-                                    <p class="tich-caption tich-mt-2">Address</p>
-                                    <p class="tich-text">Milimani Kisumu, Nyanza Province, Kenya</p>
-                                    <p class="tich-caption tich-mt-2">Email</p>
-                                    <p class="tich-text"><a class="tich-link" href="mailto:info@tichinafrica.org">info@tichinafrica.org</a></p>
-                                    <p class="tich-caption tich-mt-2">Phone</p>
-                                    <p class="tich-text"><a class="tich-link" href="tel:+254743964736">+254 743 964 736</a></p>
-                                </section>
-
-                                <section class="tich-mt-6" aria-labelledby="contact-research-heading">
-                                    <h3 id="contact-research-heading" class="tich-h4">Research</h3>
-                                    <p class="tich-caption tich-mt-2">Address</p>
-                                    <p class="tich-text">Milimani Kisumu, Nyanza Province, Kenya</p>
-                                    <p class="tich-caption tich-mt-2">Email</p>
-                                    <p class="tich-text"><a class="tich-link" href="mailto:info@tichinafrica.org">info@tichinafrica.org</a></p>
-                                    <p class="tich-caption tich-mt-2">Phone</p>
-                                    <p class="tich-text"><a class="tich-link" href="tel:+254743964736">+254 743 964 736</a></p>
-                                </section>
+                                @forelse ($contactChannels as $channel)
+                                    <section class="tich-mt-4">
+                                        <h3 class="tich-h4">{{ $channel['label'] }}</h3>
+                                        <p class="tich-caption tich-mt-2">{{ ucwords(str_replace('_', ' ', $channel['channel_type'] ?? 'contact')) }}</p>
+                                        <p class="tich-text">
+                                            @if (!empty($channel['href']) && $channel['href'] !== '#')
+                                                <a class="tich-link" href="{{ $channel['href'] }}">{{ $channel['display_value'] }}</a>
+                                            @else
+                                                {{ $channel['display_value'] }}
+                                            @endif
+                                        </p>
+                                    </section>
+                                @empty
+                                    <p class="tich-text tich-mt-4">Contact details are not currently available.</p>
+                                @endforelse
                             </div>
                         </aside>
                     </x-animated-card>

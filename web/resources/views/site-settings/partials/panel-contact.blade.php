@@ -42,7 +42,7 @@
                     @endcan
                     <td>{{ ucwords(str_replace('_', ' ', $contact->channel_type)) }}</td>
                     <td>{{ $contact->label }}</td>
-                    <td>{{ $contact->display_value ?: $contact->value }}</td>
+                    <td>{{ $contact->channel_type === 'email' ? $contact->value : ($contact->display_value ?: $contact->value) }}</td>
                     <td>{{ $contact->is_primary ? 'Yes' : 'No' }}</td>
                     <td>{{ $contact->is_active ? 'Active' : 'Hidden' }}</td>
                     @can('site_settings.manage')
@@ -58,7 +58,7 @@
                                 data-channel-type="{{ $contact->channel_type }}"
                                 data-label="{{ $contact->label }}"
                                 data-value="{{ $contact->value }}"
-                                data-display-value="{{ $contact->display_value }}"
+                                data-display-value="{{ $contact->channel_type === 'email' ? $contact->value : $contact->display_value }}"
                                 data-is-primary="{{ $contact->is_primary ? '1' : '0' }}"
                                 data-is-active="{{ $contact->is_active ? '1' : '0' }}"
                             >
