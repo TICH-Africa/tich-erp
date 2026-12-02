@@ -36,4 +36,16 @@ return [
 
     'require_hr_review' => env('HR_ATTENDANCE_REQUIRE_HR_REVIEW', true),
 
+    /*
+    |--------------------------------------------------------------------------
+    | On-time threshold (employee reports)
+    |--------------------------------------------------------------------------
+    |
+    | Clock-ins at or before this local time count as "on time" in mobile
+    | weekly/monthly attendance reports.
+    |
+    */
+
+    'on_time_by' => env('HR_ATTENDANCE_ON_TIME_BY', '08:30:00'),
+
 ];

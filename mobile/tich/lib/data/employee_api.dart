@@ -43,6 +43,20 @@ class EmployeeApi {
   Future<Map<String, dynamic>> attendance({bool fresh = false}) =>
       _client.get('/employee/attendance', bypassDedupe: fresh);
 
+  Future<Map<String, dynamic>> attendanceReport({
+    required String period,
+    bool fresh = false,
+    String? anchor,
+  }) =>
+      _client.get(
+        '/employee/attendance/report',
+        query: {
+          'period': period,
+          if (anchor != null && anchor.isNotEmpty) 'anchor': anchor,
+        },
+        bypassDedupe: fresh,
+      );
+
   Future<Map<String, dynamic>> clockIn(Map<String, dynamic> body) =>
       _client.post('/employee/attendance/clock-in', body: body);
 

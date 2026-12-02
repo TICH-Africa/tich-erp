@@ -155,6 +155,7 @@ Route::middleware(['auth:sanctum', 'mobile.verified', 'employee.portal', 'employ
     Route::post('/leave/coverages/{coverage}/decline', [\App\Http\Controllers\Api\Employee\mobile\LeaveController::class, 'declineCoverage']);
 
     Route::get('/attendance', [\App\Http\Controllers\Api\Employee\mobile\AttendanceController::class, 'index']);
+    Route::get('/attendance/report', [\App\Http\Controllers\Api\Employee\mobile\AttendanceController::class, 'report']);
     Route::post('/attendance/clock-in', [\App\Http\Controllers\Api\Employee\mobile\AttendanceController::class, 'clockIn']);
     Route::post('/attendance/clock-out', [\App\Http\Controllers\Api\Employee\mobile\AttendanceController::class, 'clockOut']);
 

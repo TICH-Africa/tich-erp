@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Employee\mobile\Concerns\ResolvesPortalStaff;
 use App\Services\StaffAttendanceService;
 use App\Services\StaffClockInLocationService;
 use App\Services\StaffClockInSiteService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -68,6 +69,29 @@ class AttendanceController extends Controller
             'message' => 'Clocked in successfully.',
             'today' => $this->index($request)->getData(true)['today'],
         ]);
+    }
+
+    public function report(Request $request): JsonResponse
+    {
+        $staff = $this->portalStaff($request);
+
+        $period = (string) $request->query('period', 'week');
+        if (! in_array($period, ['week', 'month'], true)) {
+            $period = 'week';
+        }
+
+        $anchor = null;
+        if ($request->filled('anchor')) {
+            try {
+                $anchor = Carbon::parse((string) $request->query('anchor'), 'Africa/Nairobi');
+            } catch (\Throwable) {
+                $anchor = null;
+            }
+        }
+
+        return response()->json(
+            $this->attendance->portalPeriodReport($staff, $period, $anchor)
+        );
     }
 
     public function clockOut(Request $request): JsonResponse

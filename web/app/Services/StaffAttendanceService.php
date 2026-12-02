@@ -228,4 +228,247 @@ class StaffAttendanceService
             ->whereDate('end_date', '>=', $date)
             ->exists();
     }
+
+  /**
+   * Weekly or monthly attendance summary for the employee mobile report.
+   *
+   * @return array<string, mixed>
+   */
+  public function portalPeriodReport(Staff $staff, string $period, ?Carbon $anchor = null): array
+  {
+      $tz = 'Africa/Nairobi';
+      $anchor = ($anchor ?? now($tz))->timezone($tz)->startOfDay();
+
+      if ($period === 'month') {
+          $start = $anchor->copy()->startOfMonth();
+          $end = $anchor->copy()->endOfMonth();
+          $prevStart = $start->copy()->subMonth()->startOfMonth();
+          $prevEnd = $start->copy()->subMonth()->endOfMonth();
+      } else {
+          $period = 'week';
+          $start = $anchor->copy()->startOfWeek(Carbon::MONDAY);
+          $end = $anchor->copy()->endOfWeek(Carbon::SUNDAY);
+          $prevStart = $start->copy()->subWeek();
+          $prevEnd = $end->copy()->subWeek();
+      }
+
+      $today = now($tz)->startOfDay();
+      $dailyEnd = $end->greaterThan($today) ? $today : $end;
+
+      return [
+          'period' => $period,
+          'on_time_by' => substr((string) config('hr-attendance.on_time_by', '08:30:00'), 0, 5),
+          'range' => [
+              'start' => $start->toDateString(),
+              'end' => $end->toDateString(),
+          ],
+          'previous_range' => [
+              'start' => $prevStart->toDateString(),
+              'end' => $prevEnd->toDateString(),
+          ],
+          'current' => $this->summarizeAttendancePeriod($staff, $start, $end, $tz),
+          'previous' => $this->summarizeAttendancePeriod($staff, $prevStart, $prevEnd, $tz),
+          'daily' => $this->attendanceDailySeries($staff, $start, $dailyEnd, $tz),
+      ];
+  }
+
+  /**
+   * @return array<string, int|float>
+   */
+  protected function summarizeAttendancePeriod(
+      Staff $staff,
+      Carbon $start,
+      Carbon $end,
+      string $tz,
+  ): array {
+      $today = now($tz)->startOfDay();
+      $effectiveEnd = $end->greaterThan($today) ? $today : $end;
+
+      if ($effectiveEnd->lessThan($start)) {
+          return $this->emptyAttendanceSummary();
+      }
+
+      $records = StaffAttendance::query()
+          ->where('staff_id', $staff->id)
+          ->whereDate('attendance_date', '>=', $start->toDateString())
+          ->whereDate('attendance_date', '<=', $effectiveEnd->toDateString())
+          ->get()
+          ->keyBy(fn (StaffAttendance $row) => $row->attendance_date->toDateString());
+
+      $onTimeBy = (string) config('hr-attendance.on_time_by', '08:30:00');
+
+      $summary = $this->emptyAttendanceSummary();
+
+      for ($day = $start->copy(); $day->lte($effectiveEnd); $day->addDay()) {
+          $date = $day->toDateString();
+
+          if ($day->isWeekend() || $this->isPublicHoliday($date)) {
+              continue;
+          }
+
+          $summary['working_days']++;
+
+          if ($this->isOnApprovedLeave($staff, $date)) {
+              $summary['leave']++;
+
+              continue;
+          }
+
+          /** @var StaffAttendance|null $record */
+          $record = $records->get($date);
+
+          if ($record && $record->is_leave_day) {
+              $summary['leave']++;
+
+              continue;
+          }
+
+          if (! $record || ! $record->clock_in_time) {
+              $summary['absent']++;
+
+              continue;
+          }
+
+          $summary['present']++;
+
+          $clockIn = Carbon::parse($date.' '.$record->clock_in_time, $tz);
+          $deadline = Carbon::parse($date.' '.$onTimeBy, $tz);
+          if ($clockIn->greaterThan($deadline)) {
+              $summary['late']++;
+          } else {
+              $summary['on_time']++;
+          }
+
+          if (! $record->clock_out_time) {
+              $summary['missing_clock_out']++;
+          }
+
+          if ($record->hr_review_status === StaffAttendance::HR_STATUS_PENDING) {
+              $summary['pending_review']++;
+          } elseif ($record->hr_review_status === StaffAttendance::HR_STATUS_REJECTED) {
+              $summary['rejected']++;
+          }
+      }
+
+      return $summary;
+  }
+
+  /**
+   * @return array<string, int>
+   */
+  protected function emptyAttendanceSummary(): array
+  {
+      return [
+          'working_days' => 0,
+          'present' => 0,
+          'on_time' => 0,
+          'late' => 0,
+          'absent' => 0,
+          'leave' => 0,
+          'missing_clock_out' => 0,
+          'pending_review' => 0,
+          'rejected' => 0,
+      ];
+  }
+
+  /**
+   * @return list<array<string, mixed>>
+   */
+  protected function attendanceDailySeries(
+      Staff $staff,
+      Carbon $start,
+      Carbon $end,
+      string $tz,
+  ): array {
+      if ($end->lessThan($start)) {
+          return [];
+      }
+
+      $records = StaffAttendance::query()
+          ->where('staff_id', $staff->id)
+          ->whereDate('attendance_date', '>=', $start->toDateString())
+          ->whereDate('attendance_date', '<=', $end->toDateString())
+          ->get()
+          ->keyBy(fn (StaffAttendance $row) => $row->attendance_date->toDateString());
+
+      $onTimeBy = (string) config('hr-attendance.on_time_by', '08:30:00');
+      $series = [];
+
+      for ($day = $start->copy(); $day->lte($end); $day->addDay()) {
+          $date = $day->toDateString();
+          $label = substr($day->format('D'), 0, 1);
+
+          if ($day->isWeekend()) {
+              $series[] = [
+                  'date' => $date,
+                  'label' => $label,
+                  'hours' => 0.0,
+                  'status' => 'weekend',
+              ];
+
+              continue;
+          }
+
+          if ($this->isPublicHoliday($date)) {
+              $series[] = [
+                  'date' => $date,
+                  'label' => $label,
+                  'hours' => 0.0,
+                  'status' => 'holiday',
+              ];
+
+              continue;
+          }
+
+          if ($this->isOnApprovedLeave($staff, $date)) {
+              $series[] = [
+                  'date' => $date,
+                  'label' => $label,
+                  'hours' => 0.0,
+                  'status' => 'leave',
+              ];
+
+              continue;
+          }
+
+          /** @var StaffAttendance|null $record */
+          $record = $records->get($date);
+
+          if (! $record || ! $record->clock_in_time) {
+              $series[] = [
+                  'date' => $date,
+                  'label' => $label,
+                  'hours' => 0.0,
+                  'status' => 'absent',
+              ];
+
+              continue;
+          }
+
+          $hours = $record->work_hours !== null
+              ? (float) $record->work_hours
+              : null;
+
+          if ($hours === null && $record->clock_out_time) {
+              $clockIn = Carbon::parse($date.' '.$record->clock_in_time, $tz);
+              $clockOut = Carbon::parse($date.' '.$record->clock_out_time, $tz);
+              $hours = round($clockIn->floatDiffInHours($clockOut), 2);
+          }
+
+          $clockIn = Carbon::parse($date.' '.$record->clock_in_time, $tz);
+          $deadline = Carbon::parse($date.' '.$onTimeBy, $tz);
+          $status = $record->clock_out_time
+              ? ($clockIn->greaterThan($deadline) ? 'late' : 'on_time')
+              : 'open';
+
+          $series[] = [
+              'date' => $date,
+              'label' => $label,
+              'hours' => $hours ?? 0.0,
+              'status' => $status,
+          ];
+      }
+
+      return $series;
+  }
 }
