@@ -304,10 +304,6 @@ class SiteSettingsController extends Controller
 
     private function contactDisplayValue(array $validated): string
     {
-        if ($validated['channel_type'] === 'email') {
-            return $validated['value'];
-        }
-
         return $validated['display_value'] ?: $validated['value'];
     }
 

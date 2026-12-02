@@ -11,6 +11,7 @@ use App\Models\Portal\ResearchProject;
 use App\Models\Portal\ResearchResource;
 use App\Services\AboutContentService;
 use App\Services\HomepageService;
+use App\Services\NavigationService;
 use App\Services\PrintDocumentService;
 use App\Support\KenyaDataProtectionNotice;
 use Illuminate\Http\RedirectResponse;
@@ -284,9 +285,11 @@ class HomeController extends Controller
         ];
     }
 
-    public function contact(): View
+    public function contact(NavigationService $navigation): View
     {
-        return view('pages.contact');
+        return view('pages.contact', [
+            'contactChannels' => $navigation->getContactChannels(),
+        ]);
     }
 
     public function privacy(): View
