@@ -42,7 +42,16 @@
                     @endcan
                     <td>{{ ucwords(str_replace('_', ' ', $contact->channel_type)) }}</td>
                     <td>{{ $contact->label }}</td>
-                    <td>{{ $contact->channel_type === 'email' ? $contact->value : ($contact->display_value ?: $contact->value) }}</td>
+                    <td>
+                        @if ($contact->channel_type === 'email')
+                            <div>Email: {{ $contact->value }}</div>
+                            @if ($contact->display_value && $contact->display_value !== $contact->value)
+                                <div>Additional contact: {{ $contact->display_value }}</div>
+                            @endif
+                        @else
+                            {{ $contact->display_value ?: $contact->value }}
+                        @endif
+                    </td>
                     <td>{{ $contact->is_primary ? 'Yes' : 'No' }}</td>
                     <td>{{ $contact->is_active ? 'Active' : 'Hidden' }}</td>
                     @can('site_settings.manage')
@@ -58,7 +67,7 @@
                                 data-channel-type="{{ $contact->channel_type }}"
                                 data-label="{{ $contact->label }}"
                                 data-value="{{ $contact->value }}"
-                                data-display-value="{{ $contact->channel_type === 'email' ? $contact->value : $contact->display_value }}"
+                                data-display-value="{{ $contact->display_value }}"
                                 data-is-primary="{{ $contact->is_primary ? '1' : '0' }}"
                                 data-is-active="{{ $contact->is_active ? '1' : '0' }}"
                             >
@@ -119,6 +128,7 @@
                 <div class="tich-form-group">
                     <label class="tich-label">Display value</label>
                     <input type="text" name="display_value" class="tich-input" placeholder="Shown on site (optional)" value="{{ old('display_value') }}">
+                    <p class="tich-caption">For email contacts, this can be a phone number shown alongside the email address.</p>
                 </div>
                 <label class="tich-text" style="display:flex; align-items:center; gap:0.5rem;">
                     <input type="checkbox" id="contact-primary-new" name="is_primary" value="1"> Primary contact
@@ -162,6 +172,7 @@
                 <div class="tich-form-group">
                     <label class="tich-label">Display value</label>
                     <input type="text" id="contact-edit-display-value" name="display_value" class="tich-input" value="{{ old('display_value', $editContact?->display_value) }}">
+                    <p class="tich-caption">For email contacts, this can be a phone number shown alongside the email address.</p>
                 </div>
                 <label class="tich-text" style="display:flex; align-items:center; gap:0.5rem;">
                     <input type="checkbox" id="contact-edit-is-primary" name="is_primary" value="1"> Primary contact

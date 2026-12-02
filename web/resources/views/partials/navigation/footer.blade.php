@@ -49,6 +49,14 @@
                             @else
                                 {{ $channel['display_value'] }}
                             @endif
+                            @if (!empty($channel['secondary_value']))
+                                <br><span class="tich-caption">{{ $channel['secondary_label'] }}</span><br>
+                                @if (!empty($channel['secondary_href']) && $channel['secondary_href'] !== '#')
+                                    <a href="{{ $channel['secondary_href'] }}">{{ $channel['secondary_value'] }}</a>
+                                @else
+                                    {{ $channel['secondary_value'] }}
+                                @endif
+                            @endif
                         </li>
                     @endforeach
                 </ul>

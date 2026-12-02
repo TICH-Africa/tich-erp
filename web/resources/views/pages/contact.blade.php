@@ -56,6 +56,16 @@
                                                 {{ $channel['display_value'] }}
                                             @endif
                                         </p>
+                                        @if (!empty($channel['secondary_value']))
+                                            <p class="tich-caption tich-mt-2">{{ $channel['secondary_label'] }}</p>
+                                            <p class="tich-text">
+                                                @if (!empty($channel['secondary_href']) && $channel['secondary_href'] !== '#')
+                                                    <a class="tich-link" href="{{ $channel['secondary_href'] }}">{{ $channel['secondary_value'] }}</a>
+                                                @else
+                                                    {{ $channel['secondary_value'] }}
+                                                @endif
+                                            </p>
+                                        @endif
                                     </section>
                                 @empty
                                     <p class="tich-text tich-mt-4">Contact details are not currently available.</p>

@@ -41,15 +41,28 @@ class NavigationService
                 ->get();
 
             if ($channels->isNotEmpty()) {
-                return $channels->map(fn ($channel) => [
-                    'channel_type' => $channel->channel_type,
-                    'label' => $channel->label,
-                    'display_value' => $channel->channel_type === 'email'
+                return $channels->map(function ($channel): array {
+                    $displayValue = $channel->channel_type === 'email'
                         ? $channel->value
-                        : ($channel->display_value ?: $channel->value),
-                    'value' => $channel->value,
-                    'href' => $this->contactHref($channel->channel_type, $channel->value),
-                ])->all();
+                        : ($channel->display_value ?: $channel->value);
+                    $secondaryValue = $channel->channel_type === 'email'
+                        ? trim((string) $channel->display_value)
+                        : '';
+                    $showSecondary = $secondaryValue !== ''
+                        && strcasecmp($secondaryValue, trim((string) $channel->value)) !== 0;
+                    $secondaryIsPhone = $showSecondary && $this->isPhoneNumber($secondaryValue);
+
+                    return [
+                        'channel_type' => $channel->channel_type,
+                        'label' => $channel->label,
+                        'display_value' => $displayValue,
+                        'value' => $channel->value,
+                        'href' => $this->contactHref($channel->channel_type, $channel->value),
+                        'secondary_value' => $showSecondary ? $secondaryValue : null,
+                        'secondary_label' => $secondaryIsPhone ? 'Phone' : 'Additional contact',
+                        'secondary_href' => $secondaryIsPhone ? $this->contactHref('phone', $secondaryValue) : '#',
+                    ];
+                })->all();
             }
         }
 
@@ -286,6 +299,13 @@ class NavigationService
             'phone' => 'tel:'.preg_replace('/\s+/', '', $value),
             default => '#',
         };
+    }
+
+    private function isPhoneNumber(string $value): bool
+    {
+        $normalized = preg_replace('/[\s().-]+/', '', trim($value)) ?? '';
+
+        return preg_match('/^\+?\d{7,15}$/', $normalized) === 1;
     }
 
     private function tableExists(string $table): bool
