@@ -33,8 +33,7 @@ class NavigationService
 
     public function getContactChannels(): array
     {
-        if (filter_var(env('TICH_NAV_USE_DB', false), FILTER_VALIDATE_BOOLEAN)
-            && $this->tableExists('contact_channels')) {
+        if ($this->tableExists('contact_channels')) {
             $channels = ContactChannel::query()
                 ->where('is_active', 1)
                 ->orderByDesc('is_primary')
