@@ -127,6 +127,7 @@ class _PayslipsPageState extends State<PayslipsPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
         title: 'Payslips',
+        hideAppBar: true,
         body: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
@@ -135,7 +136,9 @@ class _PayslipsPageState extends State<PayslipsPage> {
               _dataCache as dynamic,
               persistKey: _cacheKey,
             );
-            if (tichShowLoadingSpinner(snap, merged)) { return tichInstantWaitBody(onRefresh: () async => _reload()); }
+            if (tichShowLoadingSpinner(snap, merged)) {
+              return tichInstantWaitBody(onRefresh: () async => _reload());
+            }
             if (merged == null && snap.hasError) {
               return TichErrorRefresh(
                 message: snap.error.toString(),
@@ -143,171 +146,13 @@ class _PayslipsPageState extends State<PayslipsPage> {
               );
             }
             final data = merged! as Map<String, dynamic>;
-            final items = data['payslips'] as List? ?? const [];
-            final compensation = Map<String, dynamic>.from(
-              data['compensation'] as Map? ?? {},
-            );
-            final payrollBreakdown = data['monthly_payroll_breakdown'] is Map
-                ? Map<String, dynamic>.from(
-                    data['monthly_payroll_breakdown'] as Map,
-                  )
-                : null;
-
-            final payslipCount = items.isEmpty ? 1 : items.length;
-            const fixedLeading = 3;
-            return RefreshIndicator(
-              onRefresh: () async => _reload(),
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: fixedLeading + payslipCount,
-                itemBuilder: (context, index) {
-                  if (index == 0) {
-                    return const TichSectionHeader('Compensation');
-                  }
-                  if (index == 1) {
-                    return ValueListenableBuilder<bool>(
-                      valueListenable: _showCompensation,
-                      builder: (context, revealed, _) {
-                        void toggle() =>
-                            _showCompensation.value = !_showCompensation.value;
-                        return TichCard(
-                          child: Column(
-                            children: [
-                              _CompensationRow(
-                                label: 'Consolidated gross pay',
-                                amount: compensation['gross_monthly_salary'],
-                                revealed: revealed,
-                                onToggle: toggle,
-                              ),
-                              _CompensationRow(
-                                label: 'Allowances',
-                                amount: compensation['allowances_total'],
-                                revealed: revealed,
-                                onToggle: toggle,
-                              ),
-                              _CompensationRow(
-                                label: 'Total package',
-                                amount: compensation['total_monthly'],
-                                revealed: revealed,
-                                onToggle: toggle,
-                                showDivider: payrollBreakdown == null,
-                              ),
-                              if (payrollBreakdown != null) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Estimated statutory deductions',
-                                  style: tichUi(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                _CompensationRow(
-                                  label: 'PAYE',
-                                  amount: payrollBreakdown['paye'],
-                                  revealed: revealed,
-                                  onToggle: toggle,
-                                ),
-                                _CompensationRow(
-                                  label: 'NSSF',
-                                  amount: payrollBreakdown['nssf'],
-                                  revealed: revealed,
-                                  onToggle: toggle,
-                                ),
-                                _CompensationRow(
-                                  label: 'SHA / SHIF',
-                                  amount: payrollBreakdown['sha'],
-                                  revealed: revealed,
-                                  onToggle: toggle,
-                                ),
-                                _CompensationRow(
-                                  label: 'Affordable Housing Levy',
-                                  amount: payrollBreakdown['ahl'],
-                                  revealed: revealed,
-                                  onToggle: toggle,
-                                ),
-                                _CompensationRow(
-                                  label: 'Estimated net pay',
-                                  amount: payrollBreakdown['net_salary'],
-                                  revealed: revealed,
-                                  onToggle: toggle,
-                                  showDivider: false,
-                                ),
-                              ],
-                            ],
-                          ),
-                        );
-                      },
-                    );
-                  }
-                  if (index == 2) {
-                    return const Padding(
-                      padding: EdgeInsets.only(top: 16),
-                      child: TichSectionHeader('Released payslips'),
-                    );
-                  }
-                  if (items.isEmpty) {
-                    return const TichCard(
-                      child: TichEmpty('No released payslips yet.'),
-                    );
-                  }
-                  final p =
-                      Map<String, dynamic>.from(items[index - fixedLeading] as Map);
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: TichCard(
-                      onTap: () => _open(p),
-                      onTapDown: (_) {
-                        final id = (p['id'] as num?)?.toInt();
-                        if (id != null) {
-                          EmployeePrefetch.payslipDetail(widget.api, id);
-                        }
-                      },
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: TichColors.greenLight,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(
-                              Icons.receipt_long,
-                              color: TichColors.greenDark,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  p['period_label']?.toString() ?? 'Payslip',
-                                  style: tichUi(fontWeight: FontWeight.w700),
-                                ),
-                                Text(
-                                  p['payslip_number']?.toString() ?? '',
-                                  style: tichUi(
-                                    fontSize: 12,
-                                    color: TichColors.neutralMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            _money(p['net_pay']),
-                            style: tichUi(
-                              fontWeight: FontWeight.w700,
-                              color: TichColors.blueDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
+            return _PayslipsBody(
+              data: data,
+              showCompensation: _showCompensation,
+              onOpenPayslip: _open,
+              onPrefetchPayslip: (id) => EmployeePrefetch.payslipDetail(widget.api, id),
+              onReload: _reload,
+              formatMoney: _money,
             );
           },
         ),
@@ -322,76 +167,599 @@ class _PayslipsPageState extends State<PayslipsPage> {
   }
 }
 
+class _PayslipsBody extends StatelessWidget {
+  const _PayslipsBody({
+    required this.data,
+    required this.showCompensation,
+    required this.onOpenPayslip,
+    required this.onPrefetchPayslip,
+    required this.onReload,
+    required this.formatMoney,
+  });
+
+  final Map<String, dynamic> data;
+  final ValueNotifier<bool> showCompensation;
+  final Future<void> Function(Map<String, dynamic>) onOpenPayslip;
+  final void Function(int id) onPrefetchPayslip;
+  final Future<void> Function() onReload;
+  final String Function(dynamic) formatMoney;
+
+  double _deductionsTotal(Map<String, dynamic>? breakdown) {
+    if (breakdown == null) return 0;
+    double part(String key) =>
+        ((breakdown[key] as num?) ?? 0).toDouble();
+    return part('paye') + part('nssf') + part('sha') + part('ahl');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pageBg = isDark ? TichColors.darkBackground : TichColors.neutral;
+    final cardBg = scheme.surface;
+    final heading = scheme.onSurface;
+    final muted = scheme.onSurfaceVariant;
+    final accentHeading = isDark ? TichColors.blueLight : TichColors.blueDark;
+    final linkColor = accentHeading;
+    final heroBg = isDark ? TichColors.blueDark : TichColors.blue;
+    final iconWell = isDark ? const Color(0xFF24384A) : TichColors.blueLight;
+    final borderColor = isDark ? TichColors.darkBorder : TichColors.neutralBorder;
+    final earningsAccent = isDark ? TichColors.greenLight : TichColors.greenDark;
+    final deductionsAccent = isDark ? TichColors.warningText : const Color(0xFFB45309);
+
+    final items = (data['payslips'] as List? ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+    final compensation = Map<String, dynamic>.from(data['compensation'] as Map? ?? {});
+    final payrollBreakdown = data['monthly_payroll_breakdown'] is Map
+        ? Map<String, dynamic>.from(data['monthly_payroll_breakdown'] as Map)
+        : null;
+
+    final deductionsTotal = _deductionsTotal(payrollBreakdown);
+    final netPay = payrollBreakdown?['net_salary'] ?? compensation['total_monthly'];
+    final totalPackage = compensation['total_monthly'];
+
+    return ColoredBox(
+      color: pageBg,
+      child: RefreshIndicator(
+        onRefresh: onReload,
+        child: ValueListenableBuilder<bool>(
+          valueListenable: showCompensation,
+          builder: (context, revealed, _) {
+            void toggleReveal() => showCompensation.value = !showCompensation.value;
+
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'TICH IN AFRICA',
+                            style: tichUiSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.1,
+                              color: muted,
+                            ),
+                          ),
+                          Text(
+                            'Payslips',
+                            style: TichTheme.display(fontSize: 28, color: accentHeading),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Your earnings and payroll records',
+                            style: tichUi(fontSize: 14, color: muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Material(
+                      color: iconWell,
+                      shape: const CircleBorder(),
+                      child: const SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(Icons.account_balance_wallet_outlined, color: TichColors.blueDark),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _NetPayHeroCard(
+                  background: heroBg,
+                  netPay: netPay,
+                  totalPackage: totalPackage,
+                  deductionsTotal: deductionsTotal > 0 ? deductionsTotal : null,
+                  revealed: revealed,
+                  onToggleReveal: toggleReveal,
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Salary breakdown',
+                        style: TichTheme.display(fontSize: 18, color: accentHeading),
+                      ),
+                    ),
+                    Icon(Icons.lock_outline, size: 16, color: muted),
+                    const SizedBox(width: 4),
+                    Text('Private', style: tichUi(fontSize: 12, color: muted)),
+                    IconButton(
+                      onPressed: toggleReveal,
+                      icon: Icon(
+                        revealed ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                        color: linkColor,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _BreakdownCard(
+                  cardBg: cardBg,
+                  borderColor: borderColor,
+                  muted: muted,
+                  heading: heading,
+                  accent: earningsAccent,
+                  icon: Icons.trending_up,
+                  iconWell: isDark ? const Color(0xFF1E3A24) : TichColors.greenLight,
+                  title: 'Earnings',
+                  lines: [
+                    _BreakdownLine('Consolidated gross pay', compensation['gross_monthly_salary']),
+                    _BreakdownLine('Allowances', compensation['allowances_total']),
+                  ],
+                  footerLabel: 'Total package',
+                  footerAmount: compensation['total_monthly'],
+                  revealed: revealed,
+                ),
+                const SizedBox(height: 10),
+                if (payrollBreakdown != null)
+                  _BreakdownCard(
+                    cardBg: cardBg,
+                    borderColor: borderColor,
+                    muted: muted,
+                    heading: heading,
+                    accent: deductionsAccent,
+                    icon: Icons.request_quote_outlined,
+                    iconWell: isDark ? const Color(0xFF3D3420) : TichColors.warningSoft,
+                    title: 'Statutory deductions',
+                    subtitle: 'Estimated monthly deductions',
+                    lines: [
+                      _BreakdownLine('PAYE', payrollBreakdown['paye']),
+                      _BreakdownLine('NSSF', payrollBreakdown['nssf']),
+                      _BreakdownLine('SHA / SHIF', payrollBreakdown['sha']),
+                      _BreakdownLine('Affordable Housing Levy', payrollBreakdown['ahl']),
+                    ],
+                    footerLabel: 'Total deductions',
+                    footerAmount: deductionsTotal,
+                    revealed: revealed,
+                  ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(Icons.info_outline, size: 16, color: muted),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Actual earnings may differ from these estimates.',
+                        style: tichUi(fontSize: 12, color: muted, height: 1.3),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Released payslips',
+                        style: TichTheme.display(fontSize: 18, color: accentHeading),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Showing all released payslips.')),
+                        );
+                      },
+                      icon: Icon(Icons.filter_list, color: linkColor),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (items.isEmpty)
+                  _PayslipsEmptyCard(
+                    cardBg: cardBg,
+                    borderColor: borderColor,
+                    muted: muted,
+                    heading: heading,
+                    iconWell: iconWell,
+                    accent: accentHeading,
+                  )
+                else
+                  ...items.map(
+                    (p) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _ReleasedPayslipTile(
+                        cardBg: cardBg,
+                        borderColor: borderColor,
+                        muted: muted,
+                        heading: heading,
+                        accent: accentHeading,
+                        period: p['period_label']?.toString() ?? 'Payslip',
+                        number: p['payslip_number']?.toString() ?? '',
+                        netPay: revealed
+                            ? 'KES ${formatMoney(p['net_pay'])}'
+                            : 'KES •••••',
+                        onTap: () => onOpenPayslip(p),
+                        onTapDown: () {
+                          final id = (p['id'] as num?)?.toInt();
+                          if (id != null) onPrefetchPayslip(id);
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _BreakdownLine {
+  const _BreakdownLine(this.label, this.amount);
+  final String label;
+  final dynamic amount;
+}
+
+class _NetPayHeroCard extends StatelessWidget {
+  const _NetPayHeroCard({
+    required this.background,
+    required this.netPay,
+    required this.totalPackage,
+    required this.deductionsTotal,
+    required this.revealed,
+    required this.onToggleReveal,
+  });
+
+  final Color background;
+  final dynamic netPay;
+  final dynamic totalPackage;
+  final double? deductionsTotal;
+  final bool revealed;
+  final VoidCallback onToggleReveal;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Estimated monthly net pay',
+                    style: tichUiSans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: TichColors.white.withValues(alpha: 0.92),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: onToggleReveal,
+                  icon: Icon(
+                    revealed ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                    color: TichColors.white,
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              _kes(netPay, obscure: !revealed),
+              style: TichTheme.display(fontSize: 34, color: TichColors.white, height: 1.1),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Estimated take-home salary',
+              style: tichUi(fontSize: 13, color: TichColors.white.withValues(alpha: 0.85)),
+            ),
+            const SizedBox(height: 16),
+            Divider(color: TichColors.white.withValues(alpha: 0.25), height: 1),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Total package',
+                        style: tichUi(fontSize: 12, color: TichColors.white.withValues(alpha: 0.8)),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _kes(totalPackage, obscure: !revealed),
+                        style: TichTheme.display(fontSize: 18, color: TichColors.white),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Est. deductions',
+                        style: tichUi(fontSize: 12, color: TichColors.white.withValues(alpha: 0.8)),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        deductionsTotal != null
+                            ? _kes(deductionsTotal, obscure: !revealed)
+                            : '—',
+                        style: TichTheme.display(fontSize: 18, color: TichColors.white),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BreakdownCard extends StatelessWidget {
+  const _BreakdownCard({
+    required this.cardBg,
+    required this.borderColor,
+    required this.muted,
+    required this.heading,
+    required this.accent,
+    required this.icon,
+    required this.iconWell,
+    required this.title,
+    required this.lines,
+    required this.footerLabel,
+    required this.footerAmount,
+    required this.revealed,
+    this.subtitle,
+  });
+
+  final Color cardBg;
+  final Color borderColor;
+  final Color muted;
+  final Color heading;
+  final Color accent;
+  final IconData icon;
+  final Color iconWell;
+  final String title;
+  final String? subtitle;
+  final List<_BreakdownLine> lines;
+  final String footerLabel;
+  final dynamic footerAmount;
+  final bool revealed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: cardBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: borderColor),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: iconWell,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, size: 20, color: accent),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: tichUi(fontWeight: FontWeight.w700, color: heading)),
+                      if (subtitle != null)
+                        Text(subtitle!, style: tichUi(fontSize: 12, color: muted)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ...lines.map(
+              (line) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(line.label, style: tichUi(fontSize: 13, color: muted))),
+                    Text(
+                      _kes(line.amount, obscure: !revealed),
+                      style: tichUi(fontWeight: FontWeight.w600, color: heading),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    footerLabel,
+                    style: tichUi(fontWeight: FontWeight.w700, color: accent),
+                  ),
+                ),
+                Text(
+                  _kes(footerAmount, obscure: !revealed),
+                  style: TichTheme.display(fontSize: 18, color: accent),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PayslipsEmptyCard extends StatelessWidget {
+  const _PayslipsEmptyCard({
+    required this.cardBg,
+    required this.borderColor,
+    required this.muted,
+    required this.heading,
+    required this.iconWell,
+    required this.accent,
+  });
+
+  final Color cardBg;
+  final Color borderColor;
+  final Color muted;
+  final Color heading;
+  final Color iconWell;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: cardBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: borderColor),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+        child: Column(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(color: iconWell, shape: BoxShape.circle),
+              child: Icon(Icons.description_outlined, color: accent, size: 28),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'No payslips available yet',
+              style: TichTheme.display(fontSize: 17, color: heading),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Your official payslips will appear here once released by payroll.',
+              textAlign: TextAlign.center,
+              style: tichUi(fontSize: 14, color: muted, height: 1.35),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReleasedPayslipTile extends StatelessWidget {
+  const _ReleasedPayslipTile({
+    required this.cardBg,
+    required this.borderColor,
+    required this.muted,
+    required this.heading,
+    required this.accent,
+    required this.period,
+    required this.number,
+    required this.netPay,
+    required this.onTap,
+    required this.onTapDown,
+  });
+
+  final Color cardBg;
+  final Color borderColor;
+  final Color muted;
+  final Color heading;
+  final Color accent;
+  final String period;
+  final String number;
+  final String netPay;
+  final VoidCallback onTap;
+  final VoidCallback onTapDown;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: cardBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: borderColor),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        onTapDown: (_) => onTapDown(),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: TichColors.greenLight,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.receipt_long, color: TichColors.greenDark),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(period, style: tichUi(fontWeight: FontWeight.w700, color: heading)),
+                    if (number.isNotEmpty)
+                      Text(number, style: tichUi(fontSize: 12, color: muted)),
+                  ],
+                ),
+              ),
+              Text(netPay, style: tichUi(fontWeight: FontWeight.w700, color: accent)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 String _kes(dynamic value, {required bool obscure}) {
   final n = (value is num) ? value.toDouble() : double.tryParse('$value') ?? 0;
   final formatted = 'KES ${n.toStringAsFixed(2)}';
   if (!obscure) return formatted;
   return 'KES •••••';
-}
-
-class _CompensationRow extends StatelessWidget {
-  const _CompensationRow({
-    required this.label,
-    required this.amount,
-    required this.revealed,
-    required this.onToggle,
-    this.showDivider = true,
-  });
-
-  final String label;
-  final dynamic amount;
-  final bool revealed;
-  final VoidCallback onToggle;
-  final bool showDivider;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label.toUpperCase(),
-                  style: tichUi(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: TichColors.neutralMuted,
-                  ),
-                ),
-              ),
-              Flexible(
-                child: Text(
-                  _kes(amount, obscure: !revealed),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: tichUi(fontWeight: FontWeight.w700),
-                ),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                onPressed: onToggle,
-                icon: Icon(
-                  revealed
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 18,
-                  color: TichColors.neutralMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (showDivider) const Divider(height: 1),
-      ],
-    );
-  }
 }
 
 class PayslipDetailPage extends StatelessWidget {
