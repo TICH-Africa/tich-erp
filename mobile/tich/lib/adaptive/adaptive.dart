@@ -143,6 +143,7 @@ class AdaptiveScaffold extends StatelessWidget {
     this.leading,
     this.onLogout,
     this.brandEyebrow = 'TICH in Africa',
+    this.hideAppBar = false,
   });
 
   final String title;
@@ -152,6 +153,8 @@ class AdaptiveScaffold extends StatelessWidget {
   final Widget? leading;
   final VoidCallback? onLogout;
   final String brandEyebrow;
+  /// Full-bleed pages (e.g. employee home) supply their own in-body header.
+  final bool hideAppBar;
 
   @override
   Widget build(BuildContext context) {
@@ -182,6 +185,21 @@ class AdaptiveScaffold extends StatelessWidget {
     final backToPortal = canPop && portalName != null
         ? () => Navigator.of(context).pop()
         : null;
+
+    if (hideAppBar) {
+      final child = SafeArea(child: TichContentWidth(child: body));
+      if (usesCupertino) {
+        return CupertinoPageScaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          child: child,
+        );
+      }
+      return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: child,
+        floatingActionButton: floatingActionButton,
+      );
+    }
 
     if (usesCupertino) {
       return CupertinoPageScaffold(

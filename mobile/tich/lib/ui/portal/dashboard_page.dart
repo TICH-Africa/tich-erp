@@ -3,16 +3,16 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 import '../../adaptive/adaptive.dart';
 import '../../data/employee_api.dart';
 import '../../data/employee_badge_service.dart';
 import '../../theme/tich_theme.dart';
+import '../shell/employee_portal_nav.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/employee_avatar.dart';
-import '../widgets/portal_hero.dart';
 import '../widgets/tich_live_refresh.dart';
-import '../widgets/tich_widgets.dart';
 import 'attendance_page.dart';
 import 'employee_module_nav.dart';
 import 'portal_helpers.dart';
@@ -106,61 +106,20 @@ class _DashboardPageState extends State<DashboardPage> {
     await _badgeService.refresh(force: true);
   }
 
-  Widget _notificationAction() {
-    final icon = usesCupertino
-        ? CupertinoIcons.bell
-        : Icons.notifications_outlined;
-
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        IconButton(
-          tooltip: 'Notifications',
-          onPressed: () async {
-            await openEmployeeNotifications(context, widget.api);
-            _refreshBadgesAfterNavigation();
-          },
-          icon: Icon(icon, color: usesCupertino ? TichColors.white : null),
-        ),
-        if (_notifCount > 0)
-          Positioned(
-            right: 6,
-            top: 6,
-            child: Container(
-              constraints: const BoxConstraints(minWidth: 16),
-              height: 16,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.red.shade600,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                _notifCount > 99 ? '99+' : '$_notifCount',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return TichLiveRefreshBinder(
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
         title: 'Employee Portal',
-        actions: [_notificationAction()],
+        hideAppBar: true,
         body: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
             final merged = tichMergeSnapshot(snap, _dataCache as dynamic, persistKey: 'portal.dashboard');
-            if (tichShowLoadingSpinner(snap, merged)) { return tichInstantWaitBody(onRefresh: () async => _reload()); }
+            if (tichShowLoadingSpinner(snap, merged)) {
+              return tichInstantWaitBody(onRefresh: () async => _reload());
+            }
             if (merged == null && snap.hasError) {
               if (!_recoverScheduled) {
                 _recoverScheduled = true;
@@ -171,181 +130,777 @@ class _DashboardPageState extends State<DashboardPage> {
               return tichInstantWaitBody(onRefresh: () async => _reload());
             }
             final data = merged! as Map<String, dynamic>;
-            final staff =
-                Map<String, dynamic>.from(data['staff'] as Map? ?? {});
-            final contract =
-                Map<String, dynamic>.from(data['contract'] as Map? ?? {});
-            final contractHistory =
-                (data['contract_history'] as List? ?? const []);
-            final employmentDuration =
-                data['employment_duration']?.toString();
+            final staff = Map<String, dynamic>.from(data['staff'] as Map? ?? {});
+            final contract = Map<String, dynamic>.from(data['contract'] as Map? ?? {});
 
-            final roleLine = [
-              staff['job_title'],
-              staff['department'],
-            ]
-                .where((e) => e != null && e.toString().isNotEmpty)
-                .join(' · ');
-            final clockLabel = _clockedInToday == null
-                ? 'Checking attendance…'
-                : (_clockedInToday!
-                    ? 'Clocked in today'
-                    : 'Not clocked in yet');
-
-            return RefreshIndicator(
-              onRefresh: () async => _reload(),
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  PortalHero(
-                    title: staff['full_name']?.toString() ?? 'Employee',
-                    subtitle:
-                        roleLine.isEmpty ? 'My Employee Portal' : roleLine,
-                    accent: TichColors.blue,
-                    trailing: EmployeeAvatar(
-                      name: staff['full_name']?.toString() ?? 'Employee',
-                      radius: 28,
-                      photoUrl: staff['photo_url']?.toString(),
-                    ),
-                    footer: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        PortalHeroPill(
-                          icon: _clockedInToday == true
-                              ? Icons.check_circle_outline
-                              : Icons.fingerprint,
-                          label: clockLabel,
-                          onTap: () async {
-                            await Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    AttendancePage(api: widget.api),
-                              ),
-                            );
-                            _refreshBadgesAfterNavigation();
-                          },
-                        ),
-                        if (_notifCount > 0)
-                          PortalHeroPill(
-                            icon: Icons.notifications_active_outlined,
-                            label: '$_notifCount unread',
-                            onTap: () async {
-                              await openEmployeeNotifications(
-                                context,
-                                widget.api,
-                              );
-                              _refreshBadgesAfterNavigation();
-                            },
-                          ),
-                        PortalHeroPill(
-                          icon: Icons.person_outline,
-                          label: 'Update profile',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ProfilePage(api: widget.api),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _EmploymentStatGrid(
-                    employmentStatus: _labelEmploymentStatus(
-                      staff['employment_status']?.toString(),
-                    ),
-                    contractLabel: _contractSummaryLabel(contract),
-                    timeWithTich: employmentDuration?.isNotEmpty == true
-                        ? employmentDuration!
-                        : '-',
-                  ),
-                  const SizedBox(height: 16),
-                  const TichSectionHeader('Employment & contract'),
-                  TichCard(
-                    child: Column(
-                      children: [
-                        _EmploymentKvRow(
-                          label: 'Department',
-                          value: staff['department']?.toString(),
-                        ),
-                        _EmploymentKvRow(
-                          label: 'Campus',
-                          value: staff['campus']?.toString(),
-                        ),
-                        _EmploymentKvRow(
-                          label: 'Job title',
-                          value: staff['job_title']?.toString(),
-                        ),
-                        _EmploymentKvRow(
-                          label: 'Line manager',
-                          value: staff['line_manager']?.toString(),
-                        ),
-                        _EmploymentKvRow(
-                          label: 'Start date',
-                          value: _formatEmploymentDate(
-                            staff['employment_start_date'] ??
-                                contract['start_date'],
-                          ),
-                        ),
-                        if (contract['is_permanent'] == true)
-                          _EmploymentKvRow(
-                            label: 'Time with TICH',
-                            value: employmentDuration?.isNotEmpty == true
-                                ? employmentDuration!
-                                : '-',
-                          )
-                        else
-                          _EmploymentKvRow(
-                            label: 'Contract end',
-                            value: contract['end_date'] != null
-                                ? _formatEmploymentDate(contract['end_date'])
-                                : 'Open-ended',
-                          ),
-                        _EmploymentKvRow(
-                          label: 'Contract no.',
-                          value: contract['number']?.toString(),
-                        ),
-                        _EmploymentKvRow(
-                          label: 'Contract type',
-                          value: _labelContractType(
-                            contract['type']?.toString(),
-                          ),
-                          showDivider: false,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  const TichSectionHeader('Contract history'),
-                  if (contractHistory.isEmpty)
-                    const TichCard(
-                      child: TichEmpty('No contracts on file.'),
-                    )
-                  else
-                    TichCard(
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < contractHistory.length; i++) ...[
-                            if (i > 0) const Divider(height: 20),
-                            _ContractHistoryTile(
-                              item: Map<String, dynamic>.from(
-                                contractHistory[i] as Map,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                ],
-              ),
+            return _EmployeeDashboardBody(
+              api: widget.api,
+              staff: staff,
+              contract: contract,
+              employmentDuration: data['employment_duration']?.toString(),
+              notifCount: _notifCount,
+              clockedInToday: _clockedInToday,
+              onRefresh: _reload,
+              onAfterNavigation: _refreshBadgesAfterNavigation,
             );
           },
         ),
       ),
     );
   }
+}
+
+class _EmployeeDashboardBody extends StatelessWidget {
+  const _EmployeeDashboardBody({
+    required this.api,
+    required this.staff,
+    required this.contract,
+    required this.employmentDuration,
+    required this.notifCount,
+    required this.clockedInToday,
+    required this.onRefresh,
+    required this.onAfterNavigation,
+  });
+
+  final EmployeeApi api;
+  final Map<String, dynamic> staff;
+  final Map<String, dynamic> contract;
+  final String? employmentDuration;
+  final int notifCount;
+  final bool? clockedInToday;
+  final Future<void> Function() onRefresh;
+  final Future<void> Function() onAfterNavigation;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pageBg = isDark ? TichColors.darkBackground : TichColors.neutral;
+    final cardBg = scheme.surface;
+    final heading = scheme.onSurface;
+    final muted = scheme.onSurfaceVariant;
+    final accentHeading = isDark ? TichColors.blueLight : TichColors.blueDark;
+    final iconWell = isDark ? const Color(0xFF24384A) : TichColors.blueLight;
+    final attendanceBg = isDark ? TichColors.blueDark : TichColors.blue;
+
+    final name = staff['full_name']?.toString() ?? 'Employee';
+    final roleLine = [
+      staff['job_title'],
+      staff['department'],
+    ].where((e) => e != null && e.toString().isNotEmpty).join(' · ');
+
+    final statusLabel = _labelEmploymentStatus(staff['employment_status']?.toString());
+    final daysRemaining = (contract['days_remaining'] as num?)?.toInt();
+    final isPermanent = contract['is_permanent'] == true;
+    final contractStatus = contract['status']?.toString();
+    final showExpiryBanner = !isPermanent &&
+        daysRemaining != null &&
+        daysRemaining >= 0 &&
+        (contractStatus == 'expiring_soon' || daysRemaining <= 60);
+
+    final contractDaysLabel = isPermanent
+        ? 'Permanent'
+        : (daysRemaining != null && daysRemaining >= 0)
+            ? '$daysRemaining days'
+            : _contractSummaryLabel(contract);
+    final contractFooter = isPermanent
+        ? 'No fixed end date'
+        : (contract['end_date'] != null && contract['end_date'].toString().isNotEmpty)
+            ? 'Ends ${_formatEmploymentDate(contract['end_date'])}'
+            : 'Open-ended';
+    final sinceLabel = staff['employment_start_date'] != null
+        ? 'Since ${_formatEmploymentDate(staff['employment_start_date'])}'
+        : '';
+
+    final clockedIn = clockedInToday == true;
+    final clockTitle = clockedInToday == null
+        ? 'Checking attendance…'
+        : (clockedIn ? 'Clocked in' : 'Not clocked in');
+    final clockSubtitle = clockedInToday == null
+        ? 'Loading today\'s attendance record.'
+        : (clockedIn
+            ? 'Your attendance is recorded for today.'
+            : 'Your attendance has not been recorded today.');
+
+    return ColoredBox(
+      color: pageBg,
+      child: RefreshIndicator(
+        onRefresh: onRefresh,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            _DashboardTopBar(
+              muted: muted,
+              heading: heading,
+              accentHeading: accentHeading,
+              iconWell: iconWell,
+              notifCount: notifCount,
+              photoUrl: staff['photo_url']?.toString(),
+              name: name,
+              onNotifications: () async {
+                await openEmployeeNotifications(context, api);
+                onAfterNavigation();
+              },
+              onProfile: () => employeePushPage(
+                context,
+                api,
+                ProfilePage(api: api),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              DateFormat('EEEE, d MMMM').format(DateTime.now()),
+              style: tichUiSans(fontSize: 14, color: muted),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _timeGreeting(name),
+              style: TichTheme.display(
+                fontSize: 28,
+                color: accentHeading,
+                height: 1.15,
+              ),
+            ),
+            if (roleLine.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                roleLine,
+                style: tichUi(fontSize: 14, color: muted),
+              ),
+            ],
+            const SizedBox(height: 12),
+            _StatusChip(
+              label: statusLabel == '-' ? 'Active employee' : statusLabel,
+              isDark: isDark,
+            ),
+            const SizedBox(height: 20),
+            _AttendanceHeroCard(
+              background: attendanceBg,
+              title: "Today's attendance",
+              status: clockTitle,
+              subtitle: clockSubtitle,
+              clockedIn: clockedIn,
+              loading: clockedInToday == null,
+              onClock: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => AttendancePage(api: api)),
+                );
+                onAfterNavigation();
+              },
+              onOpenClockTab: () {
+                EmployeePortalNav.requestTab(2);
+              },
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Quick actions',
+              style: TichTheme.display(fontSize: 18, color: accentHeading),
+            ),
+            const SizedBox(height: 12),
+            _QuickActionsRow(
+              cardBg: cardBg,
+              iconWell: iconWell,
+              muted: muted,
+              heading: heading,
+              onLeave: () {
+                EmployeePortalNav.requestTab(1);
+              },
+              onPayslips: () {
+                EmployeePortalNav.requestTab(3);
+              },
+              onContract: () => employeePushPage(
+                context,
+                api,
+                ProfilePage(api: api),
+              ),
+              onProfile: () => openEmployeeProfile(api),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Employment overview',
+              style: TichTheme.display(fontSize: 18, color: accentHeading),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _OverviewStatCard(
+                    cardBg: cardBg,
+                    muted: muted,
+                    heading: heading,
+                    accent: isDark ? TichColors.warningText : const Color(0xFFB45309),
+                    icon: Icons.event_outlined,
+                    label: 'Contract remaining',
+                    value: contractDaysLabel,
+                    footer: contractFooter,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _OverviewStatCard(
+                    cardBg: cardBg,
+                    muted: muted,
+                    heading: heading,
+                    accent: accentHeading,
+                    icon: Icons.work_outline,
+                    label: 'Time with TICH',
+                    value: (employmentDuration?.isNotEmpty == true) ? employmentDuration! : '-',
+                    footer: sinceLabel,
+                  ),
+                ),
+              ],
+            ),
+            if (showExpiryBanner) ...[
+              const SizedBox(height: 12),
+              _ExpiryBanner(
+                isDark: isDark,
+                daysRemaining: daysRemaining!,
+                onTap: () => employeePushPage(
+                  context,
+                  api,
+                  ProfilePage(api: api),
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Notifications',
+                    style: TichTheme.display(fontSize: 18, color: accentHeading),
+                  ),
+                ),
+                if (notifCount > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: iconWell,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      notifCount > 99 ? '99+ new' : '$notifCount new',
+                      style: tichUiSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: accentHeading,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'View your latest employee updates',
+              style: tichUi(fontSize: 13, color: muted),
+            ),
+            const SizedBox(height: 12),
+            Material(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(TichRadius.lg),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(TichRadius.lg),
+                onTap: () async {
+                  await openEmployeeNotifications(context, api);
+                  onAfterNavigation();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Row(
+                    children: [
+                      Icon(Icons.notifications_outlined, color: accentHeading),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          notifCount > 0
+                              ? 'You have $notifCount unread notification${notifCount == 1 ? '' : 's'}'
+                              : 'No new notifications',
+                          style: tichUi(fontWeight: FontWeight.w600, color: heading),
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, color: muted),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardTopBar extends StatelessWidget {
+  const _DashboardTopBar({
+    required this.muted,
+    required this.heading,
+    required this.accentHeading,
+    required this.iconWell,
+    required this.notifCount,
+    required this.photoUrl,
+    required this.name,
+    required this.onNotifications,
+    required this.onProfile,
+  });
+
+  final Color muted;
+  final Color heading;
+  final Color accentHeading;
+  final Color iconWell;
+  final int notifCount;
+  final String? photoUrl;
+  final String name;
+  final VoidCallback onNotifications;
+  final VoidCallback onProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'TICH IN AFRICA',
+                style: tichUiSans(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                  color: muted,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Employee Portal',
+                style: TichTheme.display(fontSize: 22, color: accentHeading),
+              ),
+            ],
+          ),
+        ),
+        _IconCircleButton(
+          well: iconWell,
+          icon: Icons.notifications_outlined,
+          iconColor: accentHeading,
+          badge: notifCount,
+          onTap: onNotifications,
+        ),
+        const SizedBox(width: 10),
+        GestureDetector(
+          onTap: onProfile,
+          child: EmployeeAvatar(
+            name: name,
+            radius: 22,
+            photoUrl: photoUrl,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _IconCircleButton extends StatelessWidget {
+  const _IconCircleButton({
+    required this.well,
+    required this.icon,
+    required this.iconColor,
+    required this.onTap,
+    this.badge = 0,
+  });
+
+  final Color well;
+  final IconData icon;
+  final Color iconColor;
+  final VoidCallback onTap;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: well,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Icon(icon, color: iconColor, size: 22),
+              if (badge > 0)
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: TichColors.danger,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.label, required this.isDark});
+
+  final String label;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isDark ? const Color(0xFF1E3A24) : TichColors.greenLight;
+    final ink = isDark ? TichColors.greenLight : TichColors.greenDark;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: tichUiSans(fontSize: 12, fontWeight: FontWeight.w700, color: ink),
+        ),
+      ),
+    );
+  }
+}
+
+class _AttendanceHeroCard extends StatelessWidget {
+  const _AttendanceHeroCard({
+    required this.background,
+    required this.title,
+    required this.status,
+    required this.subtitle,
+    required this.clockedIn,
+    required this.loading,
+    required this.onClock,
+    required this.onOpenClockTab,
+  });
+
+  final Color background;
+  final String title;
+  final String status;
+  final String subtitle;
+  final bool clockedIn;
+  final bool loading;
+  final VoidCallback onClock;
+  final VoidCallback onOpenClockTab;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: tichUiSans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: TichColors.white.withValues(alpha: 0.92),
+                    ),
+                  ),
+                ),
+                Icon(Icons.fingerprint, color: TichColors.white.withValues(alpha: 0.9)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              status,
+              style: TichTheme.display(
+                fontSize: 26,
+                color: TichColors.white,
+                height: 1.1,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              style: tichUi(fontSize: 14, color: TichColors.white.withValues(alpha: 0.88)),
+            ),
+            const SizedBox(height: 16),
+            Material(
+              color: TichColors.white,
+              borderRadius: BorderRadius.circular(999),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: loading ? null : (clockedIn ? onOpenClockTab : onClock),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        clockedIn ? Icons.check_circle_outline : Icons.login,
+                        color: background,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        clockedIn ? 'View attendance' : 'Clock in',
+                        style: tichUiSans(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: background,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionsRow extends StatelessWidget {
+  const _QuickActionsRow({
+    required this.cardBg,
+    required this.iconWell,
+    required this.muted,
+    required this.heading,
+    required this.onLeave,
+    required this.onPayslips,
+    required this.onContract,
+    required this.onProfile,
+  });
+
+  final Color cardBg;
+  final Color iconWell;
+  final Color muted;
+  final Color heading;
+  final VoidCallback onLeave;
+  final VoidCallback onPayslips;
+  final VoidCallback onContract;
+  final VoidCallback onProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: _QuickAction(icon: Icons.event_available_outlined, label: 'Leave', cardBg: cardBg, iconWell: iconWell, muted: muted, heading: heading, onTap: onLeave)),
+        const SizedBox(width: 10),
+        Expanded(child: _QuickAction(icon: Icons.payments_outlined, label: 'Payslips', cardBg: cardBg, iconWell: iconWell, muted: muted, heading: heading, onTap: onPayslips)),
+        const SizedBox(width: 10),
+        Expanded(child: _QuickAction(icon: Icons.description_outlined, label: 'Contract', cardBg: cardBg, iconWell: iconWell, muted: muted, heading: heading, onTap: onContract)),
+        const SizedBox(width: 10),
+        Expanded(child: _QuickAction(icon: Icons.person_outline, label: 'Profile', cardBg: cardBg, iconWell: iconWell, muted: muted, heading: heading, onTap: onProfile)),
+      ],
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.cardBg,
+    required this.iconWell,
+    required this.muted,
+    required this.heading,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color cardBg;
+  final Color iconWell;
+  final Color muted;
+  final Color heading;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).brightness == Brightness.dark
+      ? TichColors.blueLight
+      : TichColors.blueDark;
+    return Material(
+      color: cardBg,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+          child: Column(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: iconWell,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: accent, size: 22),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: tichUiSans(fontSize: 11, fontWeight: FontWeight.w600, color: heading),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OverviewStatCard extends StatelessWidget {
+  const _OverviewStatCard({
+    required this.cardBg,
+    required this.muted,
+    required this.heading,
+    required this.accent,
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.footer,
+  });
+
+  final Color cardBg;
+  final Color muted;
+  final Color heading;
+  final Color accent;
+  final IconData icon;
+  final String label;
+  final String value;
+  final String footer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: cardBg,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 18, color: accent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: tichUiSans(fontSize: 12, color: muted),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              value,
+              style: TichTheme.display(fontSize: 22, color: heading),
+            ),
+            if (footer.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                footer,
+                style: tichUi(fontSize: 12, color: accent),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ExpiryBanner extends StatelessWidget {
+  const _ExpiryBanner({
+    required this.isDark,
+    required this.daysRemaining,
+    required this.onTap,
+  });
+
+  final bool isDark;
+  final int daysRemaining;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isDark ? const Color(0xFF3D3420) : TichColors.warningSoft;
+    final border = isDark ? const Color(0xFF5C4E2A) : TichColors.warningBorder;
+    final ink = isDark ? TichColors.warningSoft : TichColors.warningText;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Material(
+      color: bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: ink, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Upcoming contract expiry',
+                      style: tichUi(fontWeight: FontWeight.w700, color: ink),
+                    ),
+                    Text(
+                      'Your contract ends in $daysRemaining days',
+                      style: tichUi(fontSize: 13, color: muted),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _timeGreeting(String fullName) {
+  final parts = fullName.trim().split(RegExp(r'\s+'));
+  final first = parts.isNotEmpty ? parts.first : 'there';
+  final hour = DateTime.now().hour;
+  final slot = hour < 12
+      ? 'morning'
+      : hour < 17
+          ? 'afternoon'
+          : 'evening';
+  return 'Good $slot, $first!';
 }
 
 String _labelEmploymentStatus(String? raw) {
@@ -355,11 +910,6 @@ String _labelEmploymentStatus(String? raw) {
       .map((w) =>
           w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}')
       .join(' ');
-}
-
-String _labelContractType(String? raw) {
-  if (raw == null || raw.isEmpty) return '-';
-  return _labelEmploymentStatus(raw);
 }
 
 String _contractSummaryLabel(Map<String, dynamic> contract) {
@@ -379,208 +929,4 @@ String _contractSummaryLabel(Map<String, dynamic> contract) {
 String _formatEmploymentDate(dynamic value) {
   if (value == null || value.toString().isEmpty) return '-';
   return formatDate(value);
-}
-
-class _EmploymentStatGrid extends StatelessWidget {
-  const _EmploymentStatGrid({
-    required this.employmentStatus,
-    required this.contractLabel,
-    required this.timeWithTich,
-  });
-
-  final String employmentStatus;
-  final String contractLabel;
-  final String timeWithTich;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final w = (constraints.maxWidth - 8) / 2;
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _StatCard(
-              width: w,
-              caption: 'Employment status',
-              value: employmentStatus,
-            ),
-            _StatCard(
-              width: w,
-              caption: 'Contract',
-              value: contractLabel,
-            ),
-            _StatCard(
-              width: w,
-              caption: 'Time with TICH',
-              value: timeWithTich,
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.width,
-    required this.caption,
-    required this.value,
-  });
-
-  final double width;
-  final String caption;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      child: TichCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              caption.toUpperCase(),
-              style: tichUi(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: TichColors.neutralMuted,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    value,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: tichUi(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmploymentKvRow extends StatelessWidget {
-  const _EmploymentKvRow({
-    required this.label,
-    required this.value,
-    this.showDivider = true,
-  });
-
-  final String label;
-  final String? value;
-  final bool showDivider;
-
-  @override
-  Widget build(BuildContext context) {
-    final display =
-        (value != null && value!.trim().isNotEmpty) ? value!.trim() : '-';
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 2,
-                child: Text(
-                  label.toUpperCase(),
-                  style: tichUi(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: TichColors.neutralMuted,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 3,
-                child: Text(
-                  display,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: tichUi(fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (showDivider) const Divider(height: 1),
-      ],
-    );
-  }
-}
-
-class _ContractHistoryTile extends StatelessWidget {
-  const _ContractHistoryTile({required this.item});
-
-  final Map<String, dynamic> item;
-
-  @override
-  Widget build(BuildContext context) {
-    final number = item['contract_number']?.toString() ?? 'Contract';
-    final type = _labelContractType(item['contract_type']?.toString());
-    final start = _formatEmploymentDate(item['start_date']);
-    final isPermanent = item['contract_type']?.toString() == 'permanent';
-    final end = isPermanent
-        ? 'No fixed end date'
-        : (item['end_date'] != null
-            ? _formatEmploymentDate(item['end_date'])
-            : 'Ongoing');
-    final expired = item['is_expired'] == true;
-    final expiringSoon = item['is_expiring_soon'] == true;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: RichText(
-                text: TextSpan(
-                  style: tichUi(fontWeight: FontWeight.w700, fontSize: 14),
-                  children: [
-                    TextSpan(text: number),
-                    TextSpan(
-                      text: ' · $type',
-                      style: tichUi(
-                        fontWeight: FontWeight.w500,
-                        color: TichColors.neutralMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (expired)
-              const TichStatusChip('Expired', tone: TichChipTone.neutral)
-            else if (expiringSoon)
-              const TichStatusChip('Expiring soon', tone: TichChipTone.warning),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          '$start → $end',
-          style: tichUi(fontSize: 12, color: TichColors.neutralMuted),
-        ),
-      ],
-    );
-  }
 }
