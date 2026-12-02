@@ -85,12 +85,17 @@ class _LoginPageState extends State<LoginPage> {
         final loading = state is AuthLoading;
         final error = state is AuthUnauthenticated ? state.message : null;
 
+        final compact = MediaQuery.sizeOf(context).height < 640;
         final formBody = Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 8),
-            const TichBrandLogo(markSize: 56, wordmarkFontSize: 22),
-            const SizedBox(height: 28),
+            const SizedBox(height: 4),
+            TichBrandLogo(
+              markSize: compact ? 48 : 56,
+              wordmarkFontSize: compact ? 20 : 22,
+            ),
+            SizedBox(height: compact ? 16 : 24),
             _LoginUnderlineField(
               label: 'Email',
               controller: _emailController,
@@ -197,7 +202,7 @@ class _LoginPageState extends State<LoginPage> {
                     : const Text('SIGN IN'),
               ),
             ),
-            const Spacer(),
+            const SizedBox(height: 20),
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
@@ -216,9 +221,15 @@ class _LoginPageState extends State<LoginPage> {
                 child: formBody,
               );
 
+        final viewInsets = MediaQuery.viewInsetsOf(context);
         final body = LayoutBuilder(
           builder: (context, constraints) {
-            final headerHeight = constraints.maxHeight * 0.26;
+            final compact = constraints.maxHeight < 640;
+            final headerHeight = compact
+                ? constraints.maxHeight * 0.2
+                : constraints.maxHeight * 0.24;
+            final titleSize = compact ? 28.0 : 34.0;
+            final cardTopPad = compact ? 20.0 : 28.0;
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -231,13 +242,13 @@ class _LoginPageState extends State<LoginPage> {
                     child: SafeArea(
                       bottom: false,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(28, 16, 28, 0),
+                        padding: const EdgeInsets.fromLTRB(28, 12, 28, 0),
                         child: Align(
                           alignment: Alignment.topLeft,
                           child: Text(
                             'Hello,\nsign in!',
                             style: TichTheme.display(
-                              fontSize: 34,
+                              fontSize: titleSize,
                               fontWeight: FontWeight.w700,
                               color: TichColors.white,
                               height: 1.15,
@@ -255,9 +266,25 @@ class _LoginPageState extends State<LoginPage> {
                       color: cardColor,
                       child: SafeArea(
                         top: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(28, 32, 28, 16),
-                          child: form,
+                        child: LayoutBuilder(
+                          builder: (context, cardConstraints) {
+                            return SingleChildScrollView(
+                              padding: EdgeInsets.fromLTRB(
+                                28,
+                                cardTopPad,
+                                28,
+                                16 + viewInsets.bottom,
+                              ),
+                              keyboardDismissBehavior:
+                                  ScrollViewKeyboardDismissBehavior.onDrag,
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: cardConstraints.maxHeight - viewInsets.bottom,
+                                ),
+                                child: form,
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ),
@@ -271,11 +298,13 @@ class _LoginPageState extends State<LoginPage> {
         if (usesCupertino) {
           return CupertinoPageScaffold(
             backgroundColor: cardColor,
+            resizeToAvoidBottomInset: true,
             child: body,
           );
         }
         return Scaffold(
           backgroundColor: cardColor,
+          resizeToAvoidBottomInset: true,
           body: body,
         );
       },
