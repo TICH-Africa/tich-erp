@@ -44,7 +44,9 @@ class NavigationService
                 return $channels->map(fn ($channel) => [
                     'channel_type' => $channel->channel_type,
                     'label' => $channel->label,
-                    'display_value' => $channel->display_value ?? $channel->value,
+                    'display_value' => $channel->channel_type === 'email'
+                        ? $channel->value
+                        : ($channel->display_value ?: $channel->value),
                     'value' => $channel->value,
                     'href' => $this->contactHref($channel->channel_type, $channel->value),
                 ])->all();
