@@ -1,11 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../adaptive/adaptive.dart';
 import '../bloc/auth/auth_bloc.dart';
 import '../bloc/auth/auth_event.dart';
 import '../bloc/auth/auth_state.dart';
+import '../config/api_config.dart';
 import '../theme/tich_theme.dart';
 import 'widgets/tich_brand_logo.dart';
 
@@ -23,17 +25,29 @@ class _LoginPageState extends State<LoginPage> {
   bool _obscure = true;
 
   @override
+  void initState() {
+    super.initState();
+    _emailController.addListener(_onEmailChanged);
+  }
+
+  void _onEmailChanged() => setState(() {});
+
+  @override
   void dispose() {
+    _emailController.removeListener(_onEmailChanged);
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
+  bool get _emailLooksValid {
+    final v = _emailController.text.trim();
+    return v.isNotEmpty && v.contains('@') && v.contains('.');
+  }
+
   void _submit() {
     if (usesCupertino) {
-      if (_emailController.text.trim().isEmpty ||
-          !_emailController.text.contains('@') ||
-          _passwordController.text.isEmpty) {
+      if (!_emailLooksValid || _passwordController.text.isEmpty) {
         return;
       }
     } else if (!_formKey.currentState!.validate()) {
@@ -47,159 +61,302 @@ class _LoginPageState extends State<LoginPage> {
         );
   }
 
+  Future<void> _openForgotPassword() async {
+    final uri = ApiConfig.webUri('/forgot-password');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final background = theme.scaffoldBackgroundColor;
+    final isDark = theme.brightness == Brightness.dark;
+    final headerColor = isDark ? TichColors.sidebar : TichColors.blue;
+    final cardColor = isDark ? TichColors.darkSurface : TichColors.white;
+    final onCard = scheme.onSurface;
+    final labelColor = scheme.onSurfaceVariant;
+    final linkColor = isDark ? TichColors.blueLight : TichColors.blueDark;
+    final fieldBorderColor = isDark ? TichColors.darkBorder : TichColors.neutralBorder;
+    final focusBorderColor = isDark ? TichColors.blueLight : TichColors.blue;
+    final errorColor = isDark ? TichColors.danger : TichColors.error;
 
-    final content = BlocBuilder<AuthBloc, AuthState>(
+    return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
         final loading = state is AuthLoading;
         final error = state is AuthUnauthenticated ? state.message : null;
 
-        final formChildren = <Widget>[
-          const TichBrandLogo(),
-          const SizedBox(height: 8),
-          Text(
-            'Sign in with your ERP account',
-            textAlign: TextAlign.center,
-            style: tichUi(
-              fontSize: 14,
-              color: scheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 28),
-          if (usesCupertino) ...[
-            AdaptiveTextField(
+        final formBody = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 8),
+            const TichBrandLogo(markSize: 56, wordmarkFontSize: 22),
+            const SizedBox(height: 28),
+            _LoginUnderlineField(
+              label: 'Email',
               controller: _emailController,
-              placeholder: 'Email',
               enabled: !loading,
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 16),
-            AdaptiveTextField(
-              controller: _passwordController,
-              placeholder: 'Password',
-              obscureText: _obscure,
-              enabled: !loading,
-              onSubmitted: (_) => _submit(),
-              suffix: CupertinoButton(
-                padding: const EdgeInsets.only(right: 8),
-                onPressed: () => setState(() => _obscure = !_obscure),
-                child: Icon(
-                  _obscure ? CupertinoIcons.eye : CupertinoIcons.eye_slash,
-                  size: 20,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ] else ...[
-            TextFormField(
-              controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
-              enabled: !loading,
-              decoration: const InputDecoration(labelText: 'Email'),
-              validator: (value) {
-                final v = value?.trim() ?? '';
-                if (v.isEmpty || !v.contains('@')) {
-                  return 'Enter a valid email';
-                }
-                return null;
-              },
+              labelColor: labelColor,
+              onCardColor: onCard,
+              borderColor: fieldBorderColor,
+              focusBorderColor: focusBorderColor,
+              errorColor: errorColor,
+              trailing: _emailLooksValid
+                  ? Icon(Icons.check_circle, color: TichColors.green, size: 22)
+                  : null,
+              validator: usesCupertino
+                  ? null
+                  : (value) {
+                      final v = value?.trim() ?? '';
+                      if (v.isEmpty || !v.contains('@')) {
+                        return 'Enter a valid email';
+                      }
+                      return null;
+                    },
             ),
-            const SizedBox(height: 16),
-            TextFormField(
+            const SizedBox(height: 22),
+            _LoginUnderlineField(
+              label: 'Password',
               controller: _passwordController,
-              obscureText: _obscure,
               enabled: !loading,
+              obscureText: _obscure,
               autofillHints: const [AutofillHints.password],
-              decoration: InputDecoration(
-                labelText: 'Password',
-                suffixIcon: IconButton(
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                  icon: Icon(
-                    _obscure ? Icons.visibility : Icons.visibility_off,
+              labelColor: labelColor,
+              onCardColor: onCard,
+              borderColor: fieldBorderColor,
+              focusBorderColor: focusBorderColor,
+              errorColor: errorColor,
+              onSubmitted: (_) => _submit(),
+              trailing: IconButton(
+                onPressed: () => setState(() => _obscure = !_obscure),
+                icon: Icon(
+                  _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  color: onCard,
+                  size: 22,
+                ),
+              ),
+              validator: usesCupertino
+                  ? null
+                  : (value) {
+                      if ((value ?? '').isEmpty) {
+                        return 'Enter your password';
+                      }
+                      return null;
+                    },
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: loading ? null : _openForgotPassword,
+                style: TextButton.styleFrom(
+                  foregroundColor: linkColor,
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                ),
+                child: Text(
+                  'Forgot password?',
+                  style: tichUiSans(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: linkColor,
                   ),
                 ),
               ),
-              validator: (value) {
-                if ((value ?? '').isEmpty) {
-                  return 'Enter your password';
-                }
-                return null;
-              },
-              onFieldSubmitted: (_) => _submit(),
             ),
-          ],
-          if (error != null && error.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(
-              error,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: usesCupertino
-                    ? CupertinoColors.destructiveRed.resolveFrom(context)
-                    : scheme.error,
+            if (error != null && error.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                error,
+                style: tichUi(fontSize: 13, color: errorColor),
+              ),
+            ],
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 52,
+              child: FilledButton(
+                onPressed: loading ? null : _submit,
+                style: FilledButton.styleFrom(
+                  backgroundColor: headerColor,
+                  foregroundColor: TichColors.white,
+                  disabledBackgroundColor:
+                      isDark ? const Color(0xFF3A3F47) : TichColors.neutralBorder,
+                  disabledForegroundColor: isDark ? TichColors.darkOnSurface : TichColors.grey,
+                  elevation: 0,
+                  shadowColor: Colors.transparent,
+                  surfaceTintColor: Colors.transparent,
+                  shape: const StadiumBorder(),
+                  textStyle: tichUiSans(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 0.8),
+                ),
+                child: loading
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Text('SIGN IN'),
+              ),
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Accounts are issued by your institution — there is no self sign-up in this app.',
+                textAlign: TextAlign.right,
+                style: tichUi(fontSize: 13, color: labelColor, height: 1.35),
               ),
             ),
           ],
-          const SizedBox(height: 24),
-          AdaptiveFilledButton(
-            onPressed: loading ? null : _submit,
-            child: loading
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: AdaptiveProgress(color: Colors.white),
-                  )
-                : Text(
-                    'Sign in',
-                    style: tichUi(fontWeight: FontWeight.w700),
-                  ),
-          ),
-        ];
+        );
 
         final form = usesCupertino
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: formChildren,
-              )
+            ? formBody
             : Form(
                 key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: formChildren,
-                ),
+                child: formBody,
               );
 
-        return Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: form,
-            ),
-          ),
+        final body = LayoutBuilder(
+          builder: (context, constraints) {
+            final headerHeight = constraints.maxHeight * 0.26;
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ColoredBox(
+                  color: headerColor,
+                  child: SizedBox(
+                    height: headerHeight,
+                    width: double.infinity,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(28, 16, 28, 0),
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: Text(
+                            'Hello,\nsign in!',
+                            style: TichTheme.display(
+                              fontSize: 34,
+                              fontWeight: FontWeight.w700,
+                              color: TichColors.white,
+                              height: 1.15,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(40)),
+                    child: ColoredBox(
+                      color: cardColor,
+                      child: SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(28, 32, 28, 16),
+                          child: form,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+
+        if (usesCupertino) {
+          return CupertinoPageScaffold(
+            backgroundColor: cardColor,
+            child: body,
+          );
+        }
+        return Scaffold(
+          backgroundColor: cardColor,
+          body: body,
         );
       },
     );
+  }
+}
 
-    final body = ColoredBox(
-      color: background,
-      child: SafeArea(child: content),
-    );
+class _LoginUnderlineField extends StatelessWidget {
+  const _LoginUnderlineField({
+    required this.label,
+    required this.controller,
+    required this.labelColor,
+    required this.onCardColor,
+    required this.borderColor,
+    required this.focusBorderColor,
+    required this.errorColor,
+    this.enabled = true,
+    this.obscureText = false,
+    this.keyboardType,
+    this.autofillHints,
+    this.trailing,
+    this.validator,
+    this.onSubmitted,
+  });
 
-    if (usesCupertino) {
-      return CupertinoPageScaffold(
-        backgroundColor: background,
-        child: body,
-      );
-    }
-    return Scaffold(
-      backgroundColor: background,
-      body: body,
+  final String label;
+  final TextEditingController controller;
+  final Color labelColor;
+  final Color onCardColor;
+  final Color borderColor;
+  final Color focusBorderColor;
+  final Color errorColor;
+  final bool enabled;
+  final bool obscureText;
+  final TextInputType? keyboardType;
+  final Iterable<String>? autofillHints;
+  final Widget? trailing;
+  final String? Function(String?)? validator;
+  final void Function(String)? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: tichUiSans(fontSize: 13, color: labelColor, fontWeight: FontWeight.w500),
+        ),
+        TextFormField(
+          controller: controller,
+          enabled: enabled,
+          obscureText: obscureText,
+          keyboardType: keyboardType,
+          autofillHints: autofillHints,
+          validator: validator,
+          onFieldSubmitted: onSubmitted,
+          cursorColor: onCardColor,
+          style: tichUiSans(fontSize: 16, color: onCardColor, fontWeight: FontWeight.w500),
+          decoration: InputDecoration(
+            filled: false,
+            fillColor: Colors.transparent,
+            isDense: true,
+            contentPadding: const EdgeInsets.only(top: 6, bottom: 10),
+            border: UnderlineInputBorder(borderSide: BorderSide(color: borderColor)),
+            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: borderColor)),
+            focusedBorder: UnderlineInputBorder(
+              borderSide: BorderSide(color: focusBorderColor, width: 2),
+            ),
+            errorBorder: UnderlineInputBorder(
+              borderSide: BorderSide(color: errorColor),
+            ),
+            focusedErrorBorder: UnderlineInputBorder(
+              borderSide: BorderSide(color: errorColor, width: 2),
+            ),
+            errorStyle: tichUiSans(fontSize: 12, color: errorColor),
+            suffixIcon: trailing,
+            suffixIconConstraints: const BoxConstraints(minHeight: 36, minWidth: 40),
+          ),
+        ),
+      ],
     );
   }
 }

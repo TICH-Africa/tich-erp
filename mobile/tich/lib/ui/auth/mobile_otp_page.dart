@@ -72,6 +72,7 @@ class _MobileOtpPageState extends State<MobileOtpPage> {
                   style: tichUi(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -91,7 +92,7 @@ class _MobileOtpPageState extends State<MobileOtpPage> {
                   textAlign: TextAlign.center,
                   style: tichUi(
                     fontSize: 13,
-                    color: TichColors.neutralMuted,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 28),
@@ -199,9 +200,11 @@ class _LinkAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+  final theme = Theme.of(context);
+  final isDark = theme.brightness == Brightness.dark;
   final color = usesCupertino
-      ? CupertinoColors.activeBlue.resolveFrom(context)
-      : Theme.of(context).colorScheme.primary;
+      ? (isDark ? TichColors.blueLight : TichColors.blueDark)
+      : (isDark ? TichColors.blueLight : TichColors.blueDark);
 
     if (usesCupertino) {
       return CupertinoButton(
@@ -225,7 +228,13 @@ class _LinkAction extends StatelessWidget {
               width: 18,
               child: AdaptiveProgress(),
             )
-          : Text(label),
+          : Text(
+              label,
+              style: tichUiSans(
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
     );
   }
 }
