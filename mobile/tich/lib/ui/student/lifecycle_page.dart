@@ -8,6 +8,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'student_helpers.dart';
 
 class StudentLifecyclePage extends StatefulWidget {
@@ -112,7 +113,9 @@ class _StudentLifecyclePageState extends State<StudentLifecyclePage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'Deferment requests',
-      body: FutureBuilder<Map<String, dynamic>>(
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Student lifecycle checkpoints and requests',
+        child: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
           final merged = tichMergeSnapshot(snap, _dataCache as dynamic, persistKey: 'student.lifecycle');
@@ -125,7 +128,7 @@ class _StudentLifecyclePageState extends State<StudentLifecyclePage> {
           return RefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: TichPortalPageColors.listPadding,
               children: [
                 const TichSectionHeader('Submit deferment'),
                 TichCard(
@@ -230,6 +233,7 @@ class _StudentLifecyclePageState extends State<StudentLifecyclePage> {
             ),
           );
         },
+      ),
       ),
       ),
     );

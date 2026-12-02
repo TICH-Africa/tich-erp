@@ -7,6 +7,7 @@ import '../../data/auth_repository.dart';
 import '../../settings/app_settings.dart';
 import '../../settings/biometric_service.dart';
 import '../../theme/tich_theme.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 
 class SecuritySettingsPage extends StatefulWidget {
@@ -110,11 +111,13 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: 'Log in and security',
-      body: ListenableBuilder(
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Password, biometrics, and session',
+        child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) {
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: TichPortalPageColors.listPadding,
             children: [
               const TichSectionHeader('Session'),
               TichCard(
@@ -220,6 +223,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
             ],
           );
         },
+      ),
       ),
     );
   }

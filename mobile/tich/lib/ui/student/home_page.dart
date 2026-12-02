@@ -10,6 +10,7 @@ import '../../notifications/tich_notifications.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/portal_hero.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/quick_actions.dart';
 import '../widgets/tich_live_refresh.dart';
 import '../widgets/tich_widgets.dart';
@@ -130,7 +131,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
             await openStudentNotifications(context, widget.api);
             _reload();
           },
-          icon: Icon(icon, color: usesCupertino ? TichColors.white : null),
+          icon: Icon(icon),
         ),
         if (_unread > 0)
           Positioned(
@@ -165,7 +166,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'Student Portal',
-      actions: [_notificationAction()],
+      hideAppBar: true,
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
@@ -200,17 +201,22 @@ class _StudentHomePageState extends State<StudentHomePage> {
           final nextStart = _nextLesson?['start_time']?.toString();
           final nextRoom = _nextLesson?['room']?.toString();
 
-          return RefreshIndicator(
+          final colors = TichPortalPageColors.of(context);
+          return ColoredBox(
+            color: colors.pageBg,
+            child: RefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: TichPortalPageColors.listPadding,
               children: [
-                PortalHero(
+                TichPortalInBodyHeader(
                   title: student['full_name']?.toString() ?? 'Student',
                   subtitle:
                       identity.isEmpty ? 'Student Portal' : identity,
-                  accent: TichColors.greenDark,
-                  footer: Wrap(
+                  trailing: _notificationAction(),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
@@ -232,7 +238,6 @@ class _StudentHomePageState extends State<StudentHomePage> {
                         ),
                     ],
                   ),
-                ),
                 if (_nextLesson != null) ...[
                   const SizedBox(height: 14),
                   TichCard(
@@ -395,6 +400,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
                   }),
               ],
             ),
+          ),
           );
             },
           );

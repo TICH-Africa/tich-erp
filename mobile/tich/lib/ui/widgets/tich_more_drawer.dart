@@ -7,6 +7,7 @@ import 'tich_nav_badge.dart';
 import 'tich_brand_logo.dart';
 import 'tich_cached_network_image.dart';
 import 'tich_global_more_footer.dart';
+import 'tich_portal_chrome.dart';
 import 'tich_widgets.dart';
 
 /// Close the More drawer, then run [action] (usually [TichRootNav.push]).
@@ -293,15 +294,19 @@ class TichMoreList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      padding: TichLayout.pagePadding,
+    final colors = TichPortalPageColors.of(context);
+    return ColoredBox(
+      color: colors.pageBg,
+      child: ListView.separated(
+      padding: TichPortalPageColors.listPadding,
       itemCount: items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
         final item = items[index];
-        return TichCard(
+        return TichPortalSurfaceCard(
           onTap: item.onTap,
           onTapDown: item.onTapDown,
+          padding: EdgeInsets.zero,
           child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: item.showProfilePhoto
@@ -322,6 +327,7 @@ class TichMoreList extends StatelessWidget {
           ),
         );
       },
+      ),
     );
   }
 }

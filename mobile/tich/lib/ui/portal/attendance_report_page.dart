@@ -7,6 +7,7 @@ import '../../adaptive/adaptive.dart';
 import '../../data/employee_api.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'portal_helpers.dart';
 
@@ -69,8 +70,8 @@ class _AttendanceReportPageState extends State<AttendanceReportPage>
 
     return AdaptiveScaffold(
       title: 'Attendance Report',
-      body: ColoredBox(
-        color: isDark ? TichColors.darkBackground : TichColors.neutral,
+      portalSecondaryIntro: false,
+      body: TichPortalPageCanvas(
         child: Column(
         children: [
           Material(
@@ -84,6 +85,14 @@ class _AttendanceReportPageState extends State<AttendanceReportPage>
                 Tab(text: 'Weekly'),
                 Tab(text: 'Monthly'),
               ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: TichPortalInBodyHeader(
+              mode: TichPortalHeaderMode.compact,
+              title: '',
+              subtitle: 'Weekly and monthly attendance summaries',
             ),
           ),
           Expanded(
@@ -330,8 +339,10 @@ class _AttendanceReportBody extends StatelessWidget {
             const SizedBox(height: 12),
             Material(
               color: cardBg,
-              borderRadius: BorderRadius.circular(16),
-              shape: RoundedRectangleBorder(side: BorderSide(color: borderColor)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: borderColor),
+              ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
                 child: _DailyHoursChart(

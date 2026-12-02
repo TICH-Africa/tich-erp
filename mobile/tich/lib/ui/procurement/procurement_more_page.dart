@@ -4,6 +4,7 @@ import '../../data/procurement_api.dart';
 import '../shell/portal_nav_counts_scope.dart';
 import '../widgets/tich_global_more_footer.dart';
 import '../widgets/tich_more_drawer.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'procurement_badge_keys.dart';
 import 'procurement_module_nav.dart';
 import 'procurement_modules.dart';
@@ -58,9 +59,26 @@ class ProcurementMorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = TichPortalPageColors.of(context);
     return AdaptiveScaffold(
       title: 'More',
-      body: TichMoreList(items: items(context, api)),
+      hideAppBar: true,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: colors.pageBg,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: const TichPortalInBodyHeader(
+                title: 'More',
+                subtitle: 'GRNs, assets, alerts, and procurement modules',
+              ),
+            ),
+          ),
+          Expanded(child: TichMoreList(items: items(context, api))),
+        ],
+      ),
     );
   }
 }

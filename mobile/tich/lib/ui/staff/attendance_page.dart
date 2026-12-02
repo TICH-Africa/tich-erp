@@ -12,6 +12,7 @@ import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_form_dialog.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'staff_helpers.dart';
 import 'staff_module_nav.dart';
 import 'staff_prefetch.dart';
@@ -255,6 +256,7 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'Class attendance',
+      hideAppBar: true,
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'staff-attendance-create',
         onPressed: () {
@@ -270,34 +272,6 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
         icon: const Icon(Icons.add),
         label: const Text('Manual session'),
       ),
-      actions: [
-        if (_pendingField > 0)
-          IconButton(
-            tooltip: 'Upload offline attendance & marks',
-            onPressed: _flushing ? null : _flushOffline,
-            icon: _flushing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Badge(
-                    label: Text('$_pendingField'),
-                    child: const Icon(Icons.cloud_upload_outlined),
-                  ),
-          ),
-        IconButton(
-          tooltip: 'Sync from timetable',
-          onPressed: _syncing ? null : _sync,
-          icon: _syncing
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.sync),
-        ),
-      ],
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
@@ -310,12 +284,46 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
           final sessions = data['sessions'] as List? ?? const [];
           final upcoming = data['upcoming'] as List? ?? const [];
 
-          return RefreshIndicator(
+          return TichPortalScrollFrame(
             onRefresh: () async => _reload(),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                const SizedBox(height: 12),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+            header: TichPortalInBodyHeader(
+              title: 'Class attendance',
+              subtitle: 'Sessions, roll call, and offline sync',
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_pendingField > 0)
+                    IconButton(
+                      tooltip: 'Upload offline attendance & marks',
+                      onPressed: _flushing ? null : _flushOffline,
+                      icon: _flushing
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Badge(
+                              label: Text('$_pendingField'),
+                              child: const Icon(Icons.cloud_upload_outlined),
+                            ),
+                    ),
+                  IconButton(
+                    tooltip: 'Sync from timetable',
+                    onPressed: _syncing ? null : _sync,
+                    icon: _syncing
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.sync),
+                  ),
+                ],
+              ),
+            ),
+            children: [
                 if (_pendingField > 0)
                   TichCard(
                     child: Column(
@@ -387,8 +395,7 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
                       ),
                     );
                   }),
-              ],
-            ),
+            ],
           );
         },
       ),

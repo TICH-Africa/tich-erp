@@ -7,6 +7,7 @@ import '../shell/tich_logout.dart';
 import '../widgets/tich_live_refresh.dart';
 import 'portal_helpers.dart';
 import '../widgets/tich_profile_identity_card.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -146,9 +147,16 @@ class _ProfilePageState extends State<ProfilePage> {
   ) {
     final nok = Map<String, dynamic>.from(p['next_of_kin'] as Map? ?? {});
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return TichPortalPageCanvas(
+      child: ListView(
+      padding: TichPortalPageColors.listPadding,
       children: [
+        const TichPortalInBodyHeader(
+          mode: TichPortalHeaderMode.compact,
+          title: '',
+          subtitle: 'Contact details, emergency contacts, and next of kin',
+        ),
+        const SizedBox(height: 16),
         if (data['must_complete'] == true)
           TichCard(
             child: Column(
@@ -226,13 +234,21 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         const SizedBox(height: 24),
       ],
+    ),
     );
   }
 
   Widget _buildEditForm(Map<String, dynamic> p) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return TichPortalPageCanvas(
+      child: ListView(
+      padding: TichPortalPageColors.listPadding,
       children: [
+        const TichPortalInBodyHeader(
+          mode: TichPortalHeaderMode.compact,
+          title: '',
+          subtitle: 'Update your contact and emergency details',
+        ),
+        const SizedBox(height: 16),
         TichProfileIdentityCard(
           name: p['full_name']?.toString() ?? '',
           photoUrl: p['photo_url']?.toString(),
@@ -302,6 +318,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         const SizedBox(height: 24),
       ],
+    ),
     );
   }
 
@@ -312,6 +329,7 @@ class _ProfilePageState extends State<ProfilePage> {
       enabled: !_busy && !_editing,
       child: AdaptiveScaffold(
         title: _editing ? 'Edit profile' : 'My profile',
+        portalSecondaryIntro: false,
         leading: _editing
             ? IconButton(
                 icon: const Icon(Icons.arrow_back),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../adaptive/adaptive.dart';
 import '../../settings/app_settings.dart';
 import '../widgets/tich_theme_picker_sheet.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 
 class AppearanceSettingsPage extends StatelessWidget {
@@ -14,11 +15,13 @@ class AppearanceSettingsPage extends StatelessWidget {
 
     return AdaptiveScaffold(
       title: 'Appearance',
-      body: ListenableBuilder(
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Theme and text size',
+        child: ListenableBuilder(
         listenable: settings,
         builder: (context, _) {
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: TichPortalPageColors.listPadding,
             children: [
               const TichSectionHeader('Font size'),
               TichCard(
@@ -62,6 +65,7 @@ class AppearanceSettingsPage extends StatelessWidget {
             ],
           );
         },
+      ),
       ),
     );
   }

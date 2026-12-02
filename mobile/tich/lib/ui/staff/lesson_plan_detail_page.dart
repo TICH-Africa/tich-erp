@@ -9,6 +9,7 @@ import '../../data/staff_api.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_generated_document_viewer.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'staff_helpers.dart';
 
@@ -171,7 +172,9 @@ class _StaffLessonPlanDetailPageState extends State<StaffLessonPlanDetailPage> {
 
     return AdaptiveScaffold(
       title: title,
-      body: plan == null
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Review, verify, and submit your lesson plan',
+        child: plan == null
           ? staffLoadingBody(onRefresh: () async => _refresh())
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -285,6 +288,7 @@ class _StaffLessonPlanDetailPageState extends State<StaffLessonPlanDetailPage> {
                 ],
               ],
             ),
+      ),
     );
   }
 }

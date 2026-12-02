@@ -9,6 +9,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'student_helpers.dart';
 import 'student_web_handoff.dart';
 
@@ -84,6 +85,7 @@ class _StudentFinancePageState extends State<StudentFinancePage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'Finance',
+      hideAppBar: true,
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
@@ -108,12 +110,14 @@ class _StudentFinancePageState extends State<StudentFinancePage> {
           final hasBalance =
               ((summary['outstanding_balance'] as num?)?.toDouble() ?? 0) > 0;
 
-          return RefreshIndicator(
+          return TichPortalScrollFrame(
             onRefresh: () async => _reload(),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              children: [
-                TichCard(
+            header: const TichPortalInBodyHeader(
+              title: 'Finance',
+              subtitle: 'Fees, invoices, payments, and statements',
+            ),
+            children: [
+                TichPortalSurfaceCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -285,8 +289,7 @@ class _StudentFinancePageState extends State<StudentFinancePage> {
                     );
                   }),
               ],
-            ),
-          );
+            );
             },
           );
         },

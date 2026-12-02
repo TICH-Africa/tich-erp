@@ -15,6 +15,7 @@ import '../portal/leave_page.dart';
 import '../portal/more_page.dart';
 import '../portal/payslips_page.dart';
 import '../portal/time_logs_page.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_global_more_footer.dart';
 import '../widgets/tich_more_drawer.dart';
 import '../../notifications/tich_notification_router.dart';
@@ -285,11 +286,13 @@ class _PortalShellState extends State<PortalShell>
         child: AdaptiveScaffold(
           title: 'Weekly time sheet',
           onLogout: tichLogout(context),
-          body: Column(
+          body: TichPortalSecondaryChrome(
+            subtitle: 'Complete weekly time sheets before other sections',
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 child: Text(
                   'Complete and submit your weekly time sheets for this month '
                   'before using other employee portal sections.',
@@ -300,6 +303,7 @@ class _PortalShellState extends State<PortalShell>
               ),
               Expanded(child: TimeLogsPage(api: api)),
             ],
+          ),
           ),
         ),
       );

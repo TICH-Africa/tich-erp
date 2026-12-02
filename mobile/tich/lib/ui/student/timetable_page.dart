@@ -8,6 +8,7 @@ import '../../data/tich_cold_start.dart';
 import '../../notifications/tich_notifications.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_timetable_documents.dart';
 import 'student_helpers.dart';
 import 'student_prefetch.dart';
@@ -214,8 +215,17 @@ class _StudentTimetablePageState extends State<StudentTimetablePage>
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
         title: 'Timetable',
-        body: Column(
+        hideAppBar: true,
+        body: TichPortalPageCanvas(
+          child: Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: const TichPortalInBodyHeader(
+                title: 'Timetable',
+                subtitle: 'Lesson and exam schedules',
+              ),
+            ),
             TabBar(
               controller: _tabs,
               labelColor: TichColors.green,
@@ -259,6 +269,7 @@ class _StudentTimetablePageState extends State<StudentTimetablePage>
               ),
             ),
           ],
+        ),
         ),
       ),
     );

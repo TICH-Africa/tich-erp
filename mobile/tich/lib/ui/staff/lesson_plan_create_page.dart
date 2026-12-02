@@ -6,6 +6,7 @@ import '../../data/api_client.dart';
 import '../../data/staff_api.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'staff_helpers.dart';
 import 'staff_prefetch.dart';
@@ -336,7 +337,9 @@ class _StaffLessonPlanCreatePageState extends State<StaffLessonPlanCreatePage> {
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: 'New lesson plan',
-      body: Column(
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Create a lesson plan step by step',
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
@@ -392,6 +395,7 @@ class _StaffLessonPlanCreatePageState extends State<StaffLessonPlanCreatePage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

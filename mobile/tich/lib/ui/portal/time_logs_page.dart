@@ -8,6 +8,7 @@ import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_form_dialog.dart';
 import '../widgets/tich_live_refresh.dart';
 import '../widgets/tich_widgets.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'employee_prefetch.dart';
 import 'portal_helpers.dart';
 import 'time_log_detail_page.dart';
@@ -267,6 +268,7 @@ class _TimeLogsPageState extends State<TimeLogsPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
         title: 'Weekly time sheets',
+        portalSecondaryIntro: false,
         floatingActionButton: FloatingActionButton.extended(
           heroTag: 'portal-time-logs',
           onPressed: _openWeek,
@@ -289,31 +291,42 @@ class _TimeLogsPageState extends State<TimeLogsPage> {
             final hold = data['hold'] as Map?;
             final message = data['message']?.toString();
             if (weeks.isEmpty) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      TichEmpty(message ?? 'No weekly time sheets yet.'),
-                      const SizedBox(height: 16),
-                      AdaptiveFilledButton(
-                        onPressed: _openWeek,
-                        child: const Text('Open a week'),
-                      ),
-                    ],
+              return TichPortalPageCanvas(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        TichEmpty(message ?? 'No weekly time sheets yet.'),
+                        const SizedBox(height: 16),
+                        AdaptiveFilledButton(
+                          onPressed: _openWeek,
+                          child: const Text('Open a week'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
             }
-            return RefreshIndicator(
+            return TichPortalPageCanvas(
+              child: RefreshIndicator(
               onRefresh: () async => _reload(),
               child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-                itemCount: weeks.length + (hold != null ? 1 : 0),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+                itemCount: weeks.length + (hold != null ? 1 : 0) + 1,
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (context, i) {
-                  if (hold != null && i == 0) {
+                  if (i == 0) {
+                    return const TichPortalInBodyHeader(
+                      mode: TichPortalHeaderMode.compact,
+                      title: '',
+                      subtitle: 'Open weeks, submit hours, and track approvals',
+                    );
+                  }
+                  final row = i - 1;
+                  if (hold != null && row == 0) {
                     final open = (hold['incomplete_weeks'] as List? ?? const []);
                     return Container(
                       padding: const EdgeInsets.all(12),
@@ -349,10 +362,10 @@ class _TimeLogsPageState extends State<TimeLogsPage> {
                       ),
                     );
                   }
-                  final idx = hold != null ? i - 1 : i;
+                  final idx = hold != null ? row - 1 : row;
                   final w = Map<String, dynamic>.from(weeks[idx] as Map);
                   final id = (w['id'] as num?)?.toInt();
-                  return TichCard(
+                  return TichPortalSurfaceCard(
                     onTap: id == null ? null : () => _openExisting(id),
                     onTapDown: id == null
                         ? null
@@ -398,6 +411,7 @@ class _TimeLogsPageState extends State<TimeLogsPage> {
                   );
                 },
               ),
+            ),
             );
           },
         ),

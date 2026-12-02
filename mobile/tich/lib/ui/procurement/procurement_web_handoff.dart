@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../adaptive/adaptive.dart';
 import '../../config/api_config.dart';
 import '../../theme/tich_theme.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'procurement_helpers.dart';
 
@@ -42,8 +43,10 @@ class ProcurementWebPlaceholderPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: title,
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: TichPortalSecondaryChrome(
+        subtitle: description,
+        child: ListView(
+        padding: TichPortalPageColors.listPadding,
         children: [
           TichCard(
             child: Column(
@@ -75,6 +78,7 @@ class ProcurementWebPlaceholderPage extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

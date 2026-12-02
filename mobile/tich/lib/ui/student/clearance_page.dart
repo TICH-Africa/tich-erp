@@ -6,6 +6,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'student_helpers.dart';
 
 class StudentClearancePage extends StatefulWidget {
@@ -56,7 +57,9 @@ class _StudentClearancePageState extends State<StudentClearancePage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'Clearance',
-      body: FutureBuilder<Map<String, dynamic>>(
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Track graduation and programme clearance items',
+        child: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
           final merged = tichMergeSnapshot(snap, _dataCache as dynamic, persistKey: 'student.clearance');
@@ -79,7 +82,7 @@ class _StudentClearancePageState extends State<StudentClearancePage> {
                     ],
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.all(16),
+                    padding: TichPortalPageColors.listPadding,
                     itemCount: items.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemBuilder: (context, i) {
@@ -109,6 +112,7 @@ class _StudentClearancePageState extends State<StudentClearancePage> {
                   ),
           );
         },
+      ),
       ),
       ),
     );

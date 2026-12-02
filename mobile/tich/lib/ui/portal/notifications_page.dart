@@ -9,6 +9,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'portal_helpers.dart';
 import '../../notifications/tich_notification_router.dart';
 
@@ -92,6 +93,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'Notifications',
+      portalSecondaryIntro: false,
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
@@ -108,57 +110,22 @@ class _NotificationsPageState extends State<NotificationsPage> {
           final actions = data['action_items'] as List? ?? const [];
           final unread = (data['unread'] as num?)?.toInt() ?? 0;
 
-          return RefreshIndicator(
+          final unreadSubtitle = unread == 0
+              ? 'You are all caught up'
+              : '$unread unread notification${unread == 1 ? '' : 's'}';
+
+          return TichPortalPageCanvas(
+            child: RefreshIndicator(
             onRefresh: () async => _reload(),
             child: CustomScrollView(
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   sliver: SliverToBoxAdapter(
-                    child: Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: TichColors.blue,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Inbox',
-                                  style: TichTheme.display(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  unread == 0
-                                      ? 'You are all caught up'
-                                      : '$unread unread notification${unread == 1 ? '' : 's'}',
-                                  style: tichUi(
-                                    color: Colors.white70,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          CircleAvatar(
-                            backgroundColor: Colors.white.withValues(alpha: 0.2),
-                            child: Text(
-                              unread > 99 ? '99+' : '$unread',
-                              style: tichUi(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    child: TichPortalInBodyHeader(
+                      mode: TichPortalHeaderMode.compact,
+                      title: '',
+                      subtitle: unreadSubtitle,
                     ),
                   ),
                 ),
@@ -293,6 +260,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   ),
               ],
             ),
+          ),
           );
         },
       ),

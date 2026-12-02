@@ -6,6 +6,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'lesson_plan_create_page.dart';
 import 'lesson_plan_detail_page.dart';
 import 'lesson_plan_upload_page.dart';
@@ -163,7 +164,9 @@ class _StaffLessonPlansPageState extends State<StaffLessonPlansPage> {
             );
           },
         ),
-        body: FutureBuilder<Map<String, dynamic>>(
+        body: TichPortalSecondaryChrome(
+          subtitle: 'Plan and submit your teaching lessons',
+          child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
             final merged = tichMergeSnapshot(snap, _dataCache as dynamic, persistKey: 'staff.lesson_plans');
@@ -184,7 +187,7 @@ class _StaffLessonPlansPageState extends State<StaffLessonPlansPage> {
                     )
                   : ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(16),
+                      padding: TichPortalPageColors.listPadding,
                       itemCount: items.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
@@ -262,6 +265,7 @@ class _StaffLessonPlansPageState extends State<StaffLessonPlansPage> {
                     ),
             );
           },
+        ),
         ),
       ),
     );

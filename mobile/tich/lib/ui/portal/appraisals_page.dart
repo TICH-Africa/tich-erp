@@ -5,6 +5,7 @@ import '../../theme/tich_theme.dart';
 import '../../adaptive/adaptive.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'portal_helpers.dart';
 
 class AppraisalsPage extends StatefulWidget {
@@ -57,6 +58,7 @@ class _AppraisalsPageState extends State<AppraisalsPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'Appraisals',
+      portalSecondaryIntro: false,
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
@@ -68,17 +70,22 @@ class _AppraisalsPageState extends State<AppraisalsPage> {
           final data = merged! as Map<String, dynamic>;
           final items = data['appraisals'] as List? ?? const [];
           if (items.isEmpty) {
-            return const Center(child: TichEmpty('No appraisals yet.'));
+            return const TichPortalPageCanvas(
+              child: Center(child: TichEmpty('No appraisals yet.')),
+            );
           }
-          return RefreshIndicator(
+          return TichPortalScrollFrame(
             onRefresh: () async => _reload(),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, i) {
+            header: const TichPortalInBodyHeader(
+              mode: TichPortalHeaderMode.compact,
+              title: '',
+              subtitle: 'Performance review cycles assigned to you',
+            ),
+            children: List.generate(items.length, (i) {
                 final a = Map<String, dynamic>.from(items[i] as Map);
-                return TichCard(
+                return Padding(
+                  padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 8),
+                  child: TichPortalSurfaceCard(
                   child: Row(
                     children: [
                       Expanded(
@@ -93,9 +100,9 @@ class _AppraisalsPageState extends State<AppraisalsPage> {
                       ),
                     ],
                   ),
+                ),
                 );
-              },
-            ),
+            }),
           );
         },
       ),

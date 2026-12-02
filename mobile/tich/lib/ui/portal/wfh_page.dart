@@ -7,6 +7,7 @@ import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_form_dialog.dart';
 import '../widgets/tich_live_refresh.dart';
 import '../widgets/tich_widgets.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'portal_helpers.dart';
 
 class WfhPage extends StatefulWidget {
@@ -393,6 +394,7 @@ class _WfhPageState extends State<WfhPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
         title: 'Work from home',
+        portalSecondaryIntro: false,
         floatingActionButton: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
@@ -426,38 +428,44 @@ class _WfhPageState extends State<WfhPage> {
             final data = merged! as Map<String, dynamic>;
 
             if (!_enabled(data)) {
-              return ListView(
+              return TichPortalPageCanvas(
+                child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
+                padding: TichPortalPageColors.listPadding,
                 children: [
-                  TichCard(
+                  const TichPortalInBodyHeader(
+                    mode: TichPortalHeaderMode.compact,
+                    title: '',
+                    subtitle: 'Book remote work days when your policy allows',
+                  ),
+                  const SizedBox(height: 16),
+                  TichPortalSurfaceCard(
                     child: TichEmpty(
                       data['message'] as String? ?? 'This page is unavailable.',
                     ),
                   ),
                 ],
+              ),
               );
             }
 
             final entitlement = data['entitlement'] as Map<String, dynamic>?;
             final requests = data['requests'] as List? ?? const [];
 
-            return RefreshIndicator(
+            return TichPortalScrollFrame(
               onRefresh: () async => _reload(),
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                    child: Text(
-                      'Tue–Thu only · Apply ahead · 1 day per week (monthly bank)',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+              header: const TichPortalInBodyHeader(
+                mode: TichPortalHeaderMode.compact,
+                title: '',
+                subtitle: 'Tue–Thu only · Apply ahead · 1 day per week (monthly bank)',
+              ),
+              children: [
                   _entitlementRow(entitlement),
                   if (requests.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: TichCard(child: TichEmpty('No work from home requests yet.')),
+                    const TichPortalSurfaceCard(
+                      child: TichEmpty('No work from home requests yet.'),
                     )
                   else
                     ...requests.map((raw) {
@@ -470,8 +478,8 @@ class _WfhPageState extends State<WfhPage> {
                           : null;
 
                       return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                        child: TichCard(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: TichPortalSurfaceCard(
                           onTap: () => _showDetail(item),
                           child: ListTile(
                             title: Text(code),
@@ -487,9 +495,7 @@ class _WfhPageState extends State<WfhPage> {
                         ),
                       );
                     }),
-                  const SizedBox(height: 80),
-                ],
-              ),
+              ],
             );
           },
         ),

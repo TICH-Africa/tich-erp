@@ -4,8 +4,9 @@ import '../../data/api_client.dart';
 import '../../data/employee_api.dart';
 import '../../theme/tich_theme.dart';
 import '../../adaptive/adaptive.dart';
-import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
+import '../widgets/tich_widgets.dart';
 import 'portal_helpers.dart';
 
 class PoliciesPage extends StatefulWidget {
@@ -78,6 +79,7 @@ class _PoliciesPageState extends State<PoliciesPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'HR policies',
+      portalSecondaryIntro: false,
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
@@ -89,18 +91,23 @@ class _PoliciesPageState extends State<PoliciesPage> {
           final data = merged! as Map<String, dynamic>;
           final items = data['policies'] as List? ?? const [];
           if (items.isEmpty) {
-            return const Center(child: TichEmpty('No assigned policies.'));
+            return TichPortalPageCanvas(
+              child: const Center(child: TichEmpty('No assigned policies.')),
+            );
           }
-          return RefreshIndicator(
+          return TichPortalScrollFrame(
             onRefresh: () async => _reload(),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, i) {
-                final p = Map<String, dynamic>.from(items[i] as Map);
-                final done = p['acknowledged'] == true;
-                return TichCard(
+            header: const TichPortalInBodyHeader(
+              mode: TichPortalHeaderMode.compact,
+              title: '',
+              subtitle: 'Review and acknowledge assigned HR policies',
+            ),
+            children: List.generate(items.length, (i) {
+              final p = Map<String, dynamic>.from(items[i] as Map);
+              final done = p['acknowledged'] == true;
+              return Padding(
+                padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 10),
+                child: TichPortalSurfaceCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -131,9 +138,9 @@ class _PoliciesPageState extends State<PoliciesPage> {
                       ],
                     ],
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            }),
           );
         },
       ),

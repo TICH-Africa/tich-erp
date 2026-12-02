@@ -6,6 +6,7 @@ import '../../data/employee_api.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_widgets.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_live_refresh.dart';
 import 'portal_helpers.dart';
 
@@ -75,6 +76,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'My feedback',
+      portalSecondaryIntro: false,
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'portal-feedback',
         onPressed: _createFeedback,
@@ -95,13 +97,18 @@ class _FeedbackPageState extends State<FeedbackPage> {
           final data = merged! as Map<String, dynamic>;
 
           final items = data['items'] as List? ?? const [];
-          return RefreshIndicator(
+          return TichPortalScrollFrame(
             onRefresh: () async => _reload(),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-              children: [
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+            header: const TichPortalInBodyHeader(
+              mode: TichPortalHeaderMode.compact,
+              title: '',
+              subtitle: 'Send suggestions and comments to HR',
+            ),
+            children: [
                 if (items.isEmpty)
-                  const TichCard(
+                  const TichPortalSurfaceCard(
                     child: TichEmpty(
                       'No feedback submitted yet. Share a suggestion or comment with HR.',
                     ),
@@ -111,7 +118,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                     final item = Map<String, dynamic>.from(raw as Map);
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: TichCard(
+                      child: TichPortalSurfaceCard(
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => _FeedbackDetailPage(item: item),
@@ -162,8 +169,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                       ),
                     );
                   }),
-              ],
-            ),
+            ],
           );
         },
       ),
@@ -218,8 +224,10 @@ class _FeedbackCreatePageState extends State<_FeedbackCreatePage> {
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: 'Send feedback',
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Share a suggestion or comment with HR',
+        child: ListView(
+        padding: TichPortalPageColors.listPadding,
         children: [
           TichCard(
             child: Row(
@@ -284,6 +292,7 @@ class _FeedbackCreatePageState extends State<_FeedbackCreatePage> {
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -297,8 +306,10 @@ class _FeedbackDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: 'Feedback details',
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Your feedback and HR responses',
+        child: ListView(
+        padding: TichPortalPageColors.listPadding,
         children: [
           TichCard(
             child: Column(
@@ -350,6 +361,7 @@ class _FeedbackDetailPage extends StatelessWidget {
             TichCard(child: Text(item['hr_comments'].toString())),
           ],
         ],
+      ),
       ),
     );
   }

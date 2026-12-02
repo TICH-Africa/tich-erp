@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../adaptive/adaptive.dart';
 import '../../data/procurement_api.dart';
 import '../../theme/tich_theme.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'procurement_helpers.dart';
 import 'procurement_prefetch.dart';
@@ -171,7 +172,9 @@ class _ProcurementRaiseStockIssuePageState
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: 'Raise stock issue',
-      body: FutureBuilder<Map<String, dynamic>>(
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Issue stock items to staff or departments',
+        child: FutureBuilder<Map<String, dynamic>>(
         future: _optionsFuture,
         builder: (context, snap) {
           return procurementCachedMapBody(
@@ -342,6 +345,7 @@ class _ProcurementRaiseStockIssuePageState
             },
           );
         },
+      ),
       ),
     );
   }

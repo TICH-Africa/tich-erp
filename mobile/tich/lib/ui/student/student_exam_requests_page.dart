@@ -6,6 +6,7 @@ import '../../data/api_client.dart';
 import '../../data/student_api.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'student_helpers.dart';
 
@@ -152,7 +153,9 @@ class _StudentExamRequestsPageState extends State<StudentExamRequestsPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
         title: 'Supplementary & special exams',
-        body: FutureBuilder<Map<String, dynamic>>(
+        body: TichPortalSecondaryChrome(
+          subtitle: 'Exam registration and special requests',
+          child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
             final merged = tichMergeSnapshot(snap, _dataCache as dynamic, persistKey: _cacheKey);
@@ -178,7 +181,7 @@ class _StudentExamRequestsPageState extends State<StudentExamRequestsPage> {
             return RefreshIndicator(
               onRefresh: _reload,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: TichPortalPageColors.listPadding,
                 children: [
                   const TichSectionHeader('New request'),
                   TichCard(
@@ -316,6 +319,7 @@ class _StudentExamRequestsPageState extends State<StudentExamRequestsPage> {
               ),
             );
           },
+        ),
         ),
       ),
     );

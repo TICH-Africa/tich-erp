@@ -12,6 +12,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_document_capture.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_cached_network_image.dart';
 import '../widgets/tich_widgets.dart';
 import 'staff_helpers.dart';
@@ -203,7 +204,9 @@ class _StaffAttendanceSessionPageState
       enabled: !_busy,
       child: AdaptiveScaffold(
       title: 'Attendance session',
-      body: FutureBuilder<Map<String, dynamic>>(
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Class attendance and session records',
+        child: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
           final merged = tichMergeSnapshot(
@@ -383,6 +386,7 @@ class _StaffAttendanceSessionPageState
             ],
           );
         },
+      ),
       ),
       ),
     );

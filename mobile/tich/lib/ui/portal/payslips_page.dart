@@ -8,6 +8,7 @@ import '../../data/employee_api.dart';
 import '../../data/tich_screen_cache.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'employee_prefetch.dart';
 import 'portal_helpers.dart';
@@ -775,8 +776,10 @@ class PayslipDetailPage extends StatelessWidget {
 
     return AdaptiveScaffold(
       title: detail['period_label']?.toString() ?? 'Payslip',
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Earnings breakdown for this pay period',
+        child: ListView(
+        padding: TichPortalPageColors.listPadding,
         children: [
           TichCard(
             child: Column(
@@ -815,6 +818,7 @@ class PayslipDetailPage extends StatelessWidget {
             ),
           ],
         ],
+      ),
       ),
     );
   }

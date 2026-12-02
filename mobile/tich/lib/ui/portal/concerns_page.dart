@@ -4,6 +4,7 @@ import '../../data/employee_api.dart';
 import '../../theme/tich_theme.dart';
 import '../../adaptive/adaptive.dart';
 import '../widgets/tich_widgets.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_form_dialog.dart';
 import '../widgets/tich_live_refresh.dart';
 import 'portal_helpers.dart';
@@ -104,6 +105,7 @@ class _ConcernsPageState extends State<ConcernsPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'Concerns',
+      portalSecondaryIntro: false,
       floatingActionButton: FutureBuilder(
         future: _future,
         builder: (context, snap) {
@@ -126,19 +128,24 @@ class _ConcernsPageState extends State<ConcernsPage> {
           }
           final data = merged! as Map<String, dynamic>;
           final items = data['concerns'] as List? ?? const [];
-          return RefreshIndicator(
+          return TichPortalScrollFrame(
             onRefresh: () async => _reload(),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-              children: [
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+            header: const TichPortalInBodyHeader(
+              mode: TichPortalHeaderMode.compact,
+              title: '',
+              subtitle: 'Raise and track workplace concerns with HR',
+            ),
+            children: [
                 if (items.isEmpty)
-                  const TichCard(child: TichEmpty('No concerns filed.'))
+                  const TichPortalSurfaceCard(child: TichEmpty('No concerns filed.'))
                 else
                   ...items.map((raw) {
                     final c = Map<String, dynamic>.from(raw as Map);
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: TichCard(
+                      child: TichPortalSurfaceCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -150,8 +157,7 @@ class _ConcernsPageState extends State<ConcernsPage> {
                       ),
                     );
                   }),
-              ],
-            ),
+            ],
           );
         },
       ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../adaptive/adaptive.dart';
 import '../../data/procurement_api.dart';
 import '../../theme/tich_theme.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'procurement_helpers.dart';
 
@@ -228,10 +229,12 @@ class _ProcurementAddSupplierPageState extends State<ProcurementAddSupplierPage>
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: 'Register supplier',
-      body: Form(
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Register a new supplier in procurement',
+        child: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(12),
+          padding: TichPortalPageColors.listPadding,
           children: [
             TichCard(
               child: Column(
@@ -436,6 +439,7 @@ class _ProcurementAddSupplierPageState extends State<ProcurementAddSupplierPage>
             ),
           ],
         ),
+      ),
       ),
     );
   }

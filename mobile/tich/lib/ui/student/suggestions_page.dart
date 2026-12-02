@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../adaptive/adaptive.dart';
 import '../../data/api_client.dart';
 import '../../data/student_api.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 
 class StudentSuggestionsPage extends StatefulWidget {
@@ -61,8 +62,10 @@ class _StudentSuggestionsPageState extends State<StudentSuggestionsPage> {
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: 'Suggestion box',
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Share feedback and suggestions',
+        child: ListView(
+        padding: TichPortalPageColors.listPadding,
         children: [
           const TichSectionHeader('Send feedback'),
           TichDropdownFormField<String>(
@@ -108,6 +111,7 @@ class _StudentSuggestionsPageState extends State<StudentSuggestionsPage> {
                 : const Text('Send'),
           ),
         ],
+      ),
       ),
     );
   }

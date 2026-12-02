@@ -6,6 +6,7 @@ import '../shell/portal_nav_counts_scope.dart';
 import '../shell/student_portal_menu_scope.dart';
 import '../widgets/tich_global_more_footer.dart';
 import '../widgets/tich_more_drawer.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'student_module_nav.dart';
 import 'student_prefetch.dart';
 
@@ -94,9 +95,26 @@ class StudentMorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = TichPortalPageColors.of(context);
     return AdaptiveScaffold(
       title: 'More',
-      body: TichMoreList(items: items(context, api)),
+      hideAppBar: true,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: colors.pageBg,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: const TichPortalInBodyHeader(
+                title: 'More',
+                subtitle: 'Profile, documents, and student services',
+              ),
+            ),
+          ),
+          Expanded(child: TichMoreList(items: items(context, api))),
+        ],
+      ),
     );
   }
 }

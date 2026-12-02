@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../adaptive/adaptive.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'student_helpers.dart';
 
 /// Loads a student academics subsection on first open (units, content, assessments).
@@ -61,13 +62,28 @@ class _StudentAcademicsLazySectionState extends State<StudentAcademicsLazySectio
         persistKey: widget.cacheKey,
       );
 
+  String get _sectionSubtitle {
+    switch (widget.title) {
+      case 'My Units':
+        return 'Registered units and semester progress';
+      case 'Learning Content':
+        return 'Learning materials for your units';
+      case 'Assessments':
+        return 'Assignments, quizzes, and exams';
+      default:
+        return 'Your academic records and progress';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return TichLiveRefreshBinder(
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
         title: widget.title,
-        body: FutureBuilder<Map<String, dynamic>>(
+        body: TichPortalSecondaryChrome(
+          subtitle: _sectionSubtitle,
+          child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
             return studentCachedMapBody(
@@ -85,6 +101,7 @@ class _StudentAcademicsLazySectionState extends State<StudentAcademicsLazySectio
               ),
             );
           },
+        ),
         ),
       ),
     );

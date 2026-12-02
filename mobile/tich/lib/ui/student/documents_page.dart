@@ -10,6 +10,7 @@ import '../widgets/tich_form_dialog.dart';
 import '../widgets/tich_generated_document_viewer.dart';
 import '../widgets/tich_live_refresh.dart';
 import '../widgets/tich_widgets.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'student_helpers.dart';
 
 class StudentDocumentsPage extends StatefulWidget {
@@ -324,11 +325,16 @@ class _StudentDocumentsPageState extends State<StudentDocumentsPage> {
             final pending = data['pending_changes'] as List? ?? const [];
             final requests = data['document_requests'] as List? ?? const [];
 
-            return RefreshIndicator(
+            return TichPortalScrollFrame(
               onRefresh: () async => _reload(),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 160),
-                children: [
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 160),
+              header: const TichPortalInBodyHeader(
+                mode: TichPortalHeaderMode.compact,
+                title: '',
+                subtitle: 'Upload, request, and track student documents',
+              ),
+              children: [
                   const TichSectionHeader('Documents on file'),
                   if (docs.isEmpty)
                     const TichCard(child: TichEmpty('No documents on file yet.'))
@@ -422,8 +428,7 @@ class _StudentDocumentsPageState extends State<StudentDocumentsPage> {
                         ),
                       );
                     }),
-                ],
-              ),
+              ],
             );
           },
         ),

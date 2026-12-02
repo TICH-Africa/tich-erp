@@ -7,6 +7,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'student_helpers.dart';
 
 class StudentNotificationsPage extends StatefulWidget {
@@ -80,52 +81,22 @@ class _StudentNotificationsPageState extends State<StudentNotificationsPage> {
           final items = data['items'] as List? ?? const [];
           final unread = (data['unread'] as num?)?.toInt() ?? 0;
 
-          return RefreshIndicator(
+          final unreadSubtitle = unread == 0
+              ? 'No new alerts'
+              : '$unread unread';
+
+          return TichPortalPageCanvas(
+            child: RefreshIndicator(
             onRefresh: () async => _reload(),
             child: CustomScrollView(
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   sliver: SliverToBoxAdapter(
-                    child: Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: TichColors.greenDark,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Student alerts',
-                                  style: TichTheme.display(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  unread == 0
-                                      ? 'No new alerts'
-                                      : '$unread unread',
-                                  style: tichUi(
-                                    color: Colors.white70,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Icon(
-                            Icons.notifications_active,
-                            color: Colors.white.withValues(alpha: 0.9),
-                            size: 28,
-                          ),
-                        ],
-                      ),
+                    child: TichPortalInBodyHeader(
+                      mode: TichPortalHeaderMode.compact,
+                      title: '',
+                      subtitle: unreadSubtitle,
                     ),
                   ),
                 ),
@@ -204,6 +175,7 @@ class _StudentNotificationsPageState extends State<StudentNotificationsPage> {
                   ),
               ],
             ),
+          ),
           );
         },
       ),

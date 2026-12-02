@@ -5,6 +5,7 @@ import '../../adaptive/adaptive.dart';
 import '../../data/api_client.dart';
 import '../../data/staff_api.dart';
 import '../../theme/tich_theme.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 
 class StaffContentUploadPage extends StatefulWidget {
@@ -108,10 +109,12 @@ class _StaffContentUploadPageState extends State<StaffContentUploadPage> {
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: 'Upload material',
-      body: widget.allocations.isEmpty
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Publish learning materials to your unit',
+        child: widget.allocations.isEmpty
           ? const Center(child: TichEmpty('No units assigned.'))
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: TichPortalPageColors.listPadding,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -200,6 +203,7 @@ class _StaffContentUploadPageState extends State<StaffContentUploadPage> {
                 ],
               ),
             ),
+      ),
     );
   }
 }

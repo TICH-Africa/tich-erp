@@ -8,6 +8,7 @@ import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_form_dialog.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'student_helpers.dart';
 
 class StudentEvaluationsPage extends StatefulWidget {
@@ -112,7 +113,9 @@ class _StudentEvaluationsPageState extends State<StudentEvaluationsPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'Course evaluations',
-      body: FutureBuilder<Map<String, dynamic>>(
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Course and teaching evaluations',
+        child: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
           final merged = tichMergeSnapshot(snap, _dataCache as dynamic, persistKey: 'student.evaluations');
@@ -127,7 +130,7 @@ class _StudentEvaluationsPageState extends State<StudentEvaluationsPage> {
           return RefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: TichPortalPageColors.listPadding,
               children: [
                 const TichSectionHeader('Open windows'),
                 if (windows.isEmpty)
@@ -179,6 +182,7 @@ class _StudentEvaluationsPageState extends State<StudentEvaluationsPage> {
             ),
           );
         },
+      ),
       ),
       ),
     );

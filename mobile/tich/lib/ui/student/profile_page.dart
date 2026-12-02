@@ -8,6 +8,7 @@ import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_live_refresh.dart';
 import '../widgets/tich_profile_identity_card.dart';
 import '../widgets/tich_widgets.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'student_helpers.dart';
 
 class StudentProfilePage extends StatefulWidget {
@@ -166,9 +167,16 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
     final emergency =
         Map<String, dynamic>.from(biodata['emergency'] as Map? ?? {});
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return TichPortalPageCanvas(
+      child: ListView(
+      padding: TichPortalPageColors.listPadding,
       children: [
+        const TichPortalInBodyHeader(
+          mode: TichPortalHeaderMode.compact,
+          title: '',
+          subtitle: 'Registration, biodata, and change requests',
+        ),
+        const SizedBox(height: 16),
         TichProfileIdentityCard(
           name: student['full_name']?.toString() ?? 'Student',
           photoUrl: student['photo_url']?.toString(),
@@ -235,13 +243,21 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
         ),
         const SizedBox(height: 24),
       ],
+    ),
     );
   }
 
   Widget _buildEditForm(Map<String, dynamic> student) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return TichPortalPageCanvas(
+      child: ListView(
+      padding: TichPortalPageColors.listPadding,
       children: [
+        const TichPortalInBodyHeader(
+          mode: TichPortalHeaderMode.compact,
+          title: '',
+          subtitle: 'Update biodata and emergency contacts',
+        ),
+        const SizedBox(height: 16),
         TichProfileIdentityCard(
           name: student['full_name']?.toString() ?? 'Student',
           photoUrl: student['photo_url']?.toString(),
@@ -320,6 +336,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
         ),
         const SizedBox(height: 24),
       ],
+    ),
     );
   }
 

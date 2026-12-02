@@ -17,6 +17,7 @@ import '../shell/portal_nav_counts_scope.dart';
 import '../widgets/tich_more_row_trailing.dart';
 import '../widgets/tich_generated_document_viewer.dart';
 import '../widgets/tich_widgets.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'student_academics_lazy_section.dart';
 import 'student_academics_payload.dart';
 import 'student_helpers.dart';
@@ -505,6 +506,7 @@ class _StudentAcademicsHubPageState extends State<StudentAcademicsHubPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
         title: 'Academics',
+        hideAppBar: true,
         body: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
@@ -520,16 +522,18 @@ class _StudentAcademicsHubPageState extends State<StudentAcademicsHubPage> {
               builder: (data) {
             _applyAcademicsData(data);
             final sections = _hubSections ?? const <AcademicsHubSection>[];
-            return RefreshIndicator(
+            return TichPortalScrollFrame(
               onRefresh: () async => _reload(),
-              child: ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: sections.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (context, i) {
+              header: const TichPortalInBodyHeader(
+                title: 'Academics',
+                subtitle: 'Units, progress, exams, and learning content',
+              ),
+              children: List.generate(sections.length, (i) {
                   final s = sections[i];
                   final badge = _sectionBadge(context, s.badgeKey);
-                  return TichCard(
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: i == sections.length - 1 ? 0 : 8),
+                    child: TichPortalSurfaceCard(
                     onTapDown: s.onTapDown,
                     onTap: s.onTap,
                     child: ListTile(
@@ -543,9 +547,9 @@ class _StudentAcademicsHubPageState extends State<StudentAcademicsHubPage> {
                       ),
                       trailing: TichMoreRowTrailing(badgeCount: badge),
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              }),
             );
               },
             );

@@ -7,6 +7,7 @@ import '../../adaptive/adaptive.dart';
 import '../../data/procurement_api.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'procurement_helpers.dart';
 import 'procurement_prefetch.dart';
@@ -644,7 +645,9 @@ class _ProcurementCreateRequisitionPageState
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: 'New requisition',
-      body: FutureBuilder<Map<String, dynamic>>(
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Create a purchase requisition',
+        child: FutureBuilder<Map<String, dynamic>>(
         future: _optionsFuture,
         builder: (context, snap) {
           return procurementCachedMapBody(
@@ -702,6 +705,7 @@ class _ProcurementCreateRequisitionPageState
             },
           );
         },
+      ),
       ),
     );
   }

@@ -4,7 +4,7 @@ import '../../adaptive/adaptive.dart';
 import '../../data/api_client.dart';
 import '../../data/procurement_api.dart';
 import '../../theme/tich_theme.dart';
-import '../widgets/portal_hero.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../shell/procurement_nav_signals.dart';
 import '../widgets/tich_live_refresh.dart';
 import '../widgets/tich_widgets.dart';
@@ -67,6 +67,7 @@ class _ProcurementHomePageState extends State<ProcurementHomePage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
         title: 'Procurement',
+        hideAppBar: true,
         body: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
@@ -93,18 +94,14 @@ class _ProcurementHomePageState extends State<ProcurementHomePage> {
                 _metric(metrics, 'pending_stock_issues') +
                 _metric(metrics, 'pending_grns');
 
-            return RefreshIndicator(
+            return TichPortalScrollFrame(
               onRefresh: () async => _reload(),
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  PortalHero(
-                    title: 'Procurement command center',
-                    subtitle:
-                        'Approvals, receipts, stock, and assets - optimized for mobile.',
-                    accent: TichColors.blueStrong,
-                  ),
-                  const SizedBox(height: 12),
+              header: const TichPortalInBodyHeader(
+                title: 'Procurement',
+                subtitle:
+                    'Approvals, receipts, stock, and assets — optimized for mobile',
+              ),
+              children: [
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -181,7 +178,6 @@ class _ProcurementHomePageState extends State<ProcurementHomePage> {
                     ),
                   ],
                 ],
-              ),
             );
           },
         ),

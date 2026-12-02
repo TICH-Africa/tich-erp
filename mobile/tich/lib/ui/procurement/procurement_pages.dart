@@ -9,6 +9,7 @@ import '../../data/procurement_api.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'procurement_helpers.dart';
 import 'procurement_create_requisition_page.dart';
@@ -87,8 +88,10 @@ class _ProcurementRequisitionsPageState extends State<ProcurementRequisitionsPag
 
   @override
   Widget build(BuildContext context) {
+    final colors = TichPortalPageColors.of(context);
     return AdaptiveScaffold(
       title: 'Requisitions',
+      hideAppBar: true,
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'procurement-requisitions',
         onPressed: _openCreate,
@@ -97,9 +100,18 @@ class _ProcurementRequisitionsPageState extends State<ProcurementRequisitionsPag
       ),
       body: TichLiveRefreshBinder(
         onLiveRefresh: _reload,
-        child: Column(
+        child: ColoredBox(
+          color: colors.pageBg,
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: TichPortalInBodyHeader(
+                title: 'Requisitions',
+                subtitle: 'Create, track, and approve purchase requests',
+              ),
+            ),
             ProcurementSearchBar(
               hint: 'Search number, item, department, budget…',
               onQueryChanged: _onSearchChanged,
@@ -169,6 +181,7 @@ class _ProcurementRequisitionsPageState extends State<ProcurementRequisitionsPag
               ),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -412,6 +425,7 @@ class _ProcurementStockIssuesPageState extends State<ProcurementStockIssuesPage>
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: 'Stock issues',
+      hideAppBar: true,
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'procurement-stock-issues',
         onPressed: _openRaise,
@@ -434,24 +448,33 @@ class _ProcurementStockIssuesPageState extends State<ProcurementStockIssuesPage>
           }
           final items = (merged as Map<String, dynamic>)['items'] as List? ?? [];
           if (items.isEmpty) {
-            return Center(
-              child: Text(
-                'No stock issues yet. Tap Raise issue.',
-                textAlign: TextAlign.center,
-                style: tichUi(color: TichColors.neutralMuted),
+            return TichPortalScrollFrame(
+              onRefresh: () async => _reload(),
+              header: const TichPortalInBodyHeader(
+                title: 'Stock issues',
+                subtitle: 'Raise and track stock withdrawals',
               ),
+              children: [
+                Text(
+                  'No stock issues yet. Tap Raise issue.',
+                  textAlign: TextAlign.center,
+                  style: tichUi(color: TichColors.neutralMuted),
+                ),
+              ],
             );
           }
-          return RefreshIndicator(
+          return TichPortalScrollFrame(
             onRefresh: () async => _reload(),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(12),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, i) {
+            header: const TichPortalInBodyHeader(
+              title: 'Stock issues',
+              subtitle: 'Raise and track stock withdrawals',
+            ),
+            children: List.generate(items.length, (i) {
                 final row = Map<String, dynamic>.from(items[i] as Map);
                 final id = (row['id'] as num).toInt();
-                return TichCard(
+                return Padding(
+                  padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 8),
+                  child: TichPortalSurfaceCard(
                   onTapDown: (_) =>
                       ProcurementPrefetch.stockIssue(widget.api, id),
                   onTap: () => _openDetail(id),
@@ -470,9 +493,9 @@ class _ProcurementStockIssuesPageState extends State<ProcurementStockIssuesPage>
                       procurementStatusChip((row['approval_status'] ?? '').toString()),
                     ],
                   ),
+                ),
                 );
-              },
-            ),
+            }),
           );
         },
       ),

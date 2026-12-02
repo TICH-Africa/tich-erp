@@ -11,6 +11,7 @@ import '../shell/portal_shell.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/portal_hero.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/quick_actions.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
@@ -86,7 +87,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'Staff Portal',
-      actions: employeePortalAction,
+      hideAppBar: true,
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
@@ -110,18 +111,28 @@ class _StaffHomePageState extends State<StaffHomePage> {
             staff['department'],
           ].where((e) => e != null && '$e'.isNotEmpty).join(' · ');
 
-          return RefreshIndicator(
+          final colors = TichPortalPageColors.of(context);
+          return ColoredBox(
+            color: colors.pageBg,
+            child: RefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: TichPortalPageColors.listPadding,
               children: [
-                PortalHero(
+                TichPortalInBodyHeader(
                   title: staff['full_name']?.toString() ?? 'Teaching staff',
                   subtitle: roleLine.isEmpty
                       ? 'Teaching workspace'
                       : roleLine,
-                  accent: TichColors.greenDark,
-                  footer: const Wrap(
+                  trailing: employeePortalAction != null
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: employeePortalAction!,
+                        )
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                const Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
@@ -131,7 +142,6 @@ class _StaffHomePageState extends State<StaffHomePage> {
                       ),
                     ],
                   ),
-                ),
                 const SizedBox(height: 14),
                 Row(
                   children: [
@@ -331,6 +341,7 @@ class _StaffHomePageState extends State<StaffHomePage> {
                 ],
               ],
             ),
+          ),
           );
         },
       ),

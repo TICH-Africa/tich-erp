@@ -9,6 +9,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_form_input_guard.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import '../shell/employee_portal_signals.dart';
 import 'portal_helpers.dart';
@@ -281,7 +282,9 @@ class _TimeLogDetailPageState extends State<TimeLogDetailPage> {
       enabled: !_busy && !_autosaving,
       child: AdaptiveScaffold(
         title: 'Weekly time sheet',
-        body: FutureBuilder<Map<String, dynamic>>(
+        body: TichPortalSecondaryChrome(
+          subtitle: 'Enter and submit your weekly time sheet',
+          child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
             final merged = tichMergeSnapshot(
@@ -316,7 +319,7 @@ class _TimeLogDetailPageState extends State<TimeLogDetailPage> {
               radius: const Radius.circular(4),
               child: ListView(
                 controller: _formScroll,
-                padding: const EdgeInsets.all(16),
+                padding: TichPortalPageColors.listPadding,
                 children: [
                   TichCard(
                     child: Column(
@@ -516,6 +519,7 @@ class _TimeLogDetailPageState extends State<TimeLogDetailPage> {
               ),
             );
           },
+        ),
         ),
       ),
     );

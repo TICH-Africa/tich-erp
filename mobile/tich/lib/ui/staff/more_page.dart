@@ -4,6 +4,7 @@ import '../../data/staff_api.dart';
 import '../shell/portal_nav_counts_scope.dart';
 import '../widgets/tich_global_more_footer.dart';
 import '../widgets/tich_more_drawer.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'staff_module_nav.dart';
 
 class StaffMorePage extends StatelessWidget {
@@ -46,9 +47,26 @@ class StaffMorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = TichPortalPageColors.of(context);
     return AdaptiveScaffold(
       title: 'More',
-      body: TichMoreList(items: items(context, api)),
+      hideAppBar: true,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: colors.pageBg,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: const TichPortalInBodyHeader(
+                title: 'More',
+                subtitle: 'Grading, lesson plans, and teaching tools',
+              ),
+            ),
+          ),
+          Expanded(child: TichMoreList(items: items(context, api))),
+        ],
+      ),
     );
   }
 }

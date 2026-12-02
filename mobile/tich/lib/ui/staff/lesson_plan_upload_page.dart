@@ -5,6 +5,7 @@ import '../../adaptive/adaptive.dart';
 import '../../data/api_client.dart';
 import '../../data/staff_api.dart';
 import '../../theme/tich_theme.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'lesson_plan_detail_page.dart';
 
@@ -128,10 +129,12 @@ class _StaffLessonPlanUploadPageState extends State<StaffLessonPlanUploadPage> {
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: 'Upload lesson plan',
-      body: widget.allocations.isEmpty
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Upload a completed lesson plan file',
+        child: widget.allocations.isEmpty
           ? const Center(child: TichEmpty('No units assigned.'))
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: TichPortalPageColors.listPadding,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -230,6 +233,7 @@ class _StaffLessonPlanUploadPageState extends State<StaffLessonPlanUploadPage> {
                 ],
               ),
             ),
+      ),
     );
   }
 }

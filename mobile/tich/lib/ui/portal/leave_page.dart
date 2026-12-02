@@ -7,6 +7,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'employee_module_nav.dart';
 import 'employee_prefetch.dart';
 import 'policies_page.dart';
@@ -991,8 +992,10 @@ class _LeaveApplyPageState extends State<LeaveApplyPage> {
 
     return AdaptiveScaffold(
       title: 'Apply for leave',
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Submit a new leave request to HR',
+        child: ListView(
+        padding: TichPortalPageColors.listPadding,
         children: [
           TichDropdownFormField<int>(
             value: _typeId,
@@ -1095,6 +1098,7 @@ class _LeaveApplyPageState extends State<LeaveApplyPage> {
                 : const Text('Submit leave request'),
           ),
         ],
+      ),
       ),
     );
   }

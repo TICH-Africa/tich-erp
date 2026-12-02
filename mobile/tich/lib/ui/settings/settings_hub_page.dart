@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../adaptive/adaptive.dart';
 import '../../theme/tich_theme.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'appearance_settings_page.dart';
 import 'help_feedback_page.dart';
 import 'security_settings_page.dart';
@@ -31,8 +32,10 @@ class SettingsHubPage extends StatelessWidget {
 
     return AdaptiveScaffold(
       title: 'Settings',
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
+      body: TichPortalSecondaryChrome(
+        subtitle: 'App preferences, security, and help',
+        child: ListView.separated(
+        padding: TichPortalPageColors.listPadding,
         itemCount: items.length,
         separatorBuilder: (_, __) => const SizedBox(height: 8),
         itemBuilder: (context, i) {
@@ -51,6 +54,7 @@ class SettingsHubPage extends StatelessWidget {
             ),
           );
         },
+      ),
       ),
     );
   }

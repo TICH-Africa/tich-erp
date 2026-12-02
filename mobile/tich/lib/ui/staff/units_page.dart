@@ -5,6 +5,7 @@ import '../../data/staff_api.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'staff_helpers.dart';
 
 class StaffUnitsPage extends StatefulWidget {
@@ -55,6 +56,7 @@ class _StaffUnitsPageState extends State<StaffUnitsPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'My units',
+      hideAppBar: true,
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
@@ -65,21 +67,31 @@ class _StaffUnitsPageState extends State<StaffUnitsPage> {
           }
           final data = merged! as Map<String, dynamic>;
           final items = data['items'] as List? ?? const [];
-          return RefreshIndicator(
-            onRefresh: () async => _reload(),
-            child: items.isEmpty
-                ? ListView(
-                    children: const [
-                      TichCard(child: TichEmpty('No active unit allocations.')),
-                    ],
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (context, i) {
+          if (items.isEmpty) {
+            return TichPortalScrollFrame(
+              onRefresh: () async => _reload(),
+              header: const TichPortalInBodyHeader(
+                title: 'My units',
+                subtitle: 'Active teaching allocations',
+              ),
+              children: const [
+                TichPortalSurfaceCard(
+                  child: TichEmpty('No active unit allocations.'),
+                ),
+              ],
+            );
+          }
+          return TichPortalScrollFrame(
+              onRefresh: () async => _reload(),
+              header: const TichPortalInBodyHeader(
+                title: 'My units',
+                subtitle: 'Active teaching allocations',
+              ),
+              children: List.generate(items.length, (i) {
                       final u = Map<String, dynamic>.from(items[i] as Map);
-                      return TichCard(
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 8),
+                        child: TichPortalSurfaceCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -118,9 +130,9 @@ class _StaffUnitsPageState extends State<StaffUnitsPage> {
                             ),
                           ],
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    );
+              }),
           );
         },
       ),

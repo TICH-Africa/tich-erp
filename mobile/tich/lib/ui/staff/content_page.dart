@@ -6,6 +6,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'content_upload_page.dart';
 import 'staff_helpers.dart';
 import 'staff_prefetch.dart';
@@ -101,7 +102,9 @@ class _StaffContentPageState extends State<StaffContentPage> {
             );
           },
         ),
-        body: FutureBuilder<Map<String, dynamic>>(
+        body: TichPortalSecondaryChrome(
+          subtitle: 'Unit learning content and uploads',
+          child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
             final merged = tichMergeSnapshot(snap, _dataCache as dynamic, persistKey: 'staff.content');
@@ -124,7 +127,7 @@ class _StaffContentPageState extends State<StaffContentPage> {
                     )
                   : ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(16),
+                      padding: TichPortalPageColors.listPadding,
                       itemCount: items.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, i) {
@@ -198,6 +201,7 @@ class _StaffContentPageState extends State<StaffContentPage> {
                     ),
             );
           },
+        ),
         ),
       ),
     );

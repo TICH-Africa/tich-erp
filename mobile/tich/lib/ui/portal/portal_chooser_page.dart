@@ -9,6 +9,7 @@ import '../shell/procurement_portal_shell.dart';
 import '../shell/staff_portal_shell.dart';
 import '../shell/tich_logout.dart';
 import '../widgets/portal_hero.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 
 /// Chooses between My Employee Portal (HR) and Staff Portal (teaching).
@@ -21,10 +22,16 @@ class PortalChooserPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
       title: 'Choose portal',
+      hideAppBar: true,
       onLogout: tichLogout(context),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: TichPortalPageColors.listPadding,
         children: [
+          const TichPortalInBodyHeader(
+            title: 'Choose portal',
+            subtitle: 'Switch between TICH portals',
+          ),
+          const SizedBox(height: 16),
           PortalHero(
             title: 'Hello, ${user.name}',
             subtitle:

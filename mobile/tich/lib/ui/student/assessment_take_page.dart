@@ -11,6 +11,7 @@ import '../../data/tich_screen_cache.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/tich_form_dialog.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'student_helpers.dart';
 import 'student_prefetch.dart';
@@ -493,7 +494,9 @@ class _StudentAssessmentTakePageState extends State<StudentAssessmentTakePage>
       enabled: !_busy,
       child: AdaptiveScaffold(
         title: 'Assessment',
-        body: FutureBuilder<Map<String, dynamic>>(
+        body: TichPortalSecondaryChrome(
+          subtitle: 'Complete and submit your assessment',
+          child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
             final merged = tichMergeSnapshot(
@@ -656,6 +659,7 @@ class _StudentAssessmentTakePageState extends State<StudentAssessmentTakePage>
               ],
             );
           },
+        ),
         ),
       ),
     );

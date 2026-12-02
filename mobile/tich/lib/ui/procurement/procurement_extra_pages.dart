@@ -8,6 +8,7 @@ import '../../data/api_client.dart';
 import '../../data/procurement_api.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'procurement_add_supplier_page.dart';
 import 'procurement_helpers.dart';
@@ -100,8 +101,10 @@ class _ProcurementSuppliersPageState extends State<ProcurementSuppliersPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = TichPortalPageColors.of(context);
     return AdaptiveScaffold(
       title: 'Suppliers',
+      hideAppBar: true,
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'procurement-suppliers',
         onPressed: _openAdd,
@@ -110,9 +113,18 @@ class _ProcurementSuppliersPageState extends State<ProcurementSuppliersPage> {
       ),
       body: TichLiveRefreshBinder(
         onLiveRefresh: () => _load(search: _query),
-        child: Column(
+        child: ColoredBox(
+          color: colors.pageBg,
+          child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: TichPortalInBodyHeader(
+              title: 'Suppliers',
+              subtitle: 'Vendor directory and contact details',
+            ),
+          ),
           ProcurementSearchBar(
             hint: 'Search name, code, email, phone…',
             onQueryChanged: _onSearchChanged,
@@ -209,6 +221,7 @@ class _ProcurementSuppliersPageState extends State<ProcurementSuppliersPage> {
             ),
           ),
         ],
+        ),
         ),
       ),
     );

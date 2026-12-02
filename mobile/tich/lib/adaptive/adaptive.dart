@@ -8,6 +8,7 @@ import '../ui/widgets/tich_form_dialog.dart';
 import '../ui/widgets/tich_live_refresh.dart';
 import '../ui/widgets/tich_nav_badge.dart';
 import '../ui/widgets/tich_tab_active_scope.dart';
+import '../ui/widgets/tich_portal_chrome.dart';
 import 'lazy_indexed_stack.dart';
 
 /// True when the current OS should use Cupertino chrome (iOS).
@@ -144,6 +145,8 @@ class AdaptiveScaffold extends StatelessWidget {
     this.onLogout,
     this.brandEyebrow = 'TICH in Africa',
     this.hideAppBar = false,
+    this.portalSecondaryIntro = true,
+    this.portalSubtitle,
   });
 
   final String title;
@@ -155,9 +158,35 @@ class AdaptiveScaffold extends StatelessWidget {
   final String brandEyebrow;
   /// Full-bleed pages (e.g. employee home) supply their own in-body header.
   final bool hideAppBar;
+  /// Compact “TICH IN AFRICA” row under the app bar on pushed portal routes.
+  final bool portalSecondaryIntro;
+  final String? portalSubtitle;
+
+  Widget _composePortalBody(BuildContext context, Widget rawBody) {
+    var child = rawBody;
+    if (TichPortal.name != null &&
+        !hideAppBar &&
+        portalSecondaryIntro &&
+        child is! TichPortalSecondaryChrome) {
+      child = TichPortalSecondaryChrome(
+        subtitle: portalSubtitle ?? '',
+        child: child,
+      );
+    }
+    if (TichPortal.name == null) return child;
+    if (child is TichPortalPageCanvas) return child;
+    return TichPortalPageCanvas(child: child);
+  }
+
+  static Color? _portalScaffoldBackground(BuildContext context) {
+    if (TichPortal.name == null) return null;
+    return TichPortalPageColors.of(context).pageBg;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final portalBg = _portalScaffoldBackground(context);
+    final pageBody = _composePortalBody(context, body);
     // A page can ask for sign out itself; inside a portal the header always offers it.
     final signOut = onLogout ?? TichPortal.onSignOut;
     final logout = signOut == null
@@ -187,15 +216,15 @@ class AdaptiveScaffold extends StatelessWidget {
         : null;
 
     if (hideAppBar) {
-      final child = SafeArea(child: TichContentWidth(child: body));
+      final child = SafeArea(child: TichContentWidth(child: pageBody));
       if (usesCupertino) {
         return CupertinoPageScaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          backgroundColor: portalBg ?? Theme.of(context).scaffoldBackgroundColor,
           child: child,
         );
       }
       return Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: portalBg ?? Theme.of(context).scaffoldBackgroundColor,
         body: child,
         floatingActionButton: floatingActionButton,
       );
@@ -250,7 +279,7 @@ class AdaptiveScaffold extends StatelessWidget {
         child: SafeArea(
           child: Stack(
             children: [
-              Positioned.fill(child: body),
+              Positioned.fill(child: pageBody),
               if (floatingActionButton != null)
                 Positioned(right: 16, bottom: 16, child: floatingActionButton!),
             ],
@@ -260,6 +289,7 @@ class AdaptiveScaffold extends StatelessWidget {
     }
 
     return Scaffold(
+      backgroundColor: portalBg,
       appBar: AppBar(
         toolbarHeight: TichLayout.headerHeight,
         titleSpacing: TichLayout.headerInset,
@@ -287,7 +317,7 @@ class AdaptiveScaffold extends StatelessWidget {
         ),
         actions: trailingActions,
       ),
-      body: TichContentWidth(child: body),
+      body: TichContentWidth(child: pageBody),
       floatingActionButton: floatingActionButton,
     );
   }

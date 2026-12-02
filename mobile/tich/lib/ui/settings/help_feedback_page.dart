@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../adaptive/adaptive.dart';
 import '../../config/api_config.dart';
 import '../../theme/tich_theme.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 
 class HelpFeedbackPage extends StatelessWidget {
@@ -21,8 +22,10 @@ class HelpFeedbackPage extends StatelessWidget {
 
     return AdaptiveScaffold(
       title: 'Help and feedback',
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Privacy, terms, and how we use data',
+        child: ListView(
+        padding: TichPortalPageColors.listPadding,
         children: [
           const TichSectionHeader('Your account'),
           TichCard(
@@ -92,6 +95,7 @@ class HelpFeedbackPage extends StatelessWidget {
             style: tichUi(fontSize: 12, color: TichColors.neutralMuted),
           ),
         ],
+      ),
       ),
     );
   }

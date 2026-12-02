@@ -6,6 +6,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/tich_live_refresh.dart';
 import '../widgets/tich_timetable_documents.dart';
 import '../widgets/tich_widgets.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'staff_helpers.dart';
 
 class StaffTimetablePage extends StatefulWidget {
@@ -65,7 +66,9 @@ class _StaffTimetablePageState extends State<StaffTimetablePage>
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
         title: 'Timetable',
-        body: FutureBuilder<Map<String, dynamic>>(
+        hideAppBar: true,
+        body: TichPortalPageCanvas(
+          child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
             final merged = tichMergeSnapshot(
@@ -88,14 +91,17 @@ class _StaffTimetablePageState extends State<StaffTimetablePage>
             final exam = TichTimetableDocumentRef.forKind(docs, 'exam');
 
             if (docs.isEmpty) {
-              return RefreshIndicator(
+              return TichPortalScrollFrame(
                 onRefresh: () async => _reload(),
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: const [
-                    TichCard(child: TichEmpty('No timetable document assigned yet.')),
-                  ],
+                header: const TichPortalInBodyHeader(
+                  title: 'Timetable',
+                  subtitle: 'Lesson and exam timetable documents',
                 ),
+                children: const [
+                  TichPortalSurfaceCard(
+                    child: TichEmpty('No timetable document assigned yet.'),
+                  ),
+                ],
               );
             }
 
@@ -113,6 +119,13 @@ class _StaffTimetablePageState extends State<StaffTimetablePage>
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: TichPortalInBodyHeader(
+                    title: 'Timetable',
+                    subtitle: 'Lesson and exam timetable documents',
+                  ),
+                ),
                 if (provisional)
                   MaterialBanner(
                     content: const Text(
@@ -170,6 +183,7 @@ class _StaffTimetablePageState extends State<StaffTimetablePage>
               ],
             );
           },
+        ),
         ),
       ),
     );

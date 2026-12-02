@@ -6,6 +6,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'student_helpers.dart';
 
 class StudentEnrolmentPage extends StatefulWidget {
@@ -78,7 +79,9 @@ class _StudentEnrolmentPageState extends State<StudentEnrolmentPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'Enrolment',
-      body: FutureBuilder<Map<String, dynamic>>(
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Enrolment status and programme registration',
+        child: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
           final merged = tichMergeSnapshot(snap, _dataCache as dynamic, persistKey: 'student.enrolment');
@@ -101,7 +104,7 @@ class _StudentEnrolmentPageState extends State<StudentEnrolmentPage> {
           return RefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: TichPortalPageColors.listPadding,
               children: [
                 const TichSectionHeader('Academic'),
                 TichCard(
@@ -150,6 +153,7 @@ class _StudentEnrolmentPageState extends State<StudentEnrolmentPage> {
             ),
           );
         },
+      ),
       ),
       ),
     );

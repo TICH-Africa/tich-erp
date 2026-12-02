@@ -7,6 +7,7 @@ import '../../adaptive/adaptive.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_form_dialog.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'portal_helpers.dart';
 
 class DocumentsPage extends StatefulWidget {
@@ -141,6 +142,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
       onLiveRefresh: _liveRefresh,
       child: AdaptiveScaffold(
       title: 'Documents',
+      portalSecondaryIntro: false,
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'portal-documents',
         backgroundColor: TichColors.green,
@@ -161,28 +163,40 @@ class _DocumentsPageState extends State<DocumentsPage> {
           final requested = data['requested_types'] as List? ?? const [];
           final leading = requested.isNotEmpty ? 2 : 0;
           final docSlots = docs.isEmpty ? 1 : docs.length;
-          return RefreshIndicator(
+          return TichPortalPageCanvas(
+            child: RefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-              itemCount: leading + docSlots,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+              itemCount: 1 + leading + docSlots,
               itemBuilder: (context, index) {
+                if (index == 0) {
+                  return const Padding(
+                    padding: EdgeInsets.only(bottom: 16),
+                    child: TichPortalInBodyHeader(
+                      mode: TichPortalHeaderMode.compact,
+                      title: '',
+                      subtitle: 'Upload and track assigned employee documents',
+                    ),
+                  );
+                }
+                final index2 = index - 1;
                 if (requested.isNotEmpty) {
-                  if (index == 0) {
-                    return TichCard(
+                  if (index2 == 0) {
+                    return TichPortalSurfaceCard(
                       child: Text(
                         'Requested: ${requested.join(', ')}',
                         style: tichUi(color: TichColors.blueDark),
                       ),
                     );
                   }
-                  if (index == 1) {
+                  if (index2 == 1) {
                     return const SizedBox(height: 12);
                   }
                 }
-                final docIndex = index - leading;
+                final docIndex = index2 - leading;
                 if (docs.isEmpty) {
-                  return const TichCard(
+                  return const TichPortalSurfaceCard(
                     child: TichEmpty('No documents uploaded yet.'),
                   );
                 }
@@ -190,7 +204,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                     Map<String, dynamic>.from(docs[docIndex] as Map);
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: TichCard(
+                  child: TichPortalSurfaceCard(
                     child: Row(
                       children: [
                         Expanded(
@@ -223,6 +237,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                 );
               },
             ),
+          ),
           );
         },
       ),

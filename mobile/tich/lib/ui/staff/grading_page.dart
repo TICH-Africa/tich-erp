@@ -10,6 +10,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_form_dialog.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_portal_chrome.dart';
 import 'staff_helpers.dart';
 
 class StaffGradingPage extends StatefulWidget {
@@ -196,7 +197,9 @@ class _StaffGradingPageState extends State<StaffGradingPage> {
           );
         },
       ),
-      body: FutureBuilder<Map<String, dynamic>>(
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Marks entry and continuous assessment',
+        child: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
           final merged = tichMergeSnapshot(snap, _dataCache as dynamic, persistKey: 'staff.grading');
@@ -215,7 +218,7 @@ class _StaffGradingPageState extends State<StaffGradingPage> {
                     ],
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.all(16),
+                    padding: TichPortalPageColors.listPadding,
                     itemCount: scores.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, i) {
@@ -251,6 +254,7 @@ class _StaffGradingPageState extends State<StaffGradingPage> {
                   ),
           );
         },
+      ),
       ),
       ),
     );

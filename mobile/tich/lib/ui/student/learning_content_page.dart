@@ -10,6 +10,7 @@ import '../../data/api_client.dart';
 import '../../data/student_api.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/tich_generated_document_viewer.dart';
+import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'student_helpers.dart';
 
@@ -138,14 +139,16 @@ class _StudentLearningContentPageState extends State<StudentLearningContentPage>
 
     return AdaptiveScaffold(
       title: title,
-      body: _loading && item == null
+      body: TichPortalSecondaryChrome(
+        subtitle: 'Learning materials for your units',
+        child: _loading && item == null
           ? studentLoadingBody(onRefresh: () async => _refreshDetail())
           : _error != null && item == null
               ? studentErrorBody(_error, () => _refreshDetail())
               : item == null
                   ? const Center(child: TichEmpty('Content unavailable.'))
                   : ListView(
-                      padding: const EdgeInsets.all(16),
+                      padding: TichPortalPageColors.listPadding,
                       children: [
                         TichCard(
                           child: Column(
@@ -225,6 +228,7 @@ class _StudentLearningContentPageState extends State<StudentLearningContentPage>
                           ),
                       ],
                     ),
+      ),
     );
   }
 }
