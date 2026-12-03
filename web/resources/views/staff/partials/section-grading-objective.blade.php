@@ -463,18 +463,18 @@
             </style>
 
             @php
-                $hasSubjective = $selected->questions->contains(fn ($q) => in_array($q->question_type, ['essay', 'long_answer']));
+                $hasSubjective = $selected->questions->contains(fn ($q) => in_array($q->question_type, ['short_answer', 'essay', 'long_answer']));
             @endphp
 
             @if ($hasSubjective && $objectiveTerminal['roster']->isNotEmpty())
                 <article class="tich-card tich-mt-6">
                     <h3 class="tich-h3">Manual grading</h3>
-                    <p class="tich-caption">Grade long answer submissions individually. Objective questions are auto-graded when you click Mark.</p>
+                    <p class="tich-caption">Manually award marks for short and long answers. Your marks replace automatic phrase matching for those questions; objective questions remain auto-graded.</p>
 
-                    <form method="POST" action="{{ route('staff.grading.objective.manual-grade') }}" class="tich-mt-4">
-                        @csrf
-                        <input type="hidden" name="allocation_id" value="{{ $allocation->id }}">
-                        <input type="hidden" name="objective_assessment_id" value="{{ $selected->id }}">
+                    <form method="GET" action="{{ route('staff.dashboard') }}" class="tich-mt-4">
+                        <input type="hidden" name="section" value="grading">
+                        <input type="hidden" name="allocation" value="{{ $allocation->id }}">
+                        <input type="hidden" name="objective_assessment" value="{{ $selected->id }}">
                         <input type="hidden" name="grading_tab" value="objective">
 
                         <div class="tich-form-group">
@@ -485,7 +485,9 @@
                                     @php
                                         $submission = $selected->submissions->firstWhere('student_id', $student->student_id);
                                     @endphp
-                                    <option value="{{ $student->student_id }}" @selected($submission && $submission->student_submitted_at)>
+                                    <option value="{{ $student->student_id }}"
+                                            @selected(request()->integer('student_id') === (int) $student->student_id)
+                                            @disabled(! $submission || ! $submission->student_submitted_at)>
                                         {{ trim($student->student_name) }} ({{ $student->registration_number }})
                                         @if ($submission && $submission->student_submitted_at)
                                             - {{ $submission->percentage_score }}%
@@ -494,54 +496,60 @@
                                 @endforeach
                             </select>
                         </div>
+                    </form>
 
-                        @if ($selectedStudent = $objectiveTerminal['roster']->firstWhere('student_id', request()->integer('student_id')))
-                            @php
-                                $selectedSubmission = $selected->submissions->firstWhere('student_id', $selectedStudent->student_id);
-                            @endphp
-                            @if ($selectedSubmission && $selectedSubmission->student_submitted_at)
+                    @if ($selectedStudent = $objectiveTerminal['roster']->firstWhere('student_id', request()->integer('student_id')))
+                        @php
+                            $selectedSubmission = $selected->submissions->firstWhere('student_id', $selectedStudent->student_id);
+                        @endphp
+                        @if ($selectedSubmission && $selectedSubmission->student_submitted_at)
+                            <form method="POST" action="{{ route('staff.grading.objective.manual-grade') }}" class="tich-mt-4">
+                                @csrf
+                                <input type="hidden" name="allocation_id" value="{{ $allocation->id }}">
+                                <input type="hidden" name="objective_assessment_id" value="{{ $selected->id }}">
+                                <input type="hidden" name="grading_tab" value="objective">
+                                <input type="hidden" name="submission_id" value="{{ $selectedSubmission->id }}">
+                                <input type="hidden" name="student_id" value="{{ $selectedStudent->student_id }}">
+
                                 <div class="tich-mt-4">
                                     <h4 class="tich-h4">{{ trim($selectedStudent->student_name) }} - {{ $selectedStudent->registration_number }}</h4>
 
                                     @foreach ($selected->questions as $question)
-                                        @if (in_array($question->question_type, ['essay', 'long_answer']))
+                                        @if (in_array($question->question_type, ['short_answer', 'essay', 'long_answer']))
                                             @php
                                                 $answer = $selectedSubmission->responses[$question->id] ?? $selectedSubmission->responses[(string) $question->id] ?? '';
                                             @endphp
                                             <div class="tich-card tich-mt-4">
                                                 <p class="tich-h4">{{ $question->question_text }}</p>
+                                                <p class="tich-caption tich-mt-2">Correct marking points</p>
+                                                <div class="tich-card__body" style="background:#f8f9fa; padding:1rem; border-radius:0.5rem; margin-top:0.5rem;">
+                                                    <p style="white-space:pre-wrap;">{{ $question->correct_answer ?: 'No answer key provided' }}</p>
+                                                </div>
+                                                <p class="tich-caption tich-mt-2">Student answer</p>
                                                 <div class="tich-card__body" style="background: #f8f9fa; padding: 1rem; border-radius: 0.5rem; margin-top: 0.5rem;">
                                                     <p style="white-space: pre-wrap;">{{ $answer ?: 'No answer provided' }}</p>
                                                 </div>
                                                 <div class="tich-form-group tich-mt-4">
-                                                    <label class="tich-label">Mark (max {{ $question->points }})</label>
-                                                    <input type="number" name="marks[{{ $question->id }}]" class="tich-input" value="{{ old('marks.'.$question->id) }}" min="0" max="{{ $question->points }}" step="0.01" style="max-width: 8rem;">
+                                                    <label class="tich-label">Lecturer's mark (max {{ $question->points }})</label>
+                                                    <input type="number" name="marks[{{ $question->id }}]" class="tich-input" value="{{ old('marks.'.$question->id, $selectedSubmission->manual_question_marks[$question->id] ?? $selectedSubmission->manual_question_marks[(string) $question->id] ?? '') }}" min="0" max="{{ $question->points }}" step="0.01" style="max-width: 10rem;" required>
                                                 </div>
                                             </div>
                                         @endif
                                     @endforeach
 
-                                    <div class="tich-grid tich-grid--2 tich-mt-4">
-                                        <div class="tich-form-group">
-                                            <label class="tich-label">Total score</label>
-                                            <input type="number" name="score_obtained" class="tich-input" value="{{ $selectedSubmission->score_obtained ?? 0 }}" min="0" max="{{ $selected->max_score }}" step="0.01" required>
-                                        </div>
-                                        <div class="tich-form-group">
-                                            <label class="tich-label">Feedback</label>
-                                            <textarea name="feedback" class="tich-input" rows="3">{{ $selectedSubmission->feedback ?? '' }}</textarea>
-                                        </div>
+                                    <div class="tich-form-group tich-mt-4">
+                                        <span class="tich-label">Current total</span>
+                                        <p class="tich-text">{{ number_format((float) ($selectedSubmission->score_obtained ?? 0), 2) }} / {{ number_format((float) $selected->max_score, 2) }}</p>
+                                        <p class="tich-caption">The saved total is recalculated from your written-answer marks and the objective-question marks.</p>
                                     </div>
-
-                                    <input type="hidden" name="submission_id" value="{{ $selectedSubmission->id }}">
-                                    <input type="hidden" name="student_id" value="{{ $selectedStudent->student_id }}">
 
                                     <button type="submit" class="tich-btn tich-btn-primary tich-mt-4">Save grade</button>
                                 </div>
-                            @else
-                                <p class="tich-text tich-mt-4">This student has not submitted yet.</p>
-                            @endif
+                            </form>
+                        @else
+                            <p class="tich-text tich-mt-4">This student has not submitted yet.</p>
                         @endif
-                    </form>
+                    @endif
                 </article>
             @endif
         @else

@@ -15,6 +15,7 @@ class ObjectiveSubmission extends Model
         'objective_assessment_id',
         'student_id',
         'responses',
+        'manual_question_marks',
         'score_obtained',
         'percentage_score',
         'correct_count',
@@ -33,6 +34,7 @@ class ObjectiveSubmission extends Model
 
     protected $casts = [
         'responses' => 'array',
+        'manual_question_marks' => 'array',
         'score_obtained' => 'float',
         'percentage_score' => 'float',
         'auto_graded_at' => 'datetime',
