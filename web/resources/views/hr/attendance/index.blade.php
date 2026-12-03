@@ -5,7 +5,7 @@
 @section('hr-content')
     <x-page-toolbar
         title="Staff attendance reviews"
-        :meta="$pendingCount > 0 ? $pendingCount . ' clock-in(s) awaiting HR review' : 'All reviewed clock-ins'"
+        :meta="$pendingCount > 0 ? $pendingCount . ' attendance record(s) ready for HR review (previous days)' : 'No previous-day attendance awaiting review'"
     >
         <x-slot:actions>
             @if (($bulkApproveCount ?? 0) > 0)
@@ -60,7 +60,12 @@
         <div class="tich-alert tich-alert--danger tich-mt-4">{{ $message }}</div>
     @enderror
 
-    <div class="tich-card tich-table-panel">
+    <p class="tich-caption tich-mt-4">
+        Approve or reject clock-in records from <strong>yesterday and earlier</strong> only — not today, while staff may still be working.
+        Use weekly time logs to approve today’s hours during the day.
+    </p>
+
+    <div class="tich-card tich-table-panel tich-mt-4">
         <div class="tich-table-wrap">
             <table class="tich-admin-table">
                 <thead>

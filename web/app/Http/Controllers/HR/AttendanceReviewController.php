@@ -34,14 +34,9 @@ class AttendanceReviewController extends Controller
             ->paginate(30)
             ->withQueryString();
 
-        $pendingCount = StaffAttendance::query()
-            ->whereHas('staff', fn ($q) => $q->excludePlatformOperators())
-            ->where('hr_review_status', StaffAttendance::HR_STATUS_PENDING)
-            ->whereNotNull('clock_in_time')
-            ->whereNull('clock_out_time')
-            ->count();
+        $pendingCount = $this->pendingHrAttendanceQuery()->count();
 
-        $bulkApproveCount = $this->pendingHrAttendanceQuery()->count();
+        $bulkApproveCount = $pendingCount;
 
         return view('hr.attendance.index', [
             'attendance' => $attendance,
@@ -70,6 +65,12 @@ class AttendanceReviewController extends Controller
 
         $reviewer = $this->staffPortal->staffForUser($request->user());
         abort_unless($reviewer, 403);
+
+        if (! $attendance->isActionableForHrReview()) {
+            return back()->withErrors([
+                'form' => 'Attendance for today cannot be approved yet. Review clock-ins from the previous day onward once staff have finished clocking out. Weekly time logs for today can still be approved separately.',
+            ]);
+        }
 
         $attendance->update([
             'hr_review_status' => StaffAttendance::HR_STATUS_APPROVED,
@@ -120,6 +121,12 @@ class AttendanceReviewController extends Controller
         $reviewer = $this->staffPortal->staffForUser($request->user());
         abort_unless($reviewer, 403);
 
+        if (! $attendance->isActionableForHrReview()) {
+            return back()->withErrors([
+                'form' => 'Attendance for today cannot be rejected yet. Wait until the attendance date has ended (from tomorrow).',
+            ]);
+        }
+
         $attendance->update([
             'hr_review_status' => StaffAttendance::HR_STATUS_REJECTED,
             'hr_rejection_reason' => $validated['rejection_reason'],
@@ -140,7 +147,7 @@ class AttendanceReviewController extends Controller
     {
         return StaffAttendance::query()
             ->whereHas('staff', fn ($q) => $q->excludePlatformOperators())
-            ->where('hr_review_status', StaffAttendance::HR_STATUS_PENDING);
+            ->hrReviewable();
     }
 
     private function resolvePeriod(string $period, Request $request): array

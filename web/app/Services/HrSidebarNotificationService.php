@@ -230,9 +230,7 @@ class HrSidebarNotificationService
 
         return StaffAttendance::query()
             ->whereHas('staff', fn ($q) => $q->excludePlatformOperators())
-            ->where('hr_review_status', StaffAttendance::HR_STATUS_PENDING)
-            ->whereNotNull('clock_in_time')
-            ->whereNull('clock_out_time')
+            ->hrReviewable()
             ->count();
     }
 

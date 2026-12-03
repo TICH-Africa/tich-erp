@@ -38,6 +38,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | HR review timing
+    |--------------------------------------------------------------------------
+    |
+    | Clock-in/out approval on /hr/attendance is only allowed for attendance
+    | dates before today so HR does not sign off while staff are still working.
+    |
+    */
+    'hr_review_from_next_day' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | On-time threshold (employee reports)
     |--------------------------------------------------------------------------
     |

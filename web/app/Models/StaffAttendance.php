@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\StaffClockInLocationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -89,6 +90,37 @@ class StaffAttendance extends Model
             && ! $this->clock_out_time;
     }
 
+    /**
+     * HR may approve attendance only after the calendar day has ended
+     * (staff may still be clocked in during the current day).
+     */
+    public function attendanceDateIsBeforeToday(): bool
+    {
+        $today = today()->toDateString();
+
+        return $this->attendance_date->toDateString() < $today;
+    }
+
+    public function isActionableForHrReview(): bool
+    {
+        if ($this->hr_review_status !== self::HR_STATUS_PENDING) {
+            return false;
+        }
+
+        if (! config('hr-attendance.hr_review_from_next_day', true)) {
+            return true;
+        }
+
+        return $this->attendanceDateIsBeforeToday();
+    }
+
+    public function scopeHrReviewable(Builder $query): Builder
+    {
+        return $query
+            ->where('hr_review_status', self::HR_STATUS_PENDING)
+            ->whereDate('attendance_date', '<', today());
+    }
+
     public function isHrApproved(): bool
     {
         return $this->hr_review_status === self::HR_STATUS_APPROVED;
@@ -101,6 +133,10 @@ class StaffAttendance extends Model
 
     public function hrReviewBadge(): string
     {
+        if ($this->hr_review_status === self::HR_STATUS_PENDING && ! $this->attendanceDateIsBeforeToday()) {
+            return '<span class="tich-badge tich-badge--info">In progress — review from tomorrow</span>';
+        }
+
         return match ($this->hr_review_status) {
             self::HR_STATUS_APPROVED => '<span class="tich-badge tich-badge--success">HR approved</span>',
             self::HR_STATUS_REJECTED => '<span class="tich-badge tich-badge--danger">HR rejected</span>',

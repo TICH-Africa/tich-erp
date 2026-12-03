@@ -4,7 +4,9 @@
 
 @section('hr-content')
     @php
-        $canReview = $attendance->hr_review_status === \App\Models\StaffAttendance::HR_STATUS_PENDING;
+        $canReview = $attendance->isActionableForHrReview();
+        $pendingToday = $attendance->hr_review_status === \App\Models\StaffAttendance::HR_STATUS_PENDING
+            && ! $attendance->attendanceDateIsBeforeToday();
     @endphp
 
     <div class="tich-mb-6 tich-flex" style="gap:0.5rem; flex-wrap:wrap;">
@@ -17,7 +19,9 @@
             <p class="tich-caption">Clock-in record</p>
             <h1 class="tich-leave-hero__title">{{ $attendance->staff->fullName() }}</h1>
             <div class="tich-leave-hero__meta">
-                @if ($canReview)
+                @if ($pendingToday)
+                    <span class="tich-badge tich-badge--info">In progress — HR review from tomorrow</span>
+                @elseif ($canReview)
                     <span class="tich-badge tich-badge--warning">Pending HR review</span>
                 @elseif ($attendance->isHrApproved())
                     <span class="tich-badge tich-badge--success">Approved</span>
@@ -71,6 +75,16 @@
         <article class="tich-card tich-mb-8">
             <h2 class="tich-h3">HR notes</h2>
             <p class="tich-text tich-mt-4">{{ $attendance->hr_review_notes }}</p>
+        </article>
+    @endif
+
+    @if ($pendingToday)
+        <article class="tich-card tich-mb-8">
+            <h2 class="tich-h3">Review not open yet</h2>
+            <p class="tich-text tich-mt-4">
+                This record is for today. HR can approve or reject clock-in/out only from the next calendar day,
+                after staff have had the full day to clock out. You can still approve <strong>weekly time logs</strong> for today if needed.
+            </p>
         </article>
     @endif
 
