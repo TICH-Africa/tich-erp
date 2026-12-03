@@ -448,7 +448,7 @@ class StaffPortalActionController extends Controller
             'questions.*.question_text' => ['nullable', 'string'],
             'questions.*.question_type' => ['nullable', 'string'],
             'questions.*.options' => ['nullable', 'string'],
-            'questions.*.correct_answer' => ['nullable', 'string', 'max:500'],
+            'questions.*.correct_answer' => ['nullable', 'string', 'max:10000'],
             'questions.*.points' => ['nullable', 'numeric', 'min:0.01'],
         ]);
 
@@ -486,7 +486,7 @@ class StaffPortalActionController extends Controller
             'questions.*.question_text' => ['nullable', 'string'],
             'questions.*.question_type' => ['nullable', 'string'],
             'questions.*.options' => ['nullable', 'string'],
-            'questions.*.correct_answer' => ['nullable', 'string', 'max:500'],
+            'questions.*.correct_answer' => ['nullable', 'string', 'max:10000'],
             'questions.*.points' => ['nullable', 'numeric', 'min:0.01'],
         ]);
 
@@ -909,7 +909,7 @@ class StaffPortalActionController extends Controller
             'allocation_id' => ['required', 'integer'],
             'objective_assessment_id' => ['required', 'integer'],
             'correct_answers' => ['nullable', 'array'],
-            'correct_answers.*' => ['nullable', 'string', 'max:1000'],
+            'correct_answers.*' => ['nullable', 'string', 'max:10000'],
         ]);
 
         foreach ($validated['correct_answers'] ?? [] as $questionId => $answer) {
