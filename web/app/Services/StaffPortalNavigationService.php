@@ -213,6 +213,6 @@ class StaffPortalNavigationService
     {
         $user = Auth::user();
 
-        return $user !== null && $user->hasPermission('academics.write');
+        return $user !== null && $user->hasRole('Academic Registrar');
     }
 }

@@ -18,7 +18,6 @@ class StaffPortalDashboardService
 {
     public function __construct(
         protected TimetableTemplateService $timetableTemplates,
-        protected AcademicsAccessService $academicsAccess,
         protected ProgramTimetableDocumentService $timetableDocuments,
     ) {}
 
@@ -66,11 +65,8 @@ class StaffPortalDashboardService
     /**
      * The units a person may write marks on.
      *
-     * A lecturer keeps his own allocations even after one is withdrawn or handed to another tutor,
-     * because the marks he entered stay on the sheet and he has to be able to correct them. A
-     * department academics officer adds every live unit of their department, so a mark can be entered
-     * whether or not the lecturer has done theirs; the roles that act institution-wide reach every
-     * live unit in the school.
+     * Lecturers keep their own allocations even after one is withdrawn or handed to another tutor,
+     * so they can correct marks they entered. The Academic Registrar can mark every active unit.
      */
     public function markingAllocations(Staff $staff): Collection
     {
@@ -114,9 +110,7 @@ class StaffPortalDashboardService
     }
 
     /**
-     * Who may write marks on this unit: the lecturer it is allocated to, or the department
-     * academics desk. The acting user counts as well as the staff row's own link, because a profile
-     * can be attached to a user account from either side.
+     * Who may write marks on this unit: its allocated lecturer or the Academic Registrar.
      */
     public function canMarkUnit(Staff $staff, UnitAllocation $allocation): bool
     {
@@ -130,18 +124,18 @@ class StaffPortalDashboardService
     }
 
     /**
-     * Whether this person marks beyond their own units - the department academics desk.
+     * Whether this person marks beyond their own allocations.
      */
     public function isMarkingDesk(Staff $staff): bool
     {
         $user = $this->markingUser($staff);
 
-        return $user !== null && $user->hasPermission('academics.write');
+        return $user !== null && $user->hasRole('Academic Registrar');
     }
 
     private function markingUser(Staff $staff): ?User
     {
-        return $staff->user ?? Auth::user();
+        return Auth::user() ?? $staff->user;
     }
 
     private function markingQuery(Staff $staff, bool $withRelations = true): Builder
@@ -152,25 +146,11 @@ class StaffPortalDashboardService
             $query->with(['unit.program', 'semester.academicYear', 'campus', 'program', 'staff']);
         }
 
-        $user = $this->markingUser($staff);
-        $desk = $user !== null && $user->hasPermission('academics.write');
-
-        if ($desk && $this->academicsAccess->actsInstitutionWide($user)) {
+        if ($this->isMarkingDesk($staff)) {
             return $query->where('unit_allocations.is_active', 1);
         }
 
-        $departmentId = $desk ? (int) ($staff->department_id ?? 0) : 0;
-
-        return $query->where(function (Builder $scope) use ($staff, $departmentId): void {
-            $scope->where('unit_allocations.staff_id', $staff->id);
-
-            if ($departmentId > 0) {
-                $scope->orWhere(function (Builder $department) use ($departmentId): void {
-                    $department->where('unit_allocations.is_active', 1)
-                        ->whereHas('unit', fn (Builder $unit) => $unit->where('department_id', $departmentId));
-                });
-            }
-        });
+        return $query->where('unit_allocations.staff_id', $staff->id);
     }
 
     /**

@@ -165,7 +165,7 @@ class StaffMobilePortalSerializer
      */
     public function grading(Staff $staff): array
     {
-        $allocations = $this->dashboard->allocations($staff);
+        $allocations = $this->dashboard->markingAllocations($staff);
         $unitIds = $allocations->pluck('unit_id')->unique()->values()->all();
         $semesterIds = $allocations->pluck('semester_id')->unique()->values()->all();
         $scores = $this->dashboard->catScoresForStaff($staff->id, $unitIds, $semesterIds, 40);

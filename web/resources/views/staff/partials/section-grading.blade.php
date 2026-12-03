@@ -1,8 +1,7 @@
 <x-page-toolbar title="Marks & assessments" meta="CAT, assignment, practical, and exam marks" />
 
 @php
-    // The academics desk marks the same grid the lecturers do, so it can enter a mark whether or
-    // not the tutor has entered theirs.
+    // The Academic Registrar marks the same grid as lecturers across all active units.
     $markingAllocations = $portalData['marking_allocations'] ?? $portalData['allocations'];
 @endphp
 

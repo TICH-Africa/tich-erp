@@ -638,7 +638,7 @@ class StaffPortalActionController extends Controller
         // A paper belongs to the unit being marked, and the student to that unit's roll.
         abort_unless($staff, 403);
         abort_unless(app(StaffPortalDashboardService::class)->canMarkUnit($staff, $allocation), 403);
-        abort_unless((int) $assessment->unit_id === (int) $allocation->unit_id, 403);
+        abort_unless((int) $assessment->unit_allocation_id === (int) $allocation->id, 403);
         app(StaffPortalDashboardService::class)->assertStudentsAreOnRoll($allocation, [(int) $validated['student_id']]);
 
         $submission = \App\Models\ObjectiveSubmission::query()
@@ -903,14 +903,7 @@ class StaffPortalActionController extends Controller
     public function updateObjectiveAnswers(Request $request, ObjectiveAssessment $assessment): RedirectResponse
     {
         $staff = $this->portalService->staffForUser($request->user());
-
-        $allocation = UnitAllocation::query()
-            ->where('staff_id', $staff->id)
-            ->where('unit_id', $assessment->unit_id)
-            ->where('is_active', 1)
-            ->firstOrFail();
-
-        abort_if($assessment->unit_allocation_id !== $allocation->id, 403);
+        $allocation = $this->allocationForPaper($request, $staff, $assessment);
 
         $validated = $request->validate([
             'allocation_id' => ['required', 'integer'],

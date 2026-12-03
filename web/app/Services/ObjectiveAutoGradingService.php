@@ -222,7 +222,8 @@ class ObjectiveAutoGradingService
 
     public function runAutoGrade(ObjectiveAssessment $assessment, Staff $staff, UnitAllocation $allocation): int
     {
-        abort_unless((int) $assessment->created_by === (int) $staff->id, 403);
+        abort_unless((int) $assessment->unit_allocation_id === (int) $allocation->id, 403);
+        abort_unless(app(StaffPortalDashboardService::class)->canMarkUnit($staff, $allocation), 403);
 
         return $this->grade($assessment, $staff, $allocation);
     }
