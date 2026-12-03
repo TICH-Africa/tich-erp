@@ -10,6 +10,7 @@ import '../../data/api_client.dart';
 import '../../data/student_api.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/tich_generated_document_viewer.dart';
+import '../widgets/tich_page_skeleton.dart';
 import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'student_helpers.dart';
@@ -199,7 +200,7 @@ class _StudentLearningContentPageState extends State<StudentLearningContentPage>
                                 ? const SizedBox(
                                     width: 18,
                                     height: 18,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                    child: const TichIconBusySkeleton(),
                                   )
                                 : const Icon(Icons.download_outlined),
                             label: Text(

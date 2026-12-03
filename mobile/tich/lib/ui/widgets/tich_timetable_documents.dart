@@ -9,6 +9,7 @@ import '../../adaptive/adaptive.dart';
 import '../../data/tich_pdf_cache.dart';
 import '../../theme/tich_theme.dart';
 import 'tich_generated_document_viewer.dart';
+import 'tich_page_skeleton.dart';
 import 'tich_widgets.dart';
 
 class TichTimetableDocumentRef {
@@ -180,7 +181,7 @@ class _TichTimetableDocumentPaneState extends State<TichTimetableDocumentPane> {
       );
     }
     if (!_started) {
-      return const Center(child: AdaptiveProgress());
+      return const TichPageSkeleton();
     }
 
     final doc = widget.document!;
@@ -270,7 +271,7 @@ class _UploadedTimetablePaneState extends State<_UploadedTimetablePane> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(child: AdaptiveProgress());
+      return const TichPageSkeleton();
     }
     if (_error != null || _bytes == null) {
       return Center(

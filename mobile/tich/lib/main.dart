@@ -34,6 +34,7 @@ import 'ui/shell/staff_portal_shell.dart';
 import 'navigation/tich_root_nav.dart';
 import 'ui/shell/student_portal_shell.dart';
 import 'ui/shell/tich_logout.dart';
+import 'ui/widgets/tich_live_refresh.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -224,9 +225,7 @@ class _HydratedPortalGate extends StatelessWidget {
       future: TichScreenCache.whenHydrated(),
       builder: (context, snapshot) {
         if (!TichScreenCache.isHydrated) {
-          return const Scaffold(
-            body: Center(child: AdaptiveProgress()),
-          );
+          return Scaffold(body: tichInstantWaitBody());
         }
         return _PortalForUser(user: user);
       },
@@ -369,9 +368,7 @@ class _AuthGateState extends State<_AuthGate> {
           );
         } else if (state is AuthInitial || state is AuthChecking) {
           childKey = const ValueKey('auth-checking');
-          child = const Scaffold(
-            body: Center(child: AdaptiveProgress()),
-          );
+          child = Scaffold(body: tichInstantWaitBody());
         } else {
           _primedUserKey = null;
           childKey = const ValueKey('login');

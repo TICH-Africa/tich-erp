@@ -148,7 +148,7 @@ T? tichMergeSnapshot<T>(
   return null;
 }
 
-/// Prefer [tichInstantWaitBody] over a spinner when [merged] is still null.
+/// Prefer [tichInstantWaitBody] (skeleton) when [merged] is still null.
 bool tichShowLoadingSpinner<T>(AsyncSnapshot<T> snap, T? merged) {
   return merged == null && !snap.hasError;
 }

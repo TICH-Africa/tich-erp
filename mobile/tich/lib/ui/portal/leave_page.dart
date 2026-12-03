@@ -7,6 +7,7 @@ import '../../theme/tich_theme.dart';
 import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_page_skeleton.dart';
 import '../widgets/tich_portal_chrome.dart';
 import 'employee_module_nav.dart';
 import 'employee_prefetch.dart';
@@ -1093,7 +1094,7 @@ class _LeaveApplyPageState extends State<LeaveApplyPage> {
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: const TichBusySkeleton(width: 20, height: 20, onPrimary: true),
                   )
                 : const Text('Submit leave request'),
           ),

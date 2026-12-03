@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/api_client.dart';
 import '../../data/tich_screen_cache.dart';
 import '../../theme/tich_theme.dart';
+import '../widgets/tich_page_skeleton.dart';
 import 'procurement_helpers.dart';
 
 typedef ProcurementPagedFetch = Future<Map<String, dynamic>> Function({
@@ -183,10 +184,7 @@ class ProcurementPagedListState extends State<ProcurementPagedList> {
         separatorBuilder: (_, __) => const SizedBox(height: 8),
         itemBuilder: (context, index) {
           if (index >= _items.length) {
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(child: CircularProgressIndicator()),
-            );
+            return const TichListFooterSkeleton();
           }
           return widget.itemBuilder(_items[index]);
         },

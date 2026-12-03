@@ -9,6 +9,7 @@ import 'package:pdfx/pdfx.dart';
 import '../../adaptive/adaptive.dart';
 import '../../data/tich_pdf_cache.dart';
 import '../../theme/tich_theme.dart';
+import 'tich_page_skeleton.dart';
 
 /// CamScanner-style viewer for server-generated PDFs (pinch-zoom on a paper sheet).
 class TichGeneratedDocumentViewer extends StatefulWidget {
@@ -98,7 +99,7 @@ class _TichGeneratedDocumentViewerState
     if (_loading) {
       return ColoredBox(
         color: desk,
-        child: const Center(child: AdaptiveProgress()),
+        child: const TichDocumentSkeleton(),
       );
     }
 
@@ -183,10 +184,8 @@ class _TichGeneratedDocumentViewerState
                     padding: 10,
                     builders: PdfViewPinchBuilders<DefaultBuilderOptions>(
                       options: const DefaultBuilderOptions(),
-                      documentLoaderBuilder: (_) =>
-                          const Center(child: AdaptiveProgress()),
-                      pageLoaderBuilder: (_) =>
-                          const Center(child: AdaptiveProgress()),
+                      documentLoaderBuilder: (_) => const TichDocumentSkeleton(),
+                      pageLoaderBuilder: (_) => const TichDocumentSkeleton(),
                       errorBuilder: (_, error) => Center(
                         child: Text(
                           'Could not render page.\n$error',

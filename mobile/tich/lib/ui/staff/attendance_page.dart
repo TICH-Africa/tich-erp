@@ -12,6 +12,7 @@ import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_form_dialog.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_live_refresh.dart';
+import '../widgets/tich_page_skeleton.dart';
 import '../widgets/tich_portal_chrome.dart';
 import 'staff_helpers.dart';
 import 'staff_module_nav.dart';
@@ -167,7 +168,7 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: const TichIconBusySkeleton(),
                         )
                       : const Text('Create session'),
                 ),
@@ -302,7 +303,7 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: const TichIconBusySkeleton(),
                             )
                           : Badge(
                               label: Text('$_pendingField'),
@@ -316,7 +317,7 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: const TichIconBusySkeleton(),
                           )
                         : const Icon(Icons.sync),
                   ),

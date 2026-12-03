@@ -8,6 +8,7 @@ import '../ui/widgets/tich_form_dialog.dart';
 import '../ui/widgets/tich_live_refresh.dart';
 import '../ui/widgets/tich_nav_badge.dart';
 import '../ui/widgets/tich_tab_active_scope.dart';
+import '../ui/widgets/tich_page_skeleton.dart';
 import '../ui/widgets/tich_portal_chrome.dart';
 import 'lazy_indexed_stack.dart';
 
@@ -98,16 +99,29 @@ class AdaptiveApp extends StatelessWidget {
 }
 
 class AdaptiveProgress extends StatelessWidget {
-  const AdaptiveProgress({super.key, this.color});
+  const AdaptiveProgress({
+    super.key,
+    this.color,
+    this.onPrimary = false,
+    this.compact = true,
+  });
 
   final Color? color;
+  final bool onPrimary;
+  /// When false, shows a full content skeleton (use instead of [Center] spinners).
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    if (usesCupertino) {
-      return const CupertinoActivityIndicator();
+    if (!compact) {
+      return const TichPageSkeleton();
     }
-    return CircularProgressIndicator(color: color);
+    final light = onPrimary || color == Colors.white || color == TichColors.white;
+    return TichBusySkeleton(
+      width: 20,
+      height: 20,
+      onPrimary: light,
+    );
   }
 }
 

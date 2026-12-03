@@ -8,6 +8,7 @@ import '../widgets/date_time_pickers.dart';
 import '../widgets/tich_form_dialog.dart';
 import '../widgets/tich_live_refresh.dart';
 import '../widgets/tich_widgets.dart';
+import '../widgets/tich_page_skeleton.dart';
 import '../widgets/tich_portal_chrome.dart';
 import 'employee_prefetch.dart';
 import 'portal_helpers.dart';
@@ -163,7 +164,7 @@ class _TimeLogsPageState extends State<TimeLogsPage> {
                     if (loadingWeeks && weekOptions.isEmpty)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 8),
-                        child: Center(child: AdaptiveProgress()),
+                        child: const TichCompactSkeleton(),
                       )
                     else if (weekOptions.isEmpty)
                       const Text('No weeks for this month.')

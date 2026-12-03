@@ -10,6 +10,7 @@ import '../bloc/auth/auth_state.dart';
 import '../config/api_config.dart';
 import '../theme/tich_theme.dart';
 import 'widgets/tich_brand_logo.dart';
+import 'widgets/tich_page_skeleton.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -197,7 +198,11 @@ class _LoginPageState extends State<LoginPage> {
                     ? const SizedBox(
                         height: 22,
                         width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: const TichBusySkeleton(
+                          width: 22,
+                          height: 22,
+                          onPrimary: true,
+                        ),
                       )
                     : const Text('SIGN IN'),
               ),

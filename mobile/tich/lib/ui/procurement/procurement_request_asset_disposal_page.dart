@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../adaptive/adaptive.dart';
 import '../../data/procurement_api.dart';
 import '../../theme/tich_theme.dart';
+import '../widgets/tich_page_skeleton.dart';
 import '../widgets/tich_portal_chrome.dart';
 import '../widgets/tich_widgets.dart';
 import 'procurement_helpers.dart';
@@ -304,7 +305,7 @@ class _ProcurementRequestAssetDisposalPageState
                             ? const SizedBox(
                                 height: 22,
                                 width: 22,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: const TichIconBusySkeleton(),
                               )
                             : const Text('Submit request'),
                       ),
