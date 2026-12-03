@@ -59,7 +59,11 @@ class MobileAppReleaseController extends Controller
 
         return redirect()
             ->route('ict.mobile-app.index')
-            ->with('status', 'Mobile release published on '.$validated['platform'].'. It is now live on '.route('mobile-app.index').'.');
+            ->with(
+                'status',
+                'Mobile release published on '.$validated['platform'].'. It is now live on '.route('mobile-app.index')
+                .'. An email is being sent to every active ERP user to download the new version (older installs will be blocked).'
+            );
     }
 
     public function destroy(MobileAppRelease $release): RedirectResponse

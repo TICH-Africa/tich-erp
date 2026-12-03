@@ -17,4 +17,14 @@ return [
         FILTER_VALIDATE_BOOL
     ),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Email all active users when ICT publishes a mobile release
+    |--------------------------------------------------------------------------
+    */
+    'announce_release_by_email' => filter_var(
+        env('MOBILE_APP_ANNOUNCE_RELEASE_EMAIL', true),
+        FILTER_VALIDATE_BOOL
+    ),
+
 ];

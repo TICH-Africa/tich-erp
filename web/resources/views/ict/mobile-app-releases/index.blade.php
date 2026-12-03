@@ -12,6 +12,10 @@
         Uploading here replaces the current live release for that platform. Android needs an <strong>APK</strong> for direct download (use a release APK, not Play-only AAB).
         For iOS, paste an <strong>App Store or TestFlight URL</strong>, or upload an IPA for enterprise distribution.
     </p>
+    <p class="tich-caption tich-mt-2">
+        When you publish, ICT will email <strong>every active ERP user</strong> with the download link and a notice that older mobile versions will stop working.
+        Ensure <code>MAIL_ICT_*</code> and <code>MAIL_LINK_URL</code> are set so links in the email point to the public site (e.g. https://tich.africa/mobile-app).
+    </p>
 
     <div class="tich-grid tich-grid--2 tich-mt-8" style="gap: 1.5rem; align-items: start;">
         <section class="tich-card tich-card--pad">

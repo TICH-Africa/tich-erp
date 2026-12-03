@@ -11,7 +11,10 @@ use Illuminate\Validation\ValidationException;
 
 class MobileAppReleaseService
 {
-    public function __construct(protected AuditService $auditService) {}
+    public function __construct(
+        protected AuditService $auditService,
+        protected MobileAppReleaseAnnouncementService $announcements,
+    ) {}
 
     /**
      * @param  array{platform: string, version_label: string, build_number?: int|null, release_notes?: string|null, external_url?: string|null}  $meta
@@ -32,7 +35,7 @@ class MobileAppReleaseService
             ]);
         }
 
-        return DB::transaction(function () use ($user, $meta, $file, $platform) {
+        $release = DB::transaction(function () use ($user, $meta, $file, $platform) {
             MobileAppRelease::query()
                 ->where('platform', $platform)
                 ->where('is_published', true)
@@ -88,6 +91,10 @@ class MobileAppReleaseService
 
             return $release;
         });
+
+        $this->announcements->queueAnnouncement($release);
+
+        return $release;
     }
 
     public function unpublish(MobileAppRelease $release, User $user): void
