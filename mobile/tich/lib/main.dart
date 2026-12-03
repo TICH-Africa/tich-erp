@@ -34,6 +34,7 @@ import 'ui/shell/staff_portal_shell.dart';
 import 'navigation/tich_root_nav.dart';
 import 'ui/shell/student_portal_shell.dart';
 import 'ui/shell/tich_logout.dart';
+import 'ui/widgets/tich_force_update_gate.dart';
 import 'ui/widgets/tich_live_refresh.dart';
 
 Future<void> main() async {
@@ -186,7 +187,9 @@ class _TichAppState extends State<TichApp> with WidgetsBindingObserver {
                   themeMode: _settings.themeMode,
                   textScaleFactor: _settings.textScaleFactor,
                   cupertinoTheme: _cupertinoTheme,
-                  home: const _AuthGate(),
+                  home: const TichForceUpdateGate(
+                    child: _AuthGate(),
+                  ),
                 );
                 final AuthUser? scopedUser = switch (authState) {
                   AuthAuthenticated(:final user) => user,

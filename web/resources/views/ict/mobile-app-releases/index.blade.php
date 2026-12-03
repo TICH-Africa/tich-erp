@@ -35,8 +35,9 @@
                     <input id="android-version" class="tich-input" name="version_label" required placeholder="1.0.0" value="{{ old('platform') === 'android' ? old('version_label') : '' }}">
                 </div>
                 <div class="tich-mt-3">
-                    <label class="tich-label" for="android-build">Build number (optional)</label>
-                    <input id="android-build" class="tich-input" type="number" name="build_number" min="1" placeholder="1">
+                    <label class="tich-label" for="android-build">Build number (required)</label>
+                    <input id="android-build" class="tich-input" type="number" name="build_number" min="1" required placeholder="3">
+                    <p class="tich-caption tich-mt-1">Must match <code>pubspec.yaml</code> after <code>+</code> (e.g. 1.0.2+<strong>3</strong>). Older app installs are blocked until users update.</p>
                 </div>
                 <div class="tich-mt-3">
                     <label class="tich-label" for="android-file">APK file</label>
@@ -78,8 +79,8 @@
                     <input id="ios-version" class="tich-input" name="version_label" required placeholder="1.0.0">
                 </div>
                 <div class="tich-mt-3">
-                    <label class="tich-label" for="ios-build">Build number (optional)</label>
-                    <input id="ios-build" class="tich-input" type="number" name="build_number" min="1" placeholder="1">
+                    <label class="tich-label" for="ios-build">Build number (required)</label>
+                    <input id="ios-build" class="tich-input" type="number" name="build_number" min="1" required placeholder="3">
                 </div>
                 <div class="tich-mt-3">
                     <label class="tich-label" for="ios-url">App Store or TestFlight URL</label>

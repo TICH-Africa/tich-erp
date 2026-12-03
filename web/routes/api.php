@@ -10,11 +10,15 @@ use App\Http\Controllers\HR\OnboardingController;
 use App\Http\Controllers\HR\StaffController;
 use App\Http\Controllers\HR\StatusHistoryController;
 use App\Http\Controllers\HR\VacancyController;
+use App\Http\Controllers\Api\MobileAppRequirementController;
 use App\Http\Controllers\Api\MobileRealtimeController;
 use App\Http\Controllers\Api\MobileWebHandoffController;
 use App\Http\Controllers\RBACController;
 use Illuminate\Broadcasting\BroadcastController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/mobile-app/requirement', MobileAppRequirementController::class)
+    ->middleware('throttle:120,1');
 
 Route::middleware(['auth:sanctum', 'mobile.verified'])->group(function () {
     Route::get('/realtime/config', MobileRealtimeController::class);

@@ -13,10 +13,18 @@ import 'tich_cold_start.dart';
 import 'tich_realtime_signals.dart';
 
 class ApiException implements Exception {
-  ApiException(this.message, {this.statusCode});
+  ApiException(
+    this.message, {
+    this.statusCode,
+    this.errorCode,
+  });
 
   final String message;
   final int? statusCode;
+  final String? errorCode;
+
+  bool get isMobileAppUpdateRequired =>
+      statusCode == 426 || errorCode == 'mobile_app_update_required';
 
   @override
   String toString() => message;
@@ -72,6 +80,7 @@ String? tichDescribeHttpStatus(int? status) {
     403 => 'This account is not allowed to open that page.',
     404 => 'That record is no longer there.',
     422 => 'Some details are missing or wrong. Check the form.',
+    426 => 'A new version of the app is required. Open tich.africa/mobile-app to download it.',
     429 => 'Too many requests. Wait a moment and try again.',
     >=500 => 'The server could not complete the request. Try again shortly.',
     _ => null,
@@ -158,7 +167,7 @@ class ApiClient {
   Future<Map<String, String>> _headers({bool json = true}) async {
     final headers = <String, String>{
       'Accept': 'application/json',
-      ...tichMobileClientHeaders,
+      ...(await tichMobileClientHeaders()),
     };
     if (json) {
       headers['Content-Type'] = 'application/json';
@@ -194,10 +203,24 @@ class ApiClient {
       throw ApiException(
         message ?? 'Request failed (${response.statusCode})',
         statusCode: response.statusCode,
+        errorCode: _errorCodeFromBody(response.body),
       );
     } finally {
       _releaseColdGetSlot();
     }
+  }
+
+  static String? _errorCodeFromBody(String body) {
+    final trimmed = body.trim();
+    if (trimmed.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is Map) {
+        final code = decoded['code']?.toString().trim();
+        if (code != null && code.isNotEmpty) return code;
+      }
+    } catch (_) {}
+    return null;
   }
 
   static String? _messageFromErrorBody(int statusCode, String body) {
@@ -429,6 +452,7 @@ class ApiClient {
     throw ApiException(
       body['message']?.toString() ?? 'Request failed (${response.statusCode})',
       statusCode: response.statusCode,
+      errorCode: body['code']?.toString(),
     );
   }
 }

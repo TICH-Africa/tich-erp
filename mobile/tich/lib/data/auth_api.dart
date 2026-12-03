@@ -54,10 +54,10 @@ class AuthApi {
 
   static const Duration _timeout = ApiClient.timeout;
 
-  Map<String, String> _jsonHeaders({String? token}) => {
+  Future<Map<String, String>> _jsonHeaders({String? token}) async => {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
-        ...tichMobileClientHeaders,
+        ...(await tichMobileClientHeaders()),
         if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
       };
 
@@ -68,7 +68,7 @@ class AuthApi {
     final response = await _client
         .post(
           ApiConfig.uri('/auth/login'),
-          headers: _jsonHeaders(),
+          headers: await _jsonHeaders(),
           body: jsonEncode({
             'login': email.trim(),
             'password': password,
@@ -112,7 +112,7 @@ class AuthApi {
     final response = await _client
         .get(
           ApiConfig.uri('/auth/me'),
-          headers: _jsonHeaders(token: token),
+          headers: await _jsonHeaders(token: token),
         )
         .timeout(_timeout);
 
@@ -151,7 +151,7 @@ class AuthApi {
     final response = await _client
         .post(
           ApiConfig.uri('/auth/mobile/otp/verify'),
-          headers: _jsonHeaders(token: token),
+          headers: await _jsonHeaders(token: token),
           body: jsonEncode({'code': code.trim()}),
         )
         .timeout(_timeout);
@@ -171,7 +171,7 @@ class AuthApi {
     final response = await _client
         .post(
           ApiConfig.uri('/auth/mobile/otp/resend'),
-          headers: _jsonHeaders(token: token),
+          headers: await _jsonHeaders(token: token),
         )
         .timeout(_timeout);
 
@@ -195,7 +195,7 @@ class AuthApi {
     final response = await _client
         .post(
           ApiConfig.uri('/auth/change-password'),
-          headers: _jsonHeaders(token: token),
+          headers: await _jsonHeaders(token: token),
           body: jsonEncode({
             'current_password': currentPassword,
             'password': password,
@@ -219,7 +219,7 @@ class AuthApi {
     final response = await _client
         .post(
           ApiConfig.uri('/auth/logout'),
-          headers: _jsonHeaders(token: token),
+          headers: await _jsonHeaders(token: token),
         )
         .timeout(_timeout);
 

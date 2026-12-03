@@ -56,6 +56,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SecurityHeaders::class,
             \App\Http\Middleware\RecordPlatformMetrics::class,
             \App\Http\Middleware\DenyInactiveOrArchivedUser::class,
+            \App\Http\Middleware\EnforceMobileAppMinimumBuild::class,
         ]);
 
         $middleware->alias([

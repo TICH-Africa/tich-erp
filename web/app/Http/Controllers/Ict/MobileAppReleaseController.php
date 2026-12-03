@@ -39,7 +39,7 @@ class MobileAppReleaseController extends Controller
         $validated = $request->validate([
             'platform' => ['required', 'in:android,ios'],
             'version_label' => ['required', 'string', 'max:50'],
-            'build_number' => ['nullable', 'integer', 'min:1', 'max:2147483647'],
+            'build_number' => ['required', 'integer', 'min:1', 'max:2147483647'],
             'release_notes' => ['nullable', 'string', 'max:5000'],
             'external_url' => ['nullable', 'url', 'max:500'],
             'file' => ['nullable', 'file', 'max:262144'],
