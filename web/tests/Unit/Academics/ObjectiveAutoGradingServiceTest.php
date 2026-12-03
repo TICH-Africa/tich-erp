@@ -23,14 +23,14 @@ class ObjectiveAutoGradingServiceTest extends TestCase
         $service = $this->gradingService();
         $result = $service->gradeSubmission(
             new Collection([$question]),
-            [12 => "- first point\n2. Second point\nThird point related"],
+            [12 => "- first point\n2. Second point\nThird idea related"],
             6,
             12,
         );
 
         $this->assertSame(4.0, $service->pointsAwarded(
             $question,
-            "- first point\n2. Second point\nThird point related",
+            "- first point\n2. Second point\nThird idea related",
         ));
         $this->assertSame(8.0, $result['score_obtained']);
         $this->assertSame(66.67, $result['percentage_score']);
@@ -53,6 +53,40 @@ class ObjectiveAutoGradingServiceTest extends TestCase
             "* POINT ONE.\n2) Point two.\n- Point one",
         ));
         $this->assertTrue($service->answersMatch($question, "Point one\nPoint two"));
+    }
+
+    public function test_written_points_are_matched_inside_prose_without_point_form(): void
+    {
+        $question = new ObjectiveQuestion([
+            'question_type' => 'essay',
+            'correct_answer' => "The incubation period is seven days\nThe infection spreads through contaminated water",
+            'points' => 4,
+        ]);
+
+        $this->assertSame(
+            4.0,
+            $this->gradingService()->pointsAwarded(
+                $question,
+                'The incubation period is seven days, and the infection spreads through contaminated water.',
+            ),
+        );
+    }
+
+    public function test_written_answer_points_allow_formatting_differences_but_require_whole_phrases(): void
+    {
+        $question = new ObjectiveQuestion([
+            'question_type' => 'short_answer',
+            'correct_answer' => "Wash hands\nClean water",
+            'points' => 6,
+        ]);
+
+        $this->assertSame(
+            3.0,
+            $this->gradingService()->pointsAwarded(
+                $question,
+                'Wash hands carefully. Clean waterways should be used safely.',
+            ),
+        );
     }
 
     public function test_related_but_nonmatching_wording_does_not_receive_automatic_credit(): void

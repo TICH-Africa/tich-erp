@@ -574,8 +574,11 @@ class ObjectiveAutoGradingService
             $expectedPoints = $this->answerPoints((string) $question->correct_answer);
 
             if ($expectedPoints !== []) {
-                $givenPoints = $this->answerPoints((string) $given);
-                $matchedPoints = count(array_intersect($expectedPoints, $givenPoints));
+                $answer = (string) $given;
+                $matchedPoints = count(array_filter(
+                    $expectedPoints,
+                    fn (string $point): bool => $this->answerContainsPoint($answer, $point),
+                ));
 
                 return round((float) $question->points * ($matchedPoints / count($expectedPoints)), 2);
             }
@@ -633,6 +636,28 @@ class ObjectiveAutoGradingService
         }
 
         return array_values(array_unique($points));
+    }
+
+    private function answerContainsPoint(string $answer, string $point): bool
+    {
+        $normalizedAnswer = $this->normalizeComparableText($answer);
+        $normalizedPoint = $this->normalizeComparableText($point);
+
+        if ($normalizedAnswer === '' || $normalizedPoint === '') {
+            return false;
+        }
+
+        $pattern = '/(?<![\p{L}\p{N}])'.preg_quote($normalizedPoint, '/').'(?![\p{L}\p{N}])/u';
+
+        return preg_match($pattern, $normalizedAnswer) === 1;
+    }
+
+    private function normalizeComparableText(string $value): string
+    {
+        $value = mb_strtolower(trim($value), 'UTF-8');
+        $value = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $value) ?? $value;
+
+        return trim(preg_replace('/\s+/u', ' ', $value) ?? $value);
     }
 
     private function normalizePoint(string $value): string

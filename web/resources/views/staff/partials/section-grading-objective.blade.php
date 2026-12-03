@@ -262,15 +262,22 @@
                         <span class="tich-autosave-status" data-autosave-status="grading-objective-responses" data-state="idle" aria-live="polite">Changes save automatically</span>
                     </div>
 
-                    <div class="tich-competency-grid-wrap">
-                        <table class="tich-competency-grid">
+                    <div class="tich-competency-grid-wrap tich-objective-responses-wrap">
+                        <table class="tich-competency-grid tich-objective-responses-grid">
                             <thead>
                                 <tr>
                                     <th class="tich-competency-grid__sticky" style="width:6rem;">Reg. no.</th>
                                     <th class="tich-competency-grid__sticky" style="width:14rem;">Student</th>
                                     <th class="tich-competency-grid__sticky" style="width:5rem;">Status</th>
                                     @foreach ($selected->questions as $question)
-                                        <th title="{{ $question->question_text }}" style="min-width:7rem;">
+                                        <th
+                                            title="{{ $question->question_text }}"
+                                            @class([
+                                                'tich-objective-responses-grid__long-answer' => in_array($question->question_type, ['essay', 'long_answer'], true),
+                                                'tich-objective-responses-grid__short-answer' => $question->question_type === 'short_answer',
+                                                'tich-objective-responses-grid__choice' => in_array($question->question_type, ['mcq', 'true_false'], true),
+                                            ])
+                                        >
                                             Q{{ $question->sort_order }}
                                             <span class="tich-caption">({{ $question->points }}pt)</span>
                                         </th>
@@ -305,7 +312,11 @@
                                             @php
                                                 $value = $responses[(string) $question->id] ?? $responses[$question->id] ?? '';
                                             @endphp
-                                            <td>
+                                            <td @class([
+                                                'tich-objective-responses-grid__long-answer' => in_array($question->question_type, ['essay', 'long_answer'], true),
+                                                'tich-objective-responses-grid__short-answer' => $question->question_type === 'short_answer',
+                                                'tich-objective-responses-grid__choice' => in_array($question->question_type, ['mcq', 'true_false'], true),
+                                            ])>
                                                 @if ($question->question_type === 'true_false')
                                                     <select name="responses[{{ $student->student_id }}][{{ $question->id }}]" class="tich-competency-grid__input">
                                                         <option value="">-</option>
@@ -320,9 +331,9 @@
                                                         @endforeach
                                                     </select>
                                                 @else
-                                                    <textarea rows="2"
+                                                    <textarea rows="5"
                                                            name="responses[{{ $student->student_id }}][{{ $question->id }}]"
-                                                           class="tich-competency-grid__input">{{ $value }}</textarea>
+                                                           class="tich-competency-grid__input tich-objective-responses-grid__answer">{{ $value }}</textarea>
                                                 @endif
                                             </td>
                                         @endforeach
@@ -340,6 +351,66 @@
                     @endif
                 </form>
             </article>
+            <style>
+                .tich-objective-responses-wrap {
+                    max-width: 100%;
+                }
+
+                .tich-objective-responses-grid {
+                    width: max-content;
+                    min-width: 100%;
+                    table-layout: fixed;
+                }
+
+                .tich-objective-responses-grid th,
+                .tich-objective-responses-grid td {
+                    white-space: normal;
+                    overflow-wrap: anywhere;
+                    vertical-align: top;
+                }
+
+                .tich-objective-responses-grid .tich-objective-responses-grid__long-answer {
+                    width: 28rem;
+                    min-width: 28rem;
+                }
+
+                .tich-objective-responses-grid .tich-objective-responses-grid__short-answer {
+                    width: 18rem;
+                    min-width: 18rem;
+                }
+
+                .tich-objective-responses-grid .tich-objective-responses-grid__choice {
+                    width: 12rem;
+                    min-width: 12rem;
+                }
+
+                .tich-objective-responses-grid .tich-objective-responses-grid__answer,
+                .tich-objective-responses-grid select.tich-competency-grid__input {
+                    box-sizing: border-box;
+                    width: 100%;
+                    min-width: 0;
+                }
+
+                .tich-objective-responses-grid .tich-objective-responses-grid__answer {
+                    min-height: 8rem;
+                    line-height: 1.5;
+                    white-space: pre-wrap;
+                    overflow-wrap: anywhere;
+                    resize: vertical;
+                }
+
+                @media (max-width: 767px) {
+                    .tich-objective-responses-grid .tich-objective-responses-grid__long-answer {
+                        width: 22rem;
+                        min-width: 22rem;
+                    }
+
+                    .tich-objective-responses-grid .tich-objective-responses-grid__short-answer {
+                        width: 16rem;
+                        min-width: 16rem;
+                    }
+                }
+            </style>
 
             @php
                 $hasSubjective = $selected->questions->contains(fn ($q) => in_array($q->question_type, ['essay', 'long_answer']));
