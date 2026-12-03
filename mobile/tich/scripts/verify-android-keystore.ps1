@@ -45,4 +45,4 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ""
-Write-Host "Keystore OK. If Gradle still fails, keyPassword may differ from storePassword — set both in key.properties."
+Write-Host "Keystore OK. If Gradle still fails, keyPassword may differ from storePassword - set both in key.properties."
