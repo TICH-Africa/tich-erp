@@ -4,7 +4,7 @@ import '../../adaptive/adaptive.dart';
 import '../../data/api_client.dart';
 import '../../data/employee_api.dart';
 import '../widgets/date_time_pickers.dart';
-import '../widgets/tich_form_dialog.dart';
+import '../widgets/tich_form_dialog.dart' show TichFormDialog, tichWrapDialogRoute;
 import '../widgets/tich_live_refresh.dart';
 import '../widgets/tich_widgets.dart';
 import '../widgets/tich_portal_chrome.dart';
@@ -79,148 +79,28 @@ class _WfhPageState extends State<WfhPage> {
         ? DateTime.tryParse(earliestStr)
         : DateTime.now().add(Duration(days: minAdvance));
 
-    final taskControllers = List.generate(5, (_) => TextEditingController());
-    DateTime? workDate = earliest;
-    TimeOfDay start = const TimeOfDay(hour: 8, minute: 0);
-    TimeOfDay end = const TimeOfDay(hour: 17, minute: 0);
-    final totalHoursCtrl = TextEditingController(text: '8');
+    final lastBookable = DateTime(
+      (earliest ?? DateTime.now()).year + 2,
+      12,
+      31,
+    );
 
-    final ok = await showDialog<bool>(
+    final draft = await showDialog<_WfhApplyDraft>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialog) {
-          Future<void> pickDate() async {
-            final picked = await pickDateOnly(
-              ctx,
-              initial: workDate ?? earliest,
-              firstDate: earliest,
-            );
-            if (picked == null) return;
-            final iso = picked.weekday;
-            if (!allowedWeekdays.contains(iso)) {
-              if (ctx.mounted) {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(
-                    content: Text('Choose Tuesday, Wednesday, or Thursday only.'),
-                  ),
-                );
-              }
-              return;
-            }
-            setDialog(() => workDate = picked);
-          }
-
-          Future<void> pickTime(bool isStart) async {
-            final initial = isStart ? start : end;
-            final picked = await showTimePicker(
-              context: ctx,
-              initialTime: initial,
-            );
-            if (picked == null) return;
-            setDialog(() {
-              if (isStart) {
-                start = picked;
-              } else {
-                end = picked;
-              }
-            });
-          }
-
-          return TichFormDialog(
-            title: const Text('Apply for WFH'),
-            scrollable: true,
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Tue–Thu only · $minAdvance+ day(s) ahead · 1 day per week (monthly bank)',
-                  style: Theme.of(ctx).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 12),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Work from home date'),
-                  subtitle: Text(
-                    workDate != null ? dateDisplay.format(workDate!) : 'Select date',
-                  ),
-                  trailing: const Icon(Icons.calendar_today_outlined),
-                  onTap: pickDate,
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Start time'),
-                  subtitle: Text(timeDisplay.format(
-                    DateTime(2000, 1, 1, start.hour, start.minute),
-                  )),
-                  onTap: () => pickTime(true),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('End time'),
-                  subtitle: Text(timeDisplay.format(
-                    DateTime(2000, 1, 1, end.hour, end.minute),
-                  )),
-                  onTap: () => pickTime(false),
-                ),
-                TextField(
-                  controller: totalHoursCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Total hours'),
-                ),
-                const SizedBox(height: 8),
-                Text('Remote tasks', style: Theme.of(ctx).textTheme.titleSmall),
-                const SizedBox(height: 4),
-                Text(
-                  'List up to 5 tasks. At least one is required.',
-                  style: Theme.of(ctx).textTheme.bodySmall,
-                ),
-                for (var i = 0; i < 5; i++) ...[
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: taskControllers[i],
-                    decoration: InputDecoration(
-                      labelText: '${i + 1}.',
-                      hintText: 'Task or deliverable',
-                    ),
-                    maxLength: 500,
-                  ),
-                ],
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Submit to HR'),
-              ),
-            ],
-          );
-        },
+      builder: (ctx) => tichWrapDialogRoute(
+        _WfhApplyFormDialog(
+          allowedWeekdays: allowedWeekdays,
+          minAdvance: minAdvance,
+          earliest: earliest,
+          lastBookable: lastBookable,
+        ),
       ),
     );
 
-    if (ok != true || workDate == null) {
-      for (final c in taskControllers) {
-        c.dispose();
-      }
-      totalHoursCtrl.dispose();
-      return;
-    }
+    if (draft == null) return;
 
-    final tasks = taskControllers
-        .map((c) => c.text.trim())
-        .where((t) => t.isNotEmpty)
-        .toList();
-    for (final c in taskControllers) {
-      c.dispose();
-    }
-
+    final tasks = draft.tasks;
     if (tasks.isEmpty) {
-      totalHoursCtrl.dispose();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('List at least one remote task.')),
@@ -228,10 +108,11 @@ class _WfhPageState extends State<WfhPage> {
       return;
     }
 
+    final start = draft.start;
+    final end = draft.end;
     final startMinutes = start.hour * 60 + start.minute;
     final endMinutes = end.hour * 60 + end.minute;
     if (endMinutes <= startMinutes) {
-      totalHoursCtrl.dispose();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('End time must be after start time.')),
@@ -239,12 +120,12 @@ class _WfhPageState extends State<WfhPage> {
       return;
     }
 
-    final totalHours = double.tryParse(totalHoursCtrl.text.trim());
-    totalHoursCtrl.dispose();
+    final totalHours = double.tryParse(draft.totalHoursText.trim());
+    final workDate = draft.workDate;
 
     try {
       final result = await widget.api.submitWfh(
-        workDate: dateApi.format(workDate!),
+        workDate: dateApi.format(workDate),
         startTime: timeApi.format(DateTime(2000, 1, 1, start.hour, start.minute)),
         endTime: timeApi.format(DateTime(2000, 1, 1, end.hour, end.minute)),
         totalHours: totalHours,
@@ -263,13 +144,15 @@ class _WfhPageState extends State<WfhPage> {
   Future<void> _cancel(int id) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Cancel request?'),
-        content: const Text('This work from home request will be cancelled.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Cancel request')),
-        ],
+      builder: (ctx) => tichWrapDialogRoute(
+        AlertDialog(
+          title: const Text('Cancel request?'),
+          content: const Text('This work from home request will be cancelled.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Cancel request')),
+          ],
+        ),
       ),
     );
     if (ok != true) return;
@@ -500,6 +383,192 @@ class _WfhPageState extends State<WfhPage> {
           },
         ),
       ),
+    );
+  }
+}
+
+class _WfhApplyDraft {
+  const _WfhApplyDraft({
+    required this.workDate,
+    required this.start,
+    required this.end,
+    required this.totalHoursText,
+    required this.tasks,
+  });
+
+  final DateTime workDate;
+  final TimeOfDay start;
+  final TimeOfDay end;
+  final String totalHoursText;
+  final List<String> tasks;
+}
+
+class _WfhApplyFormDialog extends StatefulWidget {
+  const _WfhApplyFormDialog({
+    required this.allowedWeekdays,
+    required this.minAdvance,
+    required this.earliest,
+    required this.lastBookable,
+  });
+
+  final List<int> allowedWeekdays;
+  final int minAdvance;
+  final DateTime? earliest;
+  final DateTime lastBookable;
+
+  @override
+  State<_WfhApplyFormDialog> createState() => _WfhApplyFormDialogState();
+}
+
+class _WfhApplyFormDialogState extends State<_WfhApplyFormDialog> {
+  late final List<TextEditingController> _taskControllers;
+  late final TextEditingController _totalHoursCtrl;
+  DateTime? _workDate;
+  TimeOfDay _start = const TimeOfDay(hour: 8, minute: 0);
+  TimeOfDay _end = const TimeOfDay(hour: 17, minute: 0);
+
+  @override
+  void initState() {
+    super.initState();
+    _taskControllers = List.generate(5, (_) => TextEditingController());
+    _totalHoursCtrl = TextEditingController(text: '8');
+    final earliest = widget.earliest;
+    if (earliest != null) {
+      _workDate = firstSelectableIsoWeekdayOnOrAfter(
+        earliest,
+        widget.allowedWeekdays,
+        lastDate: widget.lastBookable,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in _taskControllers) {
+      c.dispose();
+    }
+    _totalHoursCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final earliest = widget.earliest;
+    if (earliest == null) return;
+    final picked = await pickDateOnly(
+      context,
+      initial: _workDate ?? earliest,
+      firstDate: earliest,
+      lastDate: widget.lastBookable,
+      allowedIsoWeekdays: widget.allowedWeekdays,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _workDate = picked);
+  }
+
+  Future<void> _pickTime(bool isStart) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: isStart ? _start : _end,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (isStart) {
+        _start = picked;
+      } else {
+        _end = picked;
+      }
+    });
+  }
+
+  void _submit() {
+    final workDate = _workDate;
+    if (workDate == null) return;
+    final tasks = _taskControllers
+        .map((c) => c.text.trim())
+        .where((t) => t.isNotEmpty)
+        .toList();
+    Navigator.of(context).pop(
+      _WfhApplyDraft(
+        workDate: workDate,
+        start: _start,
+        end: _end,
+        totalHoursText: _totalHoursCtrl.text,
+        tasks: tasks,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TichFormDialog(
+      title: const Text('Apply for WFH'),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Tue–Thu only · ${widget.minAdvance}+ day(s) ahead · 1 day per week (monthly bank)',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Work from home date'),
+            subtitle: Text(
+              _workDate != null ? dateDisplay.format(_workDate!) : 'Select date',
+            ),
+            trailing: const Icon(Icons.calendar_today_outlined),
+            onTap: _pickDate,
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Start time'),
+            subtitle: Text(
+              timeDisplay.format(DateTime(2000, 1, 1, _start.hour, _start.minute)),
+            ),
+            onTap: () => _pickTime(true),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('End time'),
+            subtitle: Text(
+              timeDisplay.format(DateTime(2000, 1, 1, _end.hour, _end.minute)),
+            ),
+            onTap: () => _pickTime(false),
+          ),
+          TextField(
+            controller: _totalHoursCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Total hours'),
+          ),
+          const SizedBox(height: 8),
+          Text('Remote tasks', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 4),
+          const Text('List up to 5 tasks. At least one is required.'),
+          for (var i = 0; i < 5; i++) ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: _taskControllers[i],
+              decoration: InputDecoration(
+                labelText: '${i + 1}.',
+                hintText: 'Task or deliverable',
+              ),
+              maxLength: 500,
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('Submit to HR'),
+        ),
+      ],
     );
   }
 }

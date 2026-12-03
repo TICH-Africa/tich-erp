@@ -805,7 +805,7 @@ Future<T?> showAdaptiveConfirm<T>({
 
   return showDialog<T>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => tichWrapDialogRoute(AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       title: Text(title),
       content: SizedBox(width: tichFormDialogWidth(ctx), child: content),
@@ -819,6 +819,6 @@ Future<T?> showAdaptiveConfirm<T>({
           child: Text(confirmLabel),
         ),
       ],
-    ),
+    )),
   );
 }

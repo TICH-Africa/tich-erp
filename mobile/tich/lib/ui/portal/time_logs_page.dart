@@ -80,7 +80,8 @@ class _TimeLogsPageState extends State<TimeLogsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) {
-        return StatefulBuilder(
+        return tichWrapDialogRoute(
+          StatefulBuilder(
           builder: (ctx, setModal) {
             var loadingWeeks = weekOptions.isEmpty;
 
@@ -207,6 +208,7 @@ class _TimeLogsPageState extends State<TimeLogsPage> {
               ],
             );
           },
+        ),
         );
       },
     );

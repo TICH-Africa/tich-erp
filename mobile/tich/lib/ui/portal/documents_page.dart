@@ -58,9 +58,12 @@ class _DocumentsPageState extends State<DocumentsPage> {
         ?? types.keys.firstOrNull;
     final nameCtrl = TextEditingController();
 
-    final confirmed = await showDialog<bool>(
+    bool? confirmed;
+    try {
+      confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => tichWrapDialogRoute(
+        StatefulBuilder(
         builder: (ctx, setModal) => TichFormDialog(
           title: Text(
             'Upload document',
@@ -101,7 +104,11 @@ class _DocumentsPageState extends State<DocumentsPage> {
           ],
         ),
       ),
+      ),
     );
+    } finally {
+      nameCtrl.dispose();
+    }
 
     if (confirmed != true || selected == null) return;
     final pick = await FilePicker.platform.pickFiles(withData: false);

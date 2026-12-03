@@ -31,35 +31,15 @@ class _TichShimmerState extends State<TichShimmer>
     super.dispose();
   }
 
+  double get shimmerT => _controller.value;
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _controller,
-      builder: (context, child) {
-        return _ShimmerScope(
-          t: _controller.value,
-          child: child!,
-        );
-      },
-      child: widget.child,
+      builder: (context, _) => widget.child,
     );
   }
-}
-
-class _ShimmerScope extends InheritedWidget {
-  const _ShimmerScope({required this.t, required super.child});
-
-  final double t;
-
-  static double of(BuildContext context) {
-    return context
-            .dependOnInheritedWidgetOfExactType<_ShimmerScope>()
-            ?.t ??
-        0;
-  }
-
-  @override
-  bool updateShouldNotify(_ShimmerScope oldWidget) => oldWidget.t != t;
 }
 
 class TichSkeletonBox extends StatelessWidget {
@@ -80,7 +60,8 @@ class TichSkeletonBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final t = _ShimmerScope.of(context);
+    final t =
+        context.findAncestorStateOfType<_TichShimmerState>()?.shimmerT ?? 0;
     final pulse = 0.35 + 0.25 * (1 + _sinWave(t)) / 2;
 
     Color base;

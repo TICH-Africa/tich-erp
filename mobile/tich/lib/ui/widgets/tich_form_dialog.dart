@@ -6,6 +6,19 @@ double tichFormDialogWidth(BuildContext context) {
   return (screenWidth - 48).clamp(300.0, 420.0);
 }
 
+/// Unfocuses fields before the route is removed (avoids framework assert on dismiss).
+Widget tichWrapDialogRoute(Widget child) {
+  return PopScope(
+    canPop: true,
+    onPopInvokedWithResult: (didPop, result) {
+      if (didPop) {
+        FocusManager.instance.primaryFocus?.unfocus();
+      }
+    },
+    child: child,
+  );
+}
+
 /// Standard [AlertDialog] shell for data-entry popups (consistent width & insets).
 class TichFormDialog extends StatelessWidget {
   const TichFormDialog({
@@ -42,14 +55,18 @@ Future<T?> showTichFormDialog<T>({
   required Widget content,
   required List<Widget> actions,
   bool scrollable = false,
+  bool barrierDismissible = true,
 }) {
   return showDialog<T>(
     context: context,
-    builder: (ctx) => TichFormDialog(
-      title: title,
-      content: content,
-      actions: actions,
-      scrollable: scrollable,
+    barrierDismissible: barrierDismissible,
+    builder: (ctx) => tichWrapDialogRoute(
+      TichFormDialog(
+        title: title,
+        content: content,
+        actions: actions,
+        scrollable: scrollable,
+      ),
     ),
   );
 }

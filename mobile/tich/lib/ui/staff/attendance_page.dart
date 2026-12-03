@@ -73,10 +73,13 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
     final venueController = TextEditingController();
     var busy = false;
 
-    final sessionId = await showDialog<int>(
+    int? sessionId;
+    try {
+      sessionId = await showDialog<int>(
       context: context,
       builder: (ctx) {
-        return StatefulBuilder(
+        return tichWrapDialogRoute(
+          StatefulBuilder(
           builder: (ctx, setModal) {
             return TichFormDialog(
               title: const Text('Manual class session'),
@@ -168,17 +171,20 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: const TichIconBusySkeleton(),
+                          child: TichIconBusySkeleton(),
                         )
                       : const Text('Create session'),
                 ),
               ],
             );
           },
+        ),
         );
       },
     );
-    venueController.dispose();
+    } finally {
+      venueController.dispose();
+    }
     if (sessionId != null && mounted) {
       await openStaffAttendanceSession(context, widget.api, sessionId);
       _reload();
@@ -303,7 +309,7 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: const TichIconBusySkeleton(),
+                              child: TichIconBusySkeleton(),
                             )
                           : Badge(
                               label: Text('$_pendingField'),
@@ -317,7 +323,7 @@ class _StaffAttendancePageState extends State<StaffAttendancePage> {
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child: const TichIconBusySkeleton(),
+                            child: TichIconBusySkeleton(),
                           )
                         : const Icon(Icons.sync),
                   ),

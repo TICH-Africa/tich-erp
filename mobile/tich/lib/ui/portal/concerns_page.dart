@@ -58,33 +58,45 @@ class _ConcernsPageState extends State<ConcernsPage> {
     String? category = categories.keys.firstOrNull;
     final subject = TextEditingController();
     final description = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => TichFormDialog(
-        title: const Text('Raise a concern'),
-        scrollable: true,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TichDropdownFormField<String>(
-              value: category,
-              items: categories.entries
-                  .map((e) => DropdownMenuItem(value: e.key, child: Text('${e.value}')))
-                  .toList(),
-              onChanged: (v) => category = v,
-              decoration: const InputDecoration(labelText: 'Category'),
+    bool? ok;
+    try {
+      ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => tichWrapDialogRoute(
+          TichFormDialog(
+            title: const Text('Raise a concern'),
+            scrollable: true,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TichDropdownFormField<String>(
+                  value: category,
+                  items: categories.entries
+                      .map((e) => DropdownMenuItem(value: e.key, child: Text('${e.value}')))
+                      .toList(),
+                  onChanged: (v) => category = v,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                ),
+                TextField(controller: subject, decoration: const InputDecoration(labelText: 'Subject')),
+                TextField(
+                  controller: description,
+                  maxLines: 4,
+                  decoration: const InputDecoration(labelText: 'Description'),
+                ),
+              ],
             ),
-            TextField(controller: subject, decoration: const InputDecoration(labelText: 'Subject')),
-            TextField(controller: description, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
-          ],
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Submit')),
+            ],
+          ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Submit')),
-        ],
-      ),
-    );
+      );
+    } finally {
+      subject.dispose();
+      description.dispose();
+    }
     if (ok != true || category == null) return;
     try {
       await widget.api.submitConcern({

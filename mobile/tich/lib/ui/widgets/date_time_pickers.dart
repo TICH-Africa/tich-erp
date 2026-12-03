@@ -84,17 +84,75 @@ Future<DateTime?> pickDateTime(
   return DateTime(date.year, date.month, date.day, time.hour, time.minute);
 }
 
+DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// Next calendar day on or after [from] whose ISO weekday is in [allowedIsoWeekdays] (1=Mon).
+DateTime firstSelectableIsoWeekdayOnOrAfter(
+  DateTime from,
+  List<int> allowedIsoWeekdays, {
+  DateTime? lastDate,
+}) {
+  final last = lastDate ?? DateTime(from.year + 2, 12, 31);
+  var day = _dateOnly(from);
+  final lastNorm = _dateOnly(last);
+  for (var guard = 0; guard < 400; guard++) {
+    if (!day.isAfter(lastNorm) &&
+        allowedIsoWeekdays.contains(day.weekday)) {
+      return day;
+    }
+    day = day.add(const Duration(days: 1));
+    if (day.isAfter(lastNorm)) break;
+  }
+  return _dateOnly(from);
+}
+
 /// Calendar date only (no time picker).
 Future<DateTime?> pickDateOnly(
   BuildContext context, {
   DateTime? initial,
   DateTime? firstDate,
   DateTime? lastDate,
+  /// When set (e.g. WFH Tue–Thu = `[2,3,4]`), Mon/Fri and other days are greyed out.
+  List<int>? allowedIsoWeekdays,
 }) async {
   final now = DateTime.now();
   final start = initial ?? now;
   final first = firstDate ?? DateTime(now.year - 1);
   final last = lastDate ?? DateTime(now.year + 2);
+  final firstNorm = _dateOnly(first);
+  final lastNorm = _dateOnly(last);
+
+  bool dayAllowed(DateTime day) {
+    final normalized = _dateOnly(day);
+    if (normalized.isBefore(firstNorm) || normalized.isAfter(lastNorm)) {
+      return false;
+    }
+    if (allowedIsoWeekdays == null || allowedIsoWeekdays.isEmpty) {
+      return true;
+    }
+    return allowedIsoWeekdays.contains(normalized.weekday);
+  }
+
+  if (allowedIsoWeekdays != null && allowedIsoWeekdays.isNotEmpty) {
+    var initialPick = _dateOnly(start);
+    if (!dayAllowed(initialPick)) {
+      initialPick = firstSelectableIsoWeekdayOnOrAfter(
+        firstNorm,
+        allowedIsoWeekdays,
+        lastDate: lastNorm,
+      );
+    }
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initialPick,
+      firstDate: firstNorm,
+      lastDate: lastNorm,
+      selectableDayPredicate: dayAllowed,
+      helpText: 'Choose Tuesday, Wednesday, or Thursday',
+    );
+    if (date == null) return null;
+    return _dateOnly(date);
+  }
 
   if (usesCupertino) {
     DateTime temp = DateTime(start.year, start.month, start.day);
