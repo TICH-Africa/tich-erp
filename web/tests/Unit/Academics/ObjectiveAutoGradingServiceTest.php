@@ -103,6 +103,54 @@ class ObjectiveAutoGradingServiceTest extends TestCase
         );
     }
 
+    public function test_manual_marks_override_written_answer_matching_without_changing_objective_marks(): void
+    {
+        $shortAnswer = new ObjectiveQuestion([
+            'question_type' => 'short_answer',
+            'correct_answer' => 'The expected explanation',
+            'points' => 4,
+        ]);
+        $shortAnswer->id = 12;
+
+        $mcq = new ObjectiveQuestion([
+            'question_type' => 'mcq',
+            'correct_answer' => 'A',
+            'points' => 6,
+        ]);
+        $mcq->id = 13;
+
+        $result = $this->gradingService()->gradeSubmission(
+            new Collection([$shortAnswer, $mcq]),
+            [12 => 'A correct explanation with different wording', 13 => 'A'],
+            10,
+            20,
+            [12 => 3],
+        );
+
+        $this->assertSame(18.0, $result['score_obtained']);
+        $this->assertSame(90.0, $result['percentage_score']);
+    }
+
+    public function test_manual_zero_mark_is_not_replaced_by_automatic_written_answer_score(): void
+    {
+        $question = new ObjectiveQuestion([
+            'question_type' => 'long_answer',
+            'correct_answer' => 'Exact answer',
+            'points' => 5,
+        ]);
+        $question->id = 7;
+
+        $result = $this->gradingService()->gradeSubmission(
+            new Collection([$question]),
+            [7 => 'Exact answer'],
+            5,
+            5,
+            [7 => 0],
+        );
+
+        $this->assertSame(0.0, $result['score_obtained']);
+    }
+
     private function gradingService(): ObjectiveAutoGradingService
     {
         return new ObjectiveAutoGradingService(

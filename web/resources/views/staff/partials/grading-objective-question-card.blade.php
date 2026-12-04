@@ -33,7 +33,7 @@
                     <option value="{{ $answerValue }}" selected>{{ $answerValue }}</option>
                 @endif
             </select>
-            <textarea name="questions[{{ $index }}][correct_answer]" class="tich-input tich-textarea question-correct-text" rows="3" placeholder="Enter one correct point per line" style="display:none;">{{ in_array($type, ['mcq', 'true_false'], true) ? '' : $answerValue }}</textarea>
+            <textarea name="questions[{{ $index }}][correct_answer]" class="tich-input tich-textarea question-correct-text" rows="5" placeholder="Enter one correct marking point per line" style="display:none;">{{ in_array($type, ['mcq', 'true_false'], true) ? '' : $answerValue }}</textarea>
         </div>
     </div>
     <div class="tich-form-group">

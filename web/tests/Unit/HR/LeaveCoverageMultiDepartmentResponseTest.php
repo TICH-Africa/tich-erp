@@ -51,6 +51,7 @@ class LeaveCoverageMultiDepartmentResponseTest extends TestCase
             $table->unsignedBigInteger('staff_id');
             $table->unsignedBigInteger('leave_type_id');
             $table->string('overall_status');
+            $table->string('hod_approval_status')->default('pending');
             $table->date('start_date');
             $table->date('end_date');
             $table->timestamps();
@@ -83,6 +84,7 @@ class LeaveCoverageMultiDepartmentResponseTest extends TestCase
             'staff_id' => 1,
             'leave_type_id' => 1,
             'overall_status' => 'pending_hr',
+            'hod_approval_status' => 'approved',
             'start_date' => '2026-12-10',
             'end_date' => '2026-12-20',
             'created_at' => now(),
@@ -144,6 +146,21 @@ class LeaveCoverageMultiDepartmentResponseTest extends TestCase
         $this->assertEqualsCanonicalizing(
             ['Finance', 'Operations'],
             $pending->first()->siblingCoverages->pluck('department.dept_name')->all(),
+        );
+    }
+
+    public function test_pending_stand_in_responses_do_not_block_hr_after_line_manager_approval(): void
+    {
+        $service = new LeaveCoverageService(
+            Mockery::mock(PlatformNotificationService::class),
+            Mockery::mock(RBACService::class),
+        );
+
+        $service->assertAllCoveragesAccepted(\App\Models\LeaveRequest::query()->findOrFail(1));
+
+        $this->assertSame(
+            ['pending', 'pending'],
+            DB::table('leave_request_coverages')->orderBy('id')->pluck('status')->all(),
         );
     }
 }

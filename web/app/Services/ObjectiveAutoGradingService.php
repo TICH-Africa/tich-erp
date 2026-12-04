@@ -286,7 +286,13 @@ class ObjectiveAutoGradingService
         UnitAllocation $allocation,
     ): void {
         $questions = $assessment->questions;
-        $result = $this->gradeSubmission($questions, $submission->responses ?? [], (float) $questions->sum('points'), (float) $assessment->max_score);
+        $result = $this->gradeSubmission(
+            $questions,
+            $submission->responses ?? [],
+            (float) $questions->sum('points'),
+            (float) $assessment->max_score,
+            $submission->manual_question_marks ?? [],
+        );
 
         $submission->update([
             'score_obtained' => $result['score_obtained'],
@@ -405,6 +411,7 @@ class ObjectiveAutoGradingService
                 'correct_count' => 0,
                 'question_count' => 0,
                 'auto_graded_at' => null,
+                'manual_question_marks' => null,
                 'attempt_number' => (int) $submission->attempt_number + 1,
                 'updated_at' => now(),
             ]);
@@ -488,16 +495,29 @@ class ObjectiveAutoGradingService
     /**
      * @param  Collection<int, ObjectiveQuestion>  $questions
      * @param  array<string|int, mixed>  $responses
+     * @param  array<string|int, float|int|string>  $manualMarks
      * @return array{score_obtained: float, percentage_score: float, correct_count: int, question_count: int}
      */
-    public function gradeSubmission(Collection $questions, array $responses, float $totalPoints, float $maxScore): array
+    public function gradeSubmission(
+        Collection $questions,
+        array $responses,
+        float $totalPoints,
+        float $maxScore,
+        array $manualMarks = [],
+    ): array
     {
         $earned = 0.0;
         $correct = 0;
 
         foreach ($questions as $question) {
             $answer = $responses[(string) $question->id] ?? $responses[$question->id] ?? null;
-            $questionPoints = $this->pointsAwarded($question, $answer);
+            $isWrittenAnswer = in_array($question->question_type, ['short_answer', 'essay', 'long_answer'], true);
+            $questionId = (string) $question->id;
+            $questionPoints = $isWrittenAnswer && array_key_exists($questionId, $manualMarks)
+                ? (float) $manualMarks[$questionId]
+                : ($isWrittenAnswer && array_key_exists($question->id, $manualMarks)
+                    ? (float) $manualMarks[$question->id]
+                    : $this->pointsAwarded($question, $answer));
             $earned += $questionPoints;
 
             if ($questionPoints >= (float) $question->points) {
@@ -514,6 +534,55 @@ class ObjectiveAutoGradingService
             'correct_count' => $correct,
             'question_count' => $questions->count(),
         ];
+    }
+
+    /**
+     * Apply a lecturer's marks to the written questions and recalculate the mixed paper score.
+     *
+     * @param  array<string|int, float|int|string>  $manualMarks
+     */
+    public function saveManualQuestionMarks(
+        ObjectiveAssessment $assessment,
+        ObjectiveSubmission $submission,
+        Staff $staff,
+        UnitAllocation $allocation,
+        array $manualMarks,
+    ): void {
+        abort_unless((int) $assessment->unit_allocation_id === (int) $allocation->id, 403);
+        abort_unless(app(StaffPortalDashboardService::class)->canMarkUnit($staff, $allocation), 403);
+        abort_unless((int) $submission->objective_assessment_id === (int) $assessment->id, 403);
+        abort_unless($submission->student_submitted_at !== null, 422, 'Only submitted answers can be manually graded.');
+
+        $subjectiveQuestions = $assessment->loadMissing('questions')->questions
+            ->filter(fn (ObjectiveQuestion $question) => in_array($question->question_type, ['short_answer', 'essay', 'long_answer'], true));
+        $allowedIds = $subjectiveQuestions->mapWithKeys(fn (ObjectiveQuestion $question) => [(string) $question->id => $question])->all();
+        $providedIds = array_map('strval', array_keys($manualMarks));
+        $expectedIds = array_map('strval', array_keys($allowedIds));
+
+        abort_unless(
+            $providedIds !== []
+                && array_diff($providedIds, $expectedIds) === []
+                && array_diff($expectedIds, $providedIds) === [],
+            422,
+            'Provide a mark for every short and long answer question.',
+        );
+
+        foreach ($manualMarks as $questionId => $mark) {
+            $question = $allowedIds[(string) $questionId];
+            abort_if((float) $mark > (float) $question->points, 422, 'A written-answer mark exceeds that question’s available points.');
+        }
+
+        $normalizedMarks = [];
+        foreach ($manualMarks as $questionId => $mark) {
+            $normalizedMarks[(string) $questionId] = (float) $mark;
+        }
+
+        $submission->update([
+            'manual_question_marks' => $normalizedMarks,
+            'updated_at' => now(),
+        ]);
+        $submission->refresh();
+        $this->markSubmission($assessment, $submission, $staff, $allocation);
     }
 
     /**

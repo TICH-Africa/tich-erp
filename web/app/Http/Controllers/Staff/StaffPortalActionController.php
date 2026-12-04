@@ -448,7 +448,7 @@ class StaffPortalActionController extends Controller
             'questions.*.question_text' => ['nullable', 'string'],
             'questions.*.question_type' => ['nullable', 'string'],
             'questions.*.options' => ['nullable', 'string'],
-            'questions.*.correct_answer' => ['nullable', 'string', 'max:500'],
+            'questions.*.correct_answer' => ['nullable', 'string', 'max:10000'],
             'questions.*.points' => ['nullable', 'numeric', 'min:0.01'],
         ]);
 
@@ -486,7 +486,7 @@ class StaffPortalActionController extends Controller
             'questions.*.question_text' => ['nullable', 'string'],
             'questions.*.question_type' => ['nullable', 'string'],
             'questions.*.options' => ['nullable', 'string'],
-            'questions.*.correct_answer' => ['nullable', 'string', 'max:500'],
+            'questions.*.correct_answer' => ['nullable', 'string', 'max:10000'],
             'questions.*.points' => ['nullable', 'numeric', 'min:0.01'],
         ]);
 
@@ -629,10 +629,8 @@ class StaffPortalActionController extends Controller
             'objective_assessment_id' => ['required', 'integer'],
             'student_id' => ['required', 'integer'],
             'submission_id' => ['required', 'integer'],
-            'marks' => ['nullable', 'array'],
-            'marks.*' => ['nullable', 'numeric', 'min:0'],
-            'score_obtained' => ['required', 'numeric', 'min:0'],
-            'feedback' => ['nullable', 'string', 'max:2000'],
+            'marks' => ['required', 'array', 'min:1'],
+            'marks.*' => ['required', 'numeric', 'min:0'],
         ]);
 
         // A paper belongs to the unit being marked, and the student to that unit's roll.
@@ -647,51 +645,23 @@ class StaffPortalActionController extends Controller
             ->where('objective_assessment_id', $assessment->id)
             ->firstOrFail();
 
-        $totalScore = 0.0;
-        if (! empty($validated['marks'])) {
-            foreach ($validated['marks'] as $questionId => $mark) {
-                $totalScore += (float) ($mark ?? 0);
-            }
-        }
-
-        $score = $totalScore > 0 ? $totalScore : (float) ($validated['score_obtained'] ?? 0);
-        $percentage = $assessment->max_score > 0 ? round((($score / $assessment->max_score) * 100), 2) : 0;
-
-        $submission->update([
-            'score_obtained' => $score,
-            'percentage_score' => $percentage,
-            'correct_count' => 0,
-            'question_count' => $assessment->questions->count(),
-            'updated_at' => now(),
-        ]);
-
-        \App\Models\CatScore::query()->updateOrCreate(
-            [
-                'student_id' => $submission->student_id,
-                'unit_id' => $assessment->unit_id,
-                'semester_id' => $assessment->semester_id,
-                'assessment_name' => $assessment->name,
-            ],
-            [
-                'assessment_type' => 'objective_'.$assessment->assessment_type,
-                'max_score' => $assessment->max_score,
-                'score_obtained' => $score,
-                'percentage_score' => $percentage,
-                'weight_in_final' => $this->assessments->weightForAssessmentType('cat', $assessment->unit),
-                'recorded_by' => $staff->id,
-                'recorded_at' => now(),
-                'updated_at' => now(),
-            ]
+        $this->objectiveGrading->saveManualQuestionMarks(
+            $assessment,
+            $submission,
+            $staff,
+            $allocation,
+            $validated['marks'],
         );
 
+        $gradedSubmission = $submission->fresh();
         $this->portalService->auditService->log(
             'staff.grading.objective_manual_grade',
             'objective_submissions',
             $submission->id,
             null,
             [
-                'score_obtained' => $score,
-                'feedback' => $validated['feedback'],
+                'score_obtained' => $gradedSubmission->score_obtained,
+                'manual_question_marks' => $gradedSubmission->manual_question_marks,
             ],
             'Objective assessment manually graded',
             'success',
@@ -703,8 +673,9 @@ class StaffPortalActionController extends Controller
             'section' => 'grading',
             'allocation' => $allocation->id,
             'objective_assessment' => $assessment->id,
+            'student_id' => $submission->student_id,
             'grading_tab' => 'objective',
-        ])->with('status', 'Submission graded successfully.');
+        ])->with('status', 'Written-answer marks saved. Objective-question marks have been retained.');
     }
 
     public function storeContent(Request $request): RedirectResponse
@@ -909,7 +880,7 @@ class StaffPortalActionController extends Controller
             'allocation_id' => ['required', 'integer'],
             'objective_assessment_id' => ['required', 'integer'],
             'correct_answers' => ['nullable', 'array'],
-            'correct_answers.*' => ['nullable', 'string', 'max:1000'],
+            'correct_answers.*' => ['nullable', 'string', 'max:10000'],
         ]);
 
         foreach ($validated['correct_answers'] ?? [] as $questionId => $answer) {

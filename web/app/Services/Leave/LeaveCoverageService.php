@@ -269,6 +269,10 @@ class LeaveCoverageService
 
     public function assertAllCoveragesAccepted(LeaveRequest $leaveRequest): void
     {
+        if ($leaveRequest->hod_approval_status === 'approved') {
+            return;
+        }
+
         $leaveRequest->loadMissing(['coverages.department', 'coverages.coverStaff']);
 
         $blocking = $leaveRequest->coverages->filter(
