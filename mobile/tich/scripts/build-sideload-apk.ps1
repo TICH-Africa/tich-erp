@@ -1,4 +1,5 @@
-# Release-optimized APK signed with the debug key — for sideload / internal testing only (not Play Store).
+# Release-optimized APK signed with the DEBUG key — internal tests ONLY (not ICT /mobile-app).
+# ICT releases must use build-ict-release-apk.ps1 (upload key) so users can update without uninstalling.
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 

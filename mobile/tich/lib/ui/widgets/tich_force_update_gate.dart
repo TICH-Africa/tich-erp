@@ -1,11 +1,14 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../data/api_client.dart';
+import '../../data/mobile_apk_installer.dart';
 import '../../data/mobile_app_update.dart';
 import '../../theme/tich_theme.dart';
 import 'tich_portal_chrome.dart';
-import 'tich_widgets.dart';
-
 /// Blocks the app when ICT has published a newer build on /mobile-app (sideload users).
 class TichForceUpdateGate extends StatefulWidget {
   const TichForceUpdateGate({super.key, required this.child});
@@ -23,6 +26,10 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
   String _installedVersion = '';
   bool _checking = true;
   bool _checkFailed = false;
+  bool _installing = false;
+  String? _installError;
+
+  final _apkInstaller = MobileApkInstaller();
 
   @override
   void initState() {
@@ -58,6 +65,7 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
     setState(() {
       _checking = true;
       _checkFailed = false;
+      _installError = null;
     });
 
     final installedBuild = await currentAppBuildNumber();
@@ -86,13 +94,41 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
   Future<void> _openDownload() async {
     final requirement = _requirement;
     if (requirement == null) return;
-    final uri = Uri.parse(requirement.downloadPageUrl);
+    final page = Uri.parse(requirement.downloadPageUrl);
     final direct = Uri.parse(requirement.downloadDirectUrl);
     if (await canLaunchUrl(direct)) {
       await launchUrl(direct, mode: LaunchMode.externalApplication);
       return;
     }
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    await launchUrl(page, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _installUpdate() async {
+    final requirement = _requirement;
+    if (requirement == null || !MobileApkInstaller.supported) {
+      await _openDownload();
+      return;
+    }
+
+    setState(() {
+      _installing = true;
+      _installError = null;
+    });
+
+    try {
+      await _apkInstaller.downloadAndInstall(
+        downloadUrl: requirement.downloadDirectUrl,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _installError = tichDescribeError(e);
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _installing = false);
+      }
+    }
   }
 
   @override
@@ -107,6 +143,7 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
 
     final requirement = _requirement!;
     final notes = requirement.releaseNotes?.trim();
+    final android = !kIsWeb && Platform.isAndroid;
 
     return PopScope(
       canPop: false,
@@ -123,7 +160,9 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'This install is out of date. Download the latest version from TICH to continue.',
+                  android
+                      ? 'A newer version is available. Install it over this app to continue — same TICH app, no uninstall needed when signing matches.'
+                      : 'This install is out of date. Get the latest version from TICH to continue.',
                   style: tichUi(height: 1.4),
                 ),
                 const SizedBox(height: 16),
@@ -152,6 +191,19 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
                     ],
                   ),
                 ),
+                if (_installError != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _installError!,
+                    style: tichUi(fontSize: 13, color: TichColors.danger),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'If the phone says the app conflicts with an existing package, uninstall TICH once, then install from tich.africa/mobile-app. '
+                    'All ICT releases after that must use the same production signing key so future updates install in place.',
+                    style: tichUi(fontSize: 12, height: 1.35, color: TichColors.neutralMuted),
+                  ),
+                ],
                 if (_checkFailed) ...[
                   const SizedBox(height: 12),
                   Text(
@@ -160,13 +212,31 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
                   ),
                 ],
                 const Spacer(),
-                FilledButton(
-                  onPressed: _openDownload,
-                  child: const Text('Download update'),
-                ),
+                if (android) ...[
+                  FilledButton(
+                    onPressed: _installing ? null : _installUpdate,
+                    child: _installing
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Download and install update'),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    onPressed: _installing ? null : _openDownload,
+                    child: const Text('Open download page'),
+                  ),
+                ] else ...[
+                  FilledButton(
+                    onPressed: _openDownload,
+                    child: const Text('Download update'),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 OutlinedButton(
-                  onPressed: _runCheck,
+                  onPressed: _installing ? null : _runCheck,
                   child: const Text('Check again'),
                 ),
               ],

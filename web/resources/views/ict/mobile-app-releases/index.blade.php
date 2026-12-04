@@ -46,6 +46,9 @@
                 <div class="tich-mt-3">
                     <label class="tich-label" for="android-file">APK file</label>
                     <input id="android-file" class="tich-input" type="file" name="file" accept=".apk,application/vnd.android.package-archive" required>
+                    <p class="tich-caption tich-mt-1">
+                        Build with <code>scripts/build-ict-release-apk.ps1</code> (upload keystore). Do <strong>not</strong> publish debug-signed APKs — Android will reject updates with “conflicting with an existing package” unless users uninstall first.
+                    </p>
                 </div>
                 <div class="tich-mt-3">
                     <label class="tich-label" for="android-play">Google Play URL (optional)</label>
