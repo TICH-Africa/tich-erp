@@ -26,11 +26,17 @@
 
         <div class="tich-doc-title-block">
             <h1>{{ $documentTitle ?? 'Official document' }}</h1>
-            @if (! empty($documentSubtitle))
+            @if (empty($compactPayslip) && ! empty($documentSubtitle))
                 <p>{{ $documentSubtitle }}</p>
             @endif
             @if (! empty($documentRef))
-                <p>Document ref: {{ $documentRef }} · Generated {{ ($generatedAt ?? now())->format('d F Y') }}</p>
+                <p class="tich-doc-title-block__ref">
+                    @if (! empty($compactPayslip))
+                        Ref: {{ $documentRef }} · {{ ($generatedAt ?? now())->format('d M Y') }}
+                    @else
+                        Document ref: {{ $documentRef }} · Generated {{ ($generatedAt ?? now())->format('d F Y') }}
+                    @endif
+                </p>
             @endif
         </div>
 

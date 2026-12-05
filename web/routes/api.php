@@ -169,6 +169,7 @@ Route::middleware(['auth:sanctum', 'mobile.verified', 'employee.portal', 'employ
 
     Route::get('/payslips', [\App\Http\Controllers\Api\Employee\mobile\PayslipController::class, 'index']);
     Route::get('/payslips/{payrollItem}', [\App\Http\Controllers\Api\Employee\mobile\PayslipController::class, 'show']);
+    Route::get('/payslips/{payrollItem}/pdf', [\App\Http\Controllers\Api\Employee\mobile\PayslipController::class, 'pdf']);
 
     Route::get('/policies', [\App\Http\Controllers\Api\Employee\mobile\PolicyController::class, 'index']);
     Route::post('/policies/{id}/acknowledge', [\App\Http\Controllers\Api\Employee\mobile\PolicyController::class, 'acknowledge']);

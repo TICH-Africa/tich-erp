@@ -10,9 +10,11 @@
     @endif
     <div>
         <p class="tich-doc-letterhead__name">{{ $institution['name'] ?? 'TICH in Africa' }}</p>
-        <p class="tich-doc-letterhead__tagline">{{ $institution['tagline'] ?? '' }}</p>
-        @if (! empty($institution['address']))
-            <p class="tich-doc-letterhead__address">{{ $institution['address'] }}</p>
+        @if (empty($compactPayslip))
+            <p class="tich-doc-letterhead__tagline">{{ $institution['tagline'] ?? '' }}</p>
+            @if (! empty($institution['address']))
+                <p class="tich-doc-letterhead__address">{{ $institution['address'] }}</p>
+            @endif
         @endif
     </div>
 </header>

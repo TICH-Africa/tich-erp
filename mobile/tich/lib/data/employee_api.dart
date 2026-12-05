@@ -90,6 +90,9 @@ class EmployeeApi {
   Future<Map<String, dynamic>> payslip(int id) =>
       _client.get('/employee/payslips/$id');
 
+  Future<List<int>> downloadPayslipPdf(int id) =>
+      _client.getBytes('/employee/payslips/$id/pdf');
+
   Future<Map<String, dynamic>> policies() => _client.get('/employee/policies');
 
   Future<Map<String, dynamic>> acknowledgePolicy(

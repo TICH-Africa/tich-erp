@@ -5,12 +5,17 @@ namespace App\Http\Controllers\Api\Employee\mobile;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Employee\mobile\Concerns\ResolvesPortalStaff;
 use App\Models\PayrollItem;
+use App\Services\PrintDocumentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 
 class PayslipController extends Controller
 {
     use ResolvesPortalStaff;
+
+    public function __construct(protected PrintDocumentService $printDocuments) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -57,5 +62,52 @@ class PayslipController extends Controller
             'breakdown' => $breakdown,
             'web_url' => url('/employee/finances/payslips/'.$payrollItem->id),
         ]);
+    }
+
+    /**
+     * Same single-page payslip PDF as HR / employee web (mPDF + compact template).
+     */
+    public function pdf(Request $request, PayrollItem $payrollItem): Response
+    {
+        $staff = $this->portalStaff($request);
+        abort_unless((int) $payrollItem->staff_id === $staff->id, 403);
+        abort_unless(in_array($payrollItem->run?->status, ['approved', 'posted'], true), 404);
+
+        $breakdown = $payrollItem->breakdown();
+        abort_if($breakdown === [], 404);
+
+        $payrollItem->loadMissing('run');
+        $period = $payrollItem->run?->periodLabel() ?? $this->periodLabel($payrollItem);
+        $slug = Str::slug(($breakdown['employee_name'] ?? $staff->fullName()).'-'.$period);
+
+        return $this->printDocuments->inlinePdf(
+            'hr.payroll.print',
+            array_merge([
+                'documentTitle' => ($breakdown['payroll_scheme'] ?? 'employee') === 'withholding'
+                    ? \App\Support\EmploymentCategory::WITHHOLDING_PAYMENT_STATEMENT_TITLE
+                    : 'Monthly Payslip',
+                'documentSubtitle' => ($breakdown['employee_name'] ?? $staff->fullName()).' · '.$period,
+                'documentRef' => $this->printDocuments->documentRef('PAY', $payrollItem->payslip_number),
+                'metaRows' => [],
+                'breakdown' => $breakdown,
+                'payPeriod' => $period,
+                'hideActions' => true,
+            ], $this->printDocuments->payslipViewData()),
+            'payslip-'.$slug.'.pdf',
+            'portrait',
+            $this->printDocuments->payslipPdfOptions(),
+        );
+    }
+
+    private function periodLabel(PayrollItem $payrollItem): string
+    {
+        $month = (int) $payrollItem->pay_period_month;
+        $year = (int) $payrollItem->pay_period_year;
+
+        if ($month < 1 || $month > 12 || $year < 1) {
+            return 'Pay period';
+        }
+
+        return \Carbon\Carbon::createFromDate($year, $month, 1)->format('F Y');
     }
 }

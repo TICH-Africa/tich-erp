@@ -1,14 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
-
 import '../../adaptive/adaptive.dart';
 import '../../data/employee_api.dart';
 import '../../data/tich_screen_cache.dart';
 import '../../theme/tich_theme.dart';
 import '../widgets/tich_live_refresh.dart';
-import '../widgets/tich_portal_chrome.dart';
+import '../widgets/tich_generated_document_viewer.dart';
 import '../widgets/tich_widgets.dart';
 import 'employee_prefetch.dart';
 import 'portal_helpers.dart';
@@ -117,7 +115,12 @@ class _PayslipsPageState extends State<PayslipsPage> {
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => PayslipDetailPage(detail: detail),
+        builder: (_) => PayslipDetailPage(
+          api: widget.api,
+          payslipId: id,
+          periodLabel: detail['period_label']?.toString() ?? 'Payslip',
+          payslipNumber: detail['payslip_number']?.toString() ?? '',
+        ),
       ),
     );
   }
@@ -764,61 +767,27 @@ String _kes(dynamic value, {required bool obscure}) {
 }
 
 class PayslipDetailPage extends StatelessWidget {
-  const PayslipDetailPage({super.key, required this.detail});
+  const PayslipDetailPage({
+    super.key,
+    required this.api,
+    required this.payslipId,
+    required this.periodLabel,
+    required this.payslipNumber,
+  });
 
-  final Map<String, dynamic> detail;
+  final EmployeeApi api;
+  final int payslipId;
+  final String periodLabel;
+  final String payslipNumber;
 
   @override
   Widget build(BuildContext context) {
-    final breakdown =
-        Map<String, dynamic>.from(detail['breakdown'] as Map? ?? {});
-    final webUrl = detail['web_url']?.toString();
-
     return AdaptiveScaffold(
-      title: detail['period_label']?.toString() ?? 'Payslip',
-      body: TichPortalSecondaryChrome(
-        subtitle: 'Earnings breakdown for this pay period',
-        child: ListView(
-        padding: TichPortalPageColors.listPadding,
-        children: [
-          TichCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  detail['payslip_number']?.toString() ?? '',
-                  style: tichUi(color: TichColors.neutralMuted),
-                ),
-                const SizedBox(height: 8),
-                ...breakdown.entries.take(20).map(
-                      (e) => Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(e.key.replaceAll('_', ' ')),
-                            ),
-                            Text('${e.value}'),
-                          ],
-                        ),
-                      ),
-                    ),
-              ],
-            ),
-          ),
-          if (webUrl != null && webUrl.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: () => launchUrl(
-                Uri.parse(webUrl),
-                mode: LaunchMode.externalApplication,
-              ),
-              icon: const Icon(Icons.open_in_browser),
-              label: const Text('Open full payslip in browser'),
-            ),
-          ],
-        ],
-      ),
+      title: periodLabel,
+      body: TichGeneratedDocumentViewer(
+        cacheFileName: 'payslip-$payslipId.pdf',
+        loadPdf: () => api.downloadPayslipPdf(payslipId),
+        emptyMessage: 'Could not load this payslip. Pull to refresh or try again later.',
       ),
     );
   }

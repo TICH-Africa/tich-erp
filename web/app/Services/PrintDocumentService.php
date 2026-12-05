@@ -46,6 +46,36 @@ class PrintDocumentService
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function payslipViewData(): array
+    {
+        return [
+            'bodyClass' => 'tich-payslip-page',
+            'compactPayslip' => true,
+            'paperOrientation' => 'portrait',
+        ];
+    }
+
+    /**
+     * Tight mPDF layout so monthly payslips render on one A4 page.
+     *
+     * @return array<string, mixed>
+     */
+    public function payslipPdfOptions(): array
+    {
+        return array_merge($this->websiteTableFontOptions(), [
+            'margin_left' => 8,
+            'margin_right' => 8,
+            'margin_top' => 8,
+            'margin_bottom' => 8,
+            'margin_header' => 0,
+            'margin_footer' => 0,
+            'default_font_size' => 7,
+        ]);
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
     public function render(string $view, array $data): View

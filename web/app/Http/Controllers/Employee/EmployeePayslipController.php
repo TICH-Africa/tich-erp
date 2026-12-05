@@ -51,7 +51,7 @@ class EmployeePayslipController extends Controller
         $run = $payrollItem->run;
         $period = $run?->periodLabel() ?? $this->periodLabel($payrollItem);
 
-        return $this->printDocuments->render('hr.payroll.print', [
+        return $this->printDocuments->render('hr.payroll.print', array_merge([
             'documentTitle' => ($breakdown['payroll_scheme'] ?? 'employee') === 'withholding'
                 ? \App\Support\EmploymentCategory::WITHHOLDING_PAYMENT_STATEMENT_TITLE
                 : 'Monthly Payslip',
@@ -63,8 +63,7 @@ class EmployeePayslipController extends Controller
             'hideActions' => false,
             'backUrl' => route('employee.finances.index'),
             'pdfUrl' => route('employee.finances.payslips.pdf', $payrollItem),
-            'bodyClass' => 'tich-payslip-page',
-        ]);
+        ], $this->printDocuments->payslipViewData()));
     }
 
     public function pdf(Request $request, PayrollItem $payrollItem): StreamedResponse
@@ -82,7 +81,7 @@ class EmployeePayslipController extends Controller
 
         return $this->printDocuments->downloadPdf(
             'hr.payroll.print',
-            [
+            array_merge([
                 'documentTitle' => ($breakdown['payroll_scheme'] ?? 'employee') === 'withholding'
                     ? \App\Support\EmploymentCategory::WITHHOLDING_PAYMENT_STATEMENT_TITLE
                     : 'Monthly Payslip',
@@ -92,9 +91,10 @@ class EmployeePayslipController extends Controller
                 'breakdown' => $breakdown,
                 'payPeriod' => $period,
                 'hideActions' => true,
-                'bodyClass' => 'tich-payslip-page',
-            ],
+            ], $this->printDocuments->payslipViewData()),
             'payslip-'.$slug.'.pdf',
+            'portrait',
+            $this->printDocuments->payslipPdfOptions(),
         );
     }
 

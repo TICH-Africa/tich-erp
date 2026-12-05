@@ -417,6 +417,8 @@ class PayrollController extends Controller
             $this->printView(),
             $this->documentData($breakdown, includeActions: false),
             'payroll-'.$slug.'.pdf',
+            'portrait',
+            $this->printDocuments->payslipPdfOptions(),
         );
     }
 
@@ -548,8 +550,7 @@ class PayrollController extends Controller
             'hideActions' => ! $includeActions,
             'backUrl' => route($this->routePrefix().'.index'),
             'pdfUrl' => route($this->routePrefix().'.report.pdf', request()->query()),
-            'bodyClass' => 'tich-payslip-page',
-        ];
+        ] + $this->printDocuments->payslipViewData();
     }
 
     /**
