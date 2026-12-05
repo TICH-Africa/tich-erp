@@ -29,12 +29,18 @@
             <a href="{{ route('hr.payroll.settings') }}" class="tich-btn tich-btn-secondary">Tax bands &amp; rates</a>
         </x-slot:actions>
         <x-slot:filters>
-            <form method="GET" action="{{ route('hr.payroll.index') }}" class="tich-page-toolbar__filters-form">
+            <form method="GET" action="{{ route('hr.payroll.index') }}" class="tich-page-toolbar__filters-form" data-live-filter>
                 @include('partials.search-field', ['placeholder' => 'Name, employee no, email...', 'value' => request('search')])
-                <select id="status" name="status" class="tich-input tich-input--compact">
+                <select id="status" name="status" class="tich-input tich-input--compact" title="Employment status" aria-label="Employment status">
                     <option value="">All statuses</option>
                     @foreach (['active', 'onboarding', 'on_leave', 'suspended', 'terminated', 'resigned'] as $status)
                         <option value="{{ $status }}" {{ request('status') === $status ? 'selected' : '' }}>{{ ucfirst(str_replace('_', ' ', $status)) }}</option>
+                    @endforeach
+                </select>
+                <select id="employment_category" name="employment_category" class="tich-input tich-input--compact" title="Employment type" aria-label="Employment type">
+                    <option value="">All employment types</option>
+                    @foreach ($employmentCategories as $code => $label)
+                        <option value="{{ $code }}" {{ request('employment_category') === $code ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
                 </select>
             </form>

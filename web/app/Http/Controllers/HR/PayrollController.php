@@ -9,6 +9,7 @@ use App\Models\PayrollKenyaStatutorySetting;
 use App\Models\PayrollStatutoryBracket;
 use App\Models\PayrollTaxBand;
 use App\Models\Staff;
+use App\Support\EmploymentCategory;
 use App\Services\KenyaPayrollTaxProvisioner;
 use App\Services\KenyaPayrollTaxService;
 use App\Services\PayrollStatutoryBracketService;
@@ -61,6 +62,9 @@ class PayrollController extends Controller
                 });
             })
             ->when($request->filled('status'), fn ($query) => $query->where('employment_status', $request->string('status')))
+            ->when($request->filled('employment_category'), function ($query) use ($request) {
+                $this->scopePayrollEmploymentCategory($query, $request->string('employment_category')->toString());
+            })
             ->orderBy('surname')
             ->orderBy('first_name')
             ->get();
@@ -118,7 +122,31 @@ class PayrollController extends Controller
             'totals' => $totals,
             'payslipPayload' => $this->buildPayslipPayload($rows),
             'withholdingRate' => $this->taxService->withholdingTaxRate(),
+            'employmentCategories' => config('tich-payroll.employment_categories', []),
         ]);
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<Staff>  $query
+     */
+    protected function scopePayrollEmploymentCategory($query, string $category): void
+    {
+        $allowed = array_keys(config('tich-payroll.employment_categories', []));
+        $category = EmploymentCategory::normalize($category) ?? '';
+        if ($category === '' || ! in_array($category, $allowed, true)) {
+            return;
+        }
+
+        if ($category === 'consultancy') {
+            $query->where(function ($inner) {
+                $inner->where('employment_category', 'consultancy')
+                    ->orWhereIn('employment_category', EmploymentCategory::legacyWithholdingCodes());
+            });
+
+            return;
+        }
+
+        $query->where('employment_category', $category);
     }
 
     public function settings(): View
