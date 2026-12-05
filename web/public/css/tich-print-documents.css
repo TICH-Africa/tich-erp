@@ -562,7 +562,16 @@ body {
     margin-bottom: 0.15rem;
 }
 
-.tich-payslip__payee-fields strong,
+.tich-payslip__payee-fields .tich-payslip__label {
+    font-size: 0.756rem;
+    margin-bottom: 0.18rem;
+}
+
+.tich-payslip__payee-fields strong {
+    font-size: 1rem;
+    color: var(--tich-doc-navy);
+}
+
 .tich-payslip__stat strong {
     font-size: 0.82rem;
     color: var(--tich-doc-navy);
