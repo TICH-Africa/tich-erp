@@ -140,6 +140,14 @@ class PayrollRunService
                 'total_net' => (float) $fresh->total_net,
             ]);
 
+            $runId = $fresh->id;
+            dispatch(function () use ($runId) {
+                $run = PayrollRun::query()->find($runId);
+                if ($run !== null) {
+                    app(\App\Services\PayrollPayslipNotificationService::class)->notifyRunApproved($run);
+                }
+            })->afterResponse();
+
             return $fresh;
         });
     }

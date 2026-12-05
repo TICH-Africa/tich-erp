@@ -630,7 +630,7 @@ class ContractService
             'campus_id' => $contract->campus_id,
             'job_grade' => $contract->job_grade,
             'payroll_scheme' => match ($contract->contract_type) {
-                'permanent', 'contract' => 'employee',
+                'permanent', 'contract', 'probation' => 'employee',
                 'volunteer' => 'unpaid',
                 'intern' => 'stipend',
                 'consultancy' => 'withholding',

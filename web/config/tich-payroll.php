@@ -42,11 +42,12 @@ return [
     ],
 
     /*
-     | Permanent and fixed-term contract employees: PAYE, NSSF, SHA/SHIF, and Affordable Housing Levy.
+     | Permanent, fixed-term contract, and probation employees: PAYE, NSSF, SHA/SHIF, and Affordable Housing Levy.
      */
     'employee_statutory_employment_categories' => [
         'permanent',
         'contract',
+        'probation',
     ],
 
     'withholding_employment_categories' => [
