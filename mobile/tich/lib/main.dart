@@ -9,6 +9,7 @@ import 'bloc/auth/auth_bloc.dart';
 import 'bloc/auth/auth_event.dart';
 import 'bloc/auth/auth_state.dart';
 import 'data/api_client.dart';
+import 'data/mobile_app_update.dart';
 import 'data/auth_repository.dart';
 import 'data/auth_token_store.dart';
 import 'data/tich_api_scope.dart';
@@ -43,6 +44,7 @@ Future<void> main() async {
   PaintingBinding.instance.imageCache.maximumSize = 48;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 24 << 20;
   await AppSettings.instance.load();
+  await MobileAppUpdateBootstrap.prewarm();
   runApp(const TichApp());
   WidgetsBinding.instance.addPostFrameCallback((_) {
     // Theme/font warmup is not needed for the first splash frame.

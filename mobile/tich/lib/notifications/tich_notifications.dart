@@ -12,6 +12,7 @@ import 'package:uuid/uuid.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../data/api_client.dart';
+import '../data/mobile_app_auto_update.dart';
 import '../data/tich_cold_start.dart';
 import '../data/tich_power_policy.dart';
 import '../sync/tich_background_sync.dart';
@@ -23,6 +24,7 @@ const _channelName = 'TICH Alerts';
 const _syncTask = 'tich.notification.sync';
 const _clockInRefreshTask = 'tich.clockin.refresh';
 const _fieldSyncTask = tichFieldSyncTask;
+const _appUpdatePrefetchTask = 'tich.app.update.prefetch';
 const _deviceIdKey = 'tich_push_device_id';
 const _shownIdsKey = 'tich_shown_notification_ids';
 const _lastClockInNudgeKey = 'tich_last_clockin_nudge_ms';
@@ -42,6 +44,18 @@ void tichNotificationDispatcherCallback() {
     if (task == _fieldSyncTask) {
       final client = ApiClient();
       await TichBackgroundSync.instance.tryFlush(client, force: true);
+    }
+    if (task == _appUpdatePrefetchTask) {
+      await MobileAppAutoUpdate.backgroundPrefetchAndNotify(
+        showNotification: ({required title, required body}) async {
+          await TichNotifications.instance.showPopup(
+            id: MobileAppAutoUpdate.notificationId,
+            title: title,
+            body: body,
+            payload: appUpdateNotificationPayload,
+          );
+        },
+      );
     }
     return true;
   });
@@ -217,6 +231,16 @@ class TichNotifications {
         existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
         constraints: Constraints(
           networkType: NetworkType.connected,
+          requiresBatteryNotLow: true,
+        ),
+      );
+      await Workmanager().registerPeriodicTask(
+        'tich-app-update-prefetch',
+        _appUpdatePrefetchTask,
+        frequency: const Duration(hours: 12),
+        existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+        constraints: Constraints(
+          networkType: NetworkType.unmetered,
           requiresBatteryNotLow: true,
         ),
       );

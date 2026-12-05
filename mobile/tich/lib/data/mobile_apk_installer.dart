@@ -24,17 +24,35 @@ class MobileApkInstaller {
       throw StateError('In-app APK install is only supported on Android.');
     }
 
-    await _ensureInstallPermission();
-
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/tich-mobile-update.apk');
-    if (file.existsSync()) {
-      await file.delete();
+    await downloadApkToFile(downloadUrl: downloadUrl, destination: file);
+    await installApkFile(file);
+  }
+
+  Future<void> downloadApkToFile({
+    required String downloadUrl,
+    required File destination,
+    void Function(double progress)? onProgress,
+  }) async {
+    if (!supported) {
+      throw StateError('In-app APK install is only supported on Android.');
     }
 
+    if (destination.existsSync()) {
+      await destination.delete();
+    }
+    if (destination.parent.existsSync() == false) {
+      await destination.parent.create(recursive: true);
+    }
+
+    final uri = Uri.parse(downloadUrl);
+    final request = http.Request('GET', uri)
+      ..headers['Accept'] = 'application/vnd.android.package-archive';
+
     final response = await _client
-        .get(Uri.parse(downloadUrl))
-        .timeout(const Duration(minutes: 10));
+        .send(request)
+        .timeout(const Duration(minutes: 15));
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(
@@ -43,7 +61,37 @@ class MobileApkInstaller {
       );
     }
 
-    await file.writeAsBytes(response.bodyBytes, flush: true);
+    final total = response.contentLength ?? 0;
+    var received = 0;
+    final sink = destination.openWrite();
+    try {
+      await for (final chunk in response.stream) {
+        received += chunk.length;
+        sink.add(chunk);
+        if (total > 0) {
+          onProgress?.call(received / total);
+        } else if (received > 0) {
+          onProgress?.call(0);
+        }
+      }
+    } finally {
+      await sink.close();
+    }
+
+    if (total > 0) {
+      onProgress?.call(1);
+    }
+  }
+
+  Future<void> installApkFile(File file) async {
+    if (!supported) {
+      throw StateError('In-app APK install is only supported on Android.');
+    }
+    if (!file.existsSync()) {
+      throw ApiException('Update file not found.');
+    }
+
+    await _ensureInstallPermission();
 
     try {
       await _channel.invokeMethod<void>('installApk', {'path': file.path});

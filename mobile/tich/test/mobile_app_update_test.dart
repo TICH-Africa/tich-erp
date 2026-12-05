@@ -18,4 +18,18 @@ void main() {
       isFalse,
     );
   });
+
+  test('parses 426 blocked body into requirement', () {
+    final requirement = mobileAppReleaseRequirementFromBlockedBody({
+      'code': 'mobile_app_update_required',
+      'mobile_app_update_required': true,
+      'required_build_number': 4,
+      'required_version_label': '1.0.3',
+      'download_page_url': 'https://tich.africa/mobile-app',
+      'download_direct_url': 'https://tich.africa/mobile-app/download/android',
+    });
+    expect(requirement, isNotNull);
+    expect(requirement!.buildNumber, 4);
+    expect(requirement.versionLabel, '1.0.3');
+  });
 }

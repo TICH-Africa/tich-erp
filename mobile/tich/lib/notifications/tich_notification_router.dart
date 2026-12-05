@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/auth/auth_bloc.dart';
 import '../bloc/auth/auth_state.dart';
+import '../data/mobile_app_auto_update.dart';
 import '../data/employee_api.dart';
 import '../data/staff_api.dart';
 import '../data/tich_api_scope.dart';
@@ -198,6 +199,10 @@ class TichNotificationRouter {
   }
 
   TichDeepLink? _parsePayload(String raw) {
+    if (raw == appUpdateNotificationPayload) {
+      MobileAppAutoUpdate.installQueuedFromNotification = true;
+      return null;
+    }
     if (raw == 'attendance') {
       return const TichDeepLink(TichDeepLinkTarget.employeeAttendance);
     }

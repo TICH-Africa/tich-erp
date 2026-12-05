@@ -9,6 +9,7 @@ import 'package:http_parser/http_parser.dart';
 import '../config/api_config.dart';
 import '../config/mobile_client.dart';
 import 'auth_token_store.dart';
+import 'mobile_app_update.dart';
 import 'tich_cold_start.dart';
 import 'tich_realtime_signals.dart';
 
@@ -28,6 +29,24 @@ class ApiException implements Exception {
 
   @override
   String toString() => message;
+}
+
+void _notifyMobileAppUpdateRequired(String responseBody) {
+  final parsed = _decodeJsonMap(responseBody);
+  if (parsed != null) {
+    MobileAppUpdateBootstrap.ingestServerUpdateBlock(parsed);
+  } else {
+    MobileAppUpdateBootstrap.onServerRejectedOutdatedClient();
+  }
+}
+
+Map<String, dynamic>? _decodeJsonMap(String body) {
+  try {
+    final decoded = jsonDecode(body);
+    if (decoded is Map<String, dynamic>) return decoded;
+    if (decoded is Map) return Map<String, dynamic>.from(decoded);
+  } catch (_) {}
+  return null;
 }
 
 /// Plain words for a failure a screen shows.
@@ -200,11 +219,15 @@ class ApiClient {
         return response.bodyBytes;
       }
       final message = _messageFromErrorBody(response.statusCode, response.body);
-      throw ApiException(
+      final exception = ApiException(
         message ?? 'Request failed (${response.statusCode})',
         statusCode: response.statusCode,
         errorCode: _errorCodeFromBody(response.body),
       );
+      if (exception.isMobileAppUpdateRequired) {
+        _notifyMobileAppUpdateRequired(response.body);
+      }
+      throw exception;
     } finally {
       _releaseColdGetSlot();
     }
@@ -449,11 +472,15 @@ class ApiClient {
       return body;
     }
 
-    throw ApiException(
+    final exception = ApiException(
       body['message']?.toString() ?? 'Request failed (${response.statusCode})',
       statusCode: response.statusCode,
       errorCode: body['code']?.toString(),
     );
+    if (exception.isMobileAppUpdateRequired) {
+      _notifyMobileAppUpdateRequired(response.body);
+    }
+    throw exception;
   }
 }
 
