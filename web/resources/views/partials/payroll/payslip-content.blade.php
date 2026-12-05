@@ -16,70 +16,48 @@
     $payeePhotoPlaceholderStyle = ! empty($forPdf)
         ? 'width:4cm;height:4cm;min-width:4cm;min-height:4cm;max-width:4cm;max-height:4cm;display:block;text-align:center;line-height:4cm;font-size:14pt;font-weight:bold;color:#4b5563;background:#e5e7eb;border:0.6pt solid #d1d5db;'
         : '';
+
+    $payeeFields = [
+        ['label' => 'PAYEE', 'value' => $breakdown['employee_name'] ?? 'Staff member'],
+        ['label' => 'Reference no.', 'value' => $breakdown['employee_number'] ?? '-'],
+        ['label' => 'Pay period', 'value' => $payPeriod ?? now()->format('F Y')],
+    ];
+    if ($isStipend) {
+        $payeeFields[] = ['label' => 'Scheme', 'value' => 'Intern'];
+    } elseif ($isWithholding) {
+        $withholdingRateLabel = rtrim(rtrim(number_format($breakdown['withholding_rate'] ?? 0, 2), '0'), '.');
+        $payeeFields[] = ['label' => 'Scheme', 'value' => 'Withholding '.$withholdingRateLabel.'%'];
+    }
+    $payeeFields[] = ['label' => 'KRA PIN', 'value' => $payeeStaff?->kra_pin ?: '—'];
+    $payeeFields[] = ['label' => 'ID no.', 'value' => $payeeStaff?->national_id_number ?: '—'];
+    $payeeFields[] = ['label' => 'Personal email', 'value' => $payeeStaff?->primary_email ?: '—'];
+    $payeeFields[] = ['label' => 'Phone number', 'value' => $payeeStaff?->phone_number ?: '—'];
+
+    $payeeFieldRows = array_chunk($payeeFields, 3);
+    $lastRowIndex = count($payeeFieldRows) - 1;
+    while (count($payeeFieldRows[$lastRowIndex]) < 3) {
+        $payeeFieldRows[$lastRowIndex][] = null;
+    }
 @endphp
 
 <div class="tich-payslip">
-    <div class="tich-payslip__payee">
-        <div class="tich-payslip__payee-photo" aria-hidden="true"@if ($payeePhotoBoxStyle !== '') style="{{ $payeePhotoBoxStyle }}"@endif>
-            @if ($payeePhotoSrc)
-                <img
-                    src="{{ $payeePhotoSrc }}"
-                    alt=""
-                    @if ($payeePhotoImgStyle !== '')
-                        style="{{ $payeePhotoImgStyle }}"
-                    @endif
-                >
-            @else
-                <span
-                    class="tich-payslip__payee-photo-placeholder"
-                    @if ($payeePhotoPlaceholderStyle !== '')
-                        style="{{ $payeePhotoPlaceholderStyle }}"
-                    @endif
-                >{{ $payeeStaff?->initials() ?: '—' }}</span>
-            @endif
+    @if (! empty($forPdf))
+        <table class="tich-payslip__payee tich-payslip__payee--pdf" width="100%" cellspacing="0" cellpadding="0">
+            <tr>
+                <td class="tich-payslip__payee-photo-cell" width="40mm" style="width:4cm;vertical-align:top;padding:5pt 6pt 5pt 7pt;">
+                    @include('partials.payroll.payslip-payee-photo')
+                </td>
+                <td class="tich-payslip__payee-fields-cell" style="vertical-align:top;padding:5pt 7pt 5pt 0;">
+                    @include('partials.payroll.payslip-payee-fields')
+                </td>
+            </tr>
+        </table>
+    @else
+        <div class="tich-payslip__payee">
+            @include('partials.payroll.payslip-payee-photo')
+            @include('partials.payroll.payslip-payee-fields')
         </div>
-        <div class="tich-payslip__payee-fields">
-            <div>
-                <span class="tich-payslip__label">PAYEE</span>
-                <strong>{{ $breakdown['employee_name'] ?? 'Staff member' }}</strong>
-            </div>
-            <div>
-                <span class="tich-payslip__label">Reference no.</span>
-                <strong>{{ $breakdown['employee_number'] ?? '-' }}</strong>
-            </div>
-            <div>
-                <span class="tich-payslip__label">Pay period</span>
-                <strong>{{ $payPeriod ?? now()->format('F Y') }}</strong>
-            </div>
-            @if ($isStipend)
-                <div>
-                    <span class="tich-payslip__label">Scheme</span>
-                    <strong>Intern</strong>
-                </div>
-            @elseif ($isWithholding)
-                <div>
-                    <span class="tich-payslip__label">Scheme</span>
-                    <strong>Withholding {{ rtrim(rtrim(number_format($breakdown['withholding_rate'] ?? 0, 2), '0'), '.') }}%</strong>
-                </div>
-            @endif
-            <div>
-                <span class="tich-payslip__label">KRA PIN</span>
-                <strong>{{ $payeeStaff?->kra_pin ?: '—' }}</strong>
-            </div>
-            <div>
-                <span class="tich-payslip__label">ID no.</span>
-                <strong>{{ $payeeStaff?->national_id_number ?: '—' }}</strong>
-            </div>
-            <div>
-                <span class="tich-payslip__label">Personal email</span>
-                <strong>{{ $payeeStaff?->primary_email ?: '—' }}</strong>
-            </div>
-            <div>
-                <span class="tich-payslip__label">Phone number</span>
-                <strong>{{ $payeeStaff?->phone_number ?: '—' }}</strong>
-            </div>
-        </div>
-    </div>
+    @endif
 
     <div class="tich-payslip__grid">
         <section class="tich-payslip__panel">
