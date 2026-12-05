@@ -450,8 +450,8 @@ body {
 
 .tich-payslip__payee-photo {
     flex: 0 0 auto;
-    width: 4cm;
-    height: 4cm;
+    width: 3cm;
+    height: 3cm;
     overflow: hidden;
     border: 1px solid var(--tich-doc-border);
     background: #e5e7eb;
@@ -461,15 +461,15 @@ body {
 }
 
 .tich-payslip__payee-photo img {
-    width: 4cm;
-    height: 4cm;
+    width: 3cm;
+    height: 3cm;
     object-fit: cover;
     display: block;
 }
 
 .tich-payslip__payee-photo-placeholder {
-    width: 4cm;
-    height: 4cm;
+    width: 3cm;
+    height: 3cm;
     display: flex;
     align-items: center;
     justify-content: center;

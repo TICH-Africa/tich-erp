@@ -8,13 +8,13 @@
     $payslipTaxableIncome = \App\Support\PayrollDeductionDisplay::payslipTaxableIncomeDisplay($breakdown);
     // mPDF respects inline mm/cm on images more reliably than stylesheet-only rules.
     $payeePhotoBoxStyle = ! empty($forPdf)
-        ? 'width:4cm;height:4cm;min-width:4cm;min-height:4cm;max-width:4cm;max-height:4cm;'
+        ? 'width:3cm;height:3cm;min-width:3cm;min-height:3cm;max-width:3cm;max-height:3cm;'
         : '';
     $payeePhotoImgStyle = ! empty($forPdf)
-        ? 'width:4cm;height:4cm;min-width:4cm;min-height:4cm;max-width:4cm;max-height:4cm;object-fit:cover;display:block;border:0.6pt solid #d1d5db;'
+        ? 'width:3cm;height:3cm;min-width:3cm;min-height:3cm;max-width:3cm;max-height:3cm;object-fit:cover;display:block;border:0.6pt solid #d1d5db;'
         : '';
     $payeePhotoPlaceholderStyle = ! empty($forPdf)
-        ? 'width:4cm;height:4cm;min-width:4cm;min-height:4cm;max-width:4cm;max-height:4cm;display:block;text-align:center;line-height:4cm;font-size:14pt;font-weight:bold;color:#4b5563;background:#e5e7eb;border:0.6pt solid #d1d5db;'
+        ? 'width:3cm;height:3cm;min-width:3cm;min-height:3cm;max-width:3cm;max-height:3cm;display:block;text-align:center;line-height:3cm;font-size:12pt;font-weight:bold;color:#4b5563;background:#e5e7eb;border:0.6pt solid #d1d5db;'
         : '';
 
     $payeeFields = [
@@ -46,7 +46,7 @@
     @if (! empty($forPdf))
         <table class="tich-payslip__payee tich-payslip__payee--pdf" width="100%" cellspacing="0" cellpadding="0">
             <tr>
-                <td class="tich-payslip__payee-photo-cell" width="40mm" style="width:4cm;vertical-align:top;padding:5pt 6pt 5pt 7pt;">
+                <td class="tich-payslip__payee-photo-cell" width="30mm" style="width:3cm;vertical-align:top;padding:5pt 6pt 5pt 7pt;">
                     @include('partials.payroll.payslip-payee-photo')
                 </td>
                 <td class="tich-payslip__payee-fields-cell" style="vertical-align:top;padding:5pt 7pt 5pt 4pt;">
