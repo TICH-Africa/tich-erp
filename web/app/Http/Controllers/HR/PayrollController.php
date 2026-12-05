@@ -402,7 +402,10 @@ class PayrollController extends Controller
             ]);
         }
 
-        return $this->printDocuments->render($this->printView(), $this->documentData($breakdown));
+        return $this->printDocuments->render($this->printView(), $this->documentData(
+            $breakdown,
+            payeeStaff: $this->payeeStaffForReport($request),
+        ));
     }
 
     public function reportPdf(Request $request): StreamedResponse
@@ -415,7 +418,7 @@ class PayrollController extends Controller
 
         return $this->printDocuments->downloadPdf(
             $this->printView(),
-            $this->documentData($breakdown, includeActions: false),
+            $this->documentData($breakdown, includeActions: false, payeeStaff: $this->payeeStaffForReport($request)),
             'payroll-'.$slug.'.pdf',
             'portrait',
             $this->printDocuments->payslipPdfOptions(),
@@ -533,7 +536,7 @@ class PayrollController extends Controller
      * @param  array<string, mixed>  $breakdown
      * @return array<string, mixed>
      */
-    private function documentData(array $breakdown, bool $includeActions = true): array
+    private function documentData(array $breakdown, bool $includeActions = true, ?Staff $payeeStaff = null): array
     {
         $payPeriod = now()->format('F Y');
         $isWithholding = ($breakdown['payroll_scheme'] ?? 'employee') === 'withholding';
@@ -547,10 +550,27 @@ class PayrollController extends Controller
             'metaRows' => [],
             'breakdown' => $breakdown,
             'payPeriod' => $payPeriod,
+            'payeeStaff' => $payeeStaff,
             'hideActions' => ! $includeActions,
             'backUrl' => route($this->routePrefix().'.index'),
             'pdfUrl' => route($this->routePrefix().'.report.pdf', request()->query()),
         ] + $this->printDocuments->payslipViewData();
+    }
+
+    private function payeeStaffForReport(Request $request): ?Staff
+    {
+        if ($request->filled('staff_id')) {
+            return Staff::query()->excludePlatformOperators()->find($request->input('staff_id'));
+        }
+
+        if ($request->filled('payroll_item_id')) {
+            return \App\Models\PayrollItem::query()
+                ->with('staff')
+                ->find($request->input('payroll_item_id'))
+                ?->staff;
+        }
+
+        return null;
     }
 
     /**

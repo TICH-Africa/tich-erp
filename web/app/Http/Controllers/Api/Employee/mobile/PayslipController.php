@@ -91,6 +91,7 @@ class PayslipController extends Controller
                 'metaRows' => [],
                 'breakdown' => $breakdown,
                 'payPeriod' => $period,
+                'payeeStaff' => $staff,
                 'hideActions' => true,
             ], $this->printDocuments->payslipViewData()),
             'payslip-'.$slug.'.pdf',

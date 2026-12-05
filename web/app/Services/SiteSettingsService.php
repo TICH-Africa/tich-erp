@@ -138,6 +138,8 @@ class SiteSettingsService
             'short_name' => $meta['short_name'],
             'tagline' => $meta['tagline'] ?: ($defaults['tagline'] ?? ''),
             'address' => $this->primaryPhysicalAddress(),
+            'phone' => $this->primaryContactPhone(),
+            'email' => $this->primaryContactEmail(),
             'copyright' => $meta['copyright'],
             'website' => $meta['website'] ?: ($defaults['website'] ?? ''),
             'logo_src' => $this->documentLogoSrc($forPdf),
@@ -329,6 +331,48 @@ class SiteSettingsService
             ->firstWhere('channel_type', 'physical_address');
 
         return $address['display_value'] ?? $address['value'] ?? 'Kisumu, Kenya';
+    }
+
+    private function primaryContactPhone(): string
+    {
+        if ($this->hasTable('contact_channels')) {
+            $channel = ContactChannel::query()
+                ->where('is_active', 1)
+                ->where('channel_type', 'phone')
+                ->orderByDesc('is_primary')
+                ->orderBy('display_order')
+                ->first();
+
+            if ($channel) {
+                return $channel->display_value ?: (string) $channel->value;
+            }
+        }
+
+        $phone = collect(config('tich-navigation.contact', []))
+            ->firstWhere('channel_type', 'phone');
+
+        return $phone['display_value'] ?? $phone['value'] ?? '';
+    }
+
+    private function primaryContactEmail(): string
+    {
+        if ($this->hasTable('contact_channels')) {
+            $channel = ContactChannel::query()
+                ->where('is_active', 1)
+                ->where('channel_type', 'email')
+                ->orderByDesc('is_primary')
+                ->orderBy('display_order')
+                ->first();
+
+            if ($channel) {
+                return $channel->display_value ?: (string) $channel->value;
+            }
+        }
+
+        $email = collect(config('tich-navigation.contact', []))
+            ->firstWhere('channel_type', 'email');
+
+        return $email['display_value'] ?? $email['value'] ?? '';
     }
 
     public function storePublicUpload(?UploadedFile $file, string $directory): ?string

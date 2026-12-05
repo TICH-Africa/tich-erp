@@ -10,7 +10,20 @@
     @endif
     <div>
         <p class="tich-doc-letterhead__name">{{ $institution['name'] ?? 'TICH in Africa' }}</p>
-        @if (empty($compactPayslip))
+        @if (! empty($compactPayslip))
+            <hr class="tich-doc-letterhead__rule">
+            <div class="tich-doc-letterhead__contact">
+                @if (! empty($institution['address']))
+                    <p>{{ $institution['address'] }}</p>
+                @endif
+                @if (! empty($institution['phone']))
+                    <p>Tel: {{ $institution['phone'] }}</p>
+                @endif
+                @if (! empty($institution['email']))
+                    <p>Email: {{ $institution['email'] }}</p>
+                @endif
+            </div>
+        @else
             <p class="tich-doc-letterhead__tagline">{{ $institution['tagline'] ?? '' }}</p>
             @if (! empty($institution['address']))
                 <p class="tich-doc-letterhead__address">{{ $institution['address'] }}</p>

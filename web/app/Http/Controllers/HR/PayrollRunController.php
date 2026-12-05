@@ -117,6 +117,7 @@ class PayrollRunController extends Controller
 
     public function itemPayslip(PayrollItem $payrollItem): View
     {
+        $payrollItem->load('staff');
         $breakdown = $payrollItem->breakdown();
         abort_if($breakdown === [], 404);
 
@@ -131,6 +132,7 @@ class PayrollRunController extends Controller
             'metaRows' => [],
             'breakdown' => $breakdown,
             'payPeriod' => $run?->periodLabel() ?? now()->format('F Y'),
+            'payeeStaff' => $payrollItem->staff,
             'hideActions' => false,
             'backUrl' => route($this->routePrefix().'.show', $payrollItem->payroll_run_id),
             'pdfUrl' => route($this->routePrefix().'.item.payslip.pdf', $payrollItem),
@@ -139,6 +141,7 @@ class PayrollRunController extends Controller
 
     public function itemPayslipPdf(PayrollItem $payrollItem): StreamedResponse
     {
+        $payrollItem->load('staff');
         $breakdown = $payrollItem->breakdown();
         abort_if($breakdown === [], 404);
 
@@ -154,6 +157,7 @@ class PayrollRunController extends Controller
                 'metaRows' => [],
                 'breakdown' => $breakdown,
                 'payPeriod' => $run?->periodLabel() ?? now()->format('F Y'),
+                'payeeStaff' => $payrollItem->staff,
                 'hideActions' => true,
             ], $this->printDocuments->payslipViewData()),
             'payslip-'.$slug.'.pdf',

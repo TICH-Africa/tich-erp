@@ -425,6 +425,28 @@ body {
     font-size: 0.68rem;
 }
 
+.tich-payslip-page .tich-doc-letterhead__rule {
+    border: 0;
+    border-top: 1px solid var(--tich-doc-border);
+    margin: 0.45rem 0 0.35rem;
+}
+
+.tich-payslip-page .tich-doc-letterhead__contact {
+    font-size: 0.72rem;
+    font-weight: normal;
+    color: #374151;
+    line-height: 1.35;
+}
+
+.tich-payslip-page .tich-doc-letterhead__contact p {
+    margin: 0.1rem 0;
+}
+
+.tich-payslip__employee--details {
+    margin-top: -0.25rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .tich-payslip-page .tich-doc-title-block {
     margin: 0.5rem 0 0.75rem;
 }

@@ -37,6 +37,10 @@ body.tich-payslip-page .tich-doc-sheet { max-width: none; padding: 0; margin: 0;
 body.tich-payslip-page .tich-doc-letterhead { margin-bottom: 6pt; padding-bottom: 5pt; border-bottom-width: 2pt; }
 body.tich-payslip-page .tich-doc-letterhead__logo { max-height: 34pt; max-width: 90pt; }
 body.tich-payslip-page .tich-doc-letterhead__name { font-size: 11pt; margin: 0; }
+body.tich-payslip-page .tich-doc-letterhead__rule { border: 0; border-top: 0.5pt solid #cbd5e1; margin: 4pt 0 3pt; }
+body.tich-payslip-page .tich-doc-letterhead__contact { font-size: 7pt; font-weight: normal; color: #374151; line-height: 1.35; }
+body.tich-payslip-page .tich-doc-letterhead__contact p { margin: 1pt 0; }
+body.tich-payslip-page .tich-payslip__employee--details { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: -2pt; }
 body.tich-payslip-page .tich-doc-title-block { margin-bottom: 6pt; }
 body.tich-payslip-page .tich-doc-title-block h1 { font-size: 11pt; margin: 0; }
 body.tich-payslip-page .tich-doc-title-block__ref { font-size: 7pt; margin: 2pt 0 0; color: #6b7280; }
