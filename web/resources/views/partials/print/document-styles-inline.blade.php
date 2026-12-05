@@ -40,9 +40,13 @@ body.tich-payslip-page .tich-doc-letterhead__name { font-size: 11pt; margin: 0; 
 body.tich-payslip-page .tich-doc-letterhead__rule { border: 0; border-top: 0.5pt solid #cbd5e1; margin: 4pt 0 3pt; }
 body.tich-payslip-page .tich-doc-letterhead__contact-line { font-size: 7pt; font-weight: normal; color: #374151; line-height: 1.35; margin: 0; }
 body.tich-payslip-page .tich-payslip__payee { overflow: hidden; padding: 5pt 7pt; border: 0.8pt solid #d1d5db; background: #f8fafc; }
-body.tich-payslip-page .tich-payslip__payee-photo { float: left; width: 4cm; height: 4cm; margin: 0 6pt 0 0; overflow: hidden; }
-body.tich-payslip-page .tich-payslip__payee-photo img { width: 4cm; height: 4cm; object-fit: cover; display: block; border: 0.6pt solid #d1d5db; }
-body.tich-payslip-page .tich-payslip__payee-photo-placeholder { width: 4cm; height: 4cm; object-fit: cover; display: block; border: 0.6pt solid #d1d5db; text-align: center; line-height: 4cm; font-size: 14pt; font-weight: bold; color: #4b5563; background: #e5e7eb; }
+body.tich-payslip-page .tich-payslip__payee-photo { float: left; width: 4cm; height: 4cm; min-width: 4cm; min-height: 4cm; max-width: 4cm; max-height: 4cm; margin: 0 6pt 0 0; overflow: hidden; }
+body.tich-payslip-page .tich-payslip__payee-photo img { width: 4cm; height: 4cm; min-width: 4cm; min-height: 4cm; max-width: 4cm; max-height: 4cm; object-fit: cover; display: block; border: 0.6pt solid #d1d5db; }
+body.tich-payslip-page .tich-payslip__payee-photo-placeholder { width: 4cm; height: 4cm; min-width: 4cm; min-height: 4cm; max-width: 4cm; max-height: 4cm; display: block; border: 0.6pt solid #d1d5db; text-align: center; line-height: 4cm; font-size: 14pt; font-weight: bold; color: #4b5563; background: #e5e7eb; }
+/* 40mm = 4cm — explicit mm helps mPDF size downloaded payslip photos */
+body.tich-payslip-page .tich-payslip__payee-photo,
+body.tich-payslip-page .tich-payslip__payee-photo img,
+body.tich-payslip-page .tich-payslip__payee-photo-placeholder { width: 40mm; height: 40mm; min-width: 40mm; min-height: 40mm; max-width: 40mm; max-height: 40mm; }
 body.tich-payslip-page .tich-payslip__payee-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4pt 8pt; }
 body.tich-payslip-page .tich-doc-title-block { margin-bottom: 6pt; }
 body.tich-payslip-page .tich-doc-title-block h1 { font-size: 11pt; margin: 0; }

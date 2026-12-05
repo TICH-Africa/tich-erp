@@ -6,15 +6,36 @@
     $payslipDeductionLines = \App\Support\PayrollDeductionDisplay::payslipLines($breakdown);
     $payslipTotalDeductions = \App\Support\PayrollDeductionDisplay::payslipTotalDeductionsDisplay($breakdown);
     $payslipTaxableIncome = \App\Support\PayrollDeductionDisplay::payslipTaxableIncomeDisplay($breakdown);
+    // mPDF respects inline mm/cm on images more reliably than stylesheet-only rules.
+    $payeePhotoBoxStyle = ! empty($forPdf)
+        ? 'width:4cm;height:4cm;min-width:4cm;min-height:4cm;max-width:4cm;max-height:4cm;'
+        : '';
+    $payeePhotoImgStyle = ! empty($forPdf)
+        ? 'width:4cm;height:4cm;min-width:4cm;min-height:4cm;max-width:4cm;max-height:4cm;object-fit:cover;display:block;border:0.6pt solid #d1d5db;'
+        : '';
+    $payeePhotoPlaceholderStyle = ! empty($forPdf)
+        ? 'width:4cm;height:4cm;min-width:4cm;min-height:4cm;max-width:4cm;max-height:4cm;display:block;text-align:center;line-height:4cm;font-size:14pt;font-weight:bold;color:#4b5563;background:#e5e7eb;border:0.6pt solid #d1d5db;'
+        : '';
 @endphp
 
 <div class="tich-payslip">
     <div class="tich-payslip__payee">
-        <div class="tich-payslip__payee-photo" aria-hidden="true">
+        <div class="tich-payslip__payee-photo" aria-hidden="true"@if ($payeePhotoBoxStyle !== '') style="{{ $payeePhotoBoxStyle }}"@endif>
             @if ($payeePhotoSrc)
-                <img src="{{ $payeePhotoSrc }}" alt="">
+                <img
+                    src="{{ $payeePhotoSrc }}"
+                    alt=""
+                    @if ($payeePhotoImgStyle !== '')
+                        style="{{ $payeePhotoImgStyle }}"
+                    @endif
+                >
             @else
-                <span class="tich-payslip__payee-photo-placeholder">{{ $payeeStaff?->initials() ?: '—' }}</span>
+                <span
+                    class="tich-payslip__payee-photo-placeholder"
+                    @if ($payeePhotoPlaceholderStyle !== '')
+                        style="{{ $payeePhotoPlaceholderStyle }}"
+                    @endif
+                >{{ $payeeStaff?->initials() ?: '—' }}</span>
             @endif
         </div>
         <div class="tich-payslip__payee-fields">
