@@ -770,6 +770,22 @@ class RBACService
     }
 
     /**
+     * Recipients for administration compliance / licence expiry alerts.
+     *
+     * @return list<int>
+     */
+    public function administrationNotifierUserIds(bool $includeExecutives = true): array
+    {
+        $roles = ['Administration Manager', 'Assistant Administrator'];
+
+        if ($includeExecutives) {
+            $roles = array_merge($roles, ['Super Admin', 'CEO']);
+        }
+
+        return $this->activeUserIdsWithRoles($roles);
+    }
+
+    /**
      * One HR Manager contact for employee-facing copy (named role only).
      */
     public function primaryHrManagerStaff(): ?Staff

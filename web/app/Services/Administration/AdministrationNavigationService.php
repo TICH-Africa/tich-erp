@@ -75,7 +75,7 @@ class AdministrationNavigationService
                 'open' => request()->routeIs('administration.statutory.*'),
                 'active' => request()->routeIs('administration.statutory.*'),
                 'items' => [
-                    $this->item('Statutory tracking', 'file-text', route('administration.statutory.index'), request()->routeIs('administration.statutory.*'), 'statutory'),
+                    $this->item('Compliance calendar', 'calendar', route('administration.statutory.index'), request()->routeIs('administration.statutory.*'), 'statutory'),
                 ],
             ],
             [

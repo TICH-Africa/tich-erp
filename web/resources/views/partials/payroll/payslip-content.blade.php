@@ -33,7 +33,7 @@
     $payeeFields[] = ['label' => 'Personal email', 'value' => $payeeStaff?->primary_email ?: '—'];
     $payeeFields[] = ['label' => 'Phone number', 'value' => $payeeStaff?->phone_number ?: '—'];
 
-    $payeeFieldRows = array_chunk($payeeFields, 3);
+    $payeeFieldRows = array_chunk($payeeFields, 2);
     $lastRowIndex = count($payeeFieldRows) - 1;
     while (count($payeeFieldRows[$lastRowIndex]) < 3) {
         $payeeFieldRows[$lastRowIndex][] = null;
@@ -47,7 +47,7 @@
                 <td class="tich-payslip__payee-photo-cell" width="40mm" style="width:4cm;vertical-align:top;padding:5pt 6pt 5pt 7pt;">
                     @include('partials.payroll.payslip-payee-photo')
                 </td>
-                <td class="tich-payslip__payee-fields-cell" style="vertical-align:top;padding:5pt 7pt 5pt 0;">
+                <td class="tich-payslip__payee-fields-cell" style="vertical-align:middle;padding:4pt 7pt 4pt 0;">
                     @include('partials.payroll.payslip-payee-fields')
                 </td>
             </tr>

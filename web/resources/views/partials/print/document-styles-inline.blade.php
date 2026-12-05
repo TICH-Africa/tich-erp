@@ -48,9 +48,10 @@ body.tich-payslip-page .tich-payslip__payee-photo-placeholder { width: 4cm; heig
 body.tich-payslip-page .tich-payslip__payee-photo,
 body.tich-payslip-page .tich-payslip__payee-photo img,
 body.tich-payslip-page .tich-payslip__payee-photo-placeholder { width: 40mm; height: 40mm; min-width: 40mm; min-height: 40mm; max-width: 40mm; max-height: 40mm; }
-body.tich-payslip-page .tich-payslip__payee-fields-table { width: 100%; border: 0; border-collapse: collapse; }
-body.tich-payslip-page .tich-payslip__payee-fields-table .tich-payslip__label { display: block; font-size: 6pt; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; margin-bottom: 1pt; }
-body.tich-payslip-page .tich-payslip__payee-fields-table strong { font-size: 7.5pt; }
+body.tich-payslip-page .tich-payslip__payee-fields-cell { vertical-align: middle; }
+body.tich-payslip-page .tich-payslip__payee-fields-table { width: 100%; border: 0; border-collapse: collapse; height: 4cm; }
+body.tich-payslip-page .tich-payslip__payee-fields-table .tich-payslip__label { display: block; font-size: 6.5pt; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; margin-bottom: 1.5pt; line-height: 1.2; }
+body.tich-payslip-page .tich-payslip__payee-fields-table strong { display: block; font-size: 8.5pt; line-height: 1.3; font-weight: bold; }
 body.tich-payslip-page .tich-doc-title-block { margin-bottom: 6pt; }
 body.tich-payslip-page .tich-doc-title-block h1 { font-size: 11pt; margin: 0; }
 body.tich-payslip-page .tich-doc-title-block__ref { font-size: 7pt; margin: 2pt 0 0; color: #6b7280; }

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Administration\StatutoryCertification;
 use App\Models\Staff;
 use App\Models\StaffContract;
 use App\Models\StaffProfessionalLicense;
@@ -23,6 +24,7 @@ class CheckExpiryAlerts extends Command
         $this->checkContractExpiry($notifications);
         $this->checkProbationExpiry($notifications);
         $this->checkLicenseExpiry($notifications);
+        $this->checkStatutoryCertificationExpiry($notifications);
 
         $this->info('Expiry alerts check completed.');
     }
@@ -148,6 +150,62 @@ class CheckExpiryAlerts extends Command
                 }
 
                 $this->line("Probation expiry alert sent for {$staff->fullName()} ({$days} days)");
+            }
+        }
+    }
+
+    private function checkStatutoryCertificationExpiry(PlatformNotificationService $notifications): void
+    {
+        if (! Schema::hasTable('admin_statutory_certifications')) {
+            return;
+        }
+
+        $adminUserIds = app(\App\Services\RBACService::class)->administrationNotifierUserIds();
+        if ($adminUserIds === []) {
+            return;
+        }
+
+        $url = route('administration.statutory.index');
+
+        foreach ([14, 7] as $days) {
+            $targetDate = now()->startOfDay()->addDays($days)->toDateString();
+
+            $certifications = StatutoryCertification::query()
+                ->whereNotNull('expires_on')
+                ->whereDate('expires_on', $targetDate)
+                ->get();
+
+            foreach ($certifications as $certification) {
+                $certification->refreshStatus();
+                $certification->save();
+
+                $expiresOn = $certification->expires_on?->format('d M Y') ?? $targetDate;
+                $title = "Compliance certificate expires in {$days} days";
+                $body = sprintf(
+                    '%s (%s) issued by %s expires on %s. Review and renew it in the Administration compliance calendar.',
+                    $certification->title,
+                    $certification->certificate_code,
+                    $certification->authority,
+                    $expiresOn,
+                );
+
+                foreach ($adminUserIds as $userId) {
+                    if ($this->alreadyNotified($userId, 'admin_statutory_certification', (string) $certification->id, $title)) {
+                        continue;
+                    }
+
+                    $notifications->notifyUser(
+                        $userId,
+                        $title,
+                        $body,
+                        'admin_statutory_certification',
+                        (string) $certification->id,
+                        'high',
+                        $url,
+                    );
+                }
+
+                $this->line("Compliance calendar alert ({$days} days) → {$certification->certificate_code}");
             }
         }
     }

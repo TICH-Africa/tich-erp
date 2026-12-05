@@ -23,7 +23,7 @@ class AdministrationSidebarNotificationService
         'approvals' => 'Approval workflow',
         'applications' => 'Application framework',
         'lifecycle' => 'Automated lifecycle',
-        'statutory' => 'Statutory tracking',
+        'statutory' => 'Compliance calendar',
         'inspection' => 'Inspection readiness',
         'planning-funds' => 'Planning & funds',
         'admissions-ops' => 'Admissions ops',

@@ -1,9 +1,9 @@
 @extends('layouts.administration')
 
-@section('title', 'Statutory tracking')
+@section('title', 'Compliance calendar')
 
 @section('administration-content')
-    <x-page-toolbar title="Statutory tracking" meta="Centralized certifications and alignment monitoring">
+    <x-page-toolbar title="Compliance calendar" meta="Licences, certificates, expiry dates, and renewal reminders (14 and 7 days before expiry)">
         <x-slot:actions>
             <button type="button" class="tich-btn tich-btn-primary" data-open-modal="statutory-create-modal">+ Add certificate</button>
         </x-slot:actions>
