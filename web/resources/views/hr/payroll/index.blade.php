@@ -23,6 +23,7 @@
 
     <x-page-toolbar title="Payroll" meta="Monthly salary breakdown for all staff">
         <x-slot:actions>
+            <a href="{{ route('hr.payroll.master-payroll.index') }}" class="tich-btn tich-btn-secondary">Master Payroll</a>
             <a href="{{ route('hr.p9-forms.index') }}" class="tich-btn tich-btn-secondary">P9 Forms</a>
             <a href="{{ route('hr.payroll.runs.index') }}" class="tich-btn tich-btn-primary">Payroll runs</a>
             <a href="{{ route('hr.payroll.settings') }}" class="tich-btn tich-btn-secondary">Tax bands &amp; rates</a>

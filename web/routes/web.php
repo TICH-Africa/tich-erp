@@ -1290,6 +1290,9 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
                 ->middleware('permission:hr.manage_leave')
                 ->name('hr.leave.return');
             Route::get('/payroll', [\App\Http\Controllers\HR\PayrollController::class, 'index'])->name('hr.payroll.index');
+            Route::get('/payroll/master-payroll', [\App\Http\Controllers\HR\MasterPayrollController::class, 'index'])->name('hr.payroll.master-payroll.index');
+            Route::get('/payroll/master-payroll/{payrollRun}', [\App\Http\Controllers\HR\MasterPayrollController::class, 'show'])->name('hr.payroll.master-payroll.show');
+            Route::get('/payroll/master-payroll/{payrollRun}/download', [\App\Http\Controllers\HR\MasterPayrollController::class, 'download'])->name('hr.payroll.master-payroll.download');
             Route::get('/payroll/report', [\App\Http\Controllers\HR\PayrollController::class, 'report'])->name('hr.payroll.report');
             Route::get('/payroll/report/pdf', [\App\Http\Controllers\HR\PayrollController::class, 'reportPdf'])->name('hr.payroll.report.pdf');
             Route::get('/payroll/runs', [\App\Http\Controllers\HR\PayrollRunController::class, 'index'])->name('hr.payroll.runs.index');
