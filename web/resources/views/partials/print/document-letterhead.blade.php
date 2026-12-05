@@ -12,17 +12,16 @@
         <p class="tich-doc-letterhead__name">{{ $institution['name'] ?? 'TICH in Africa' }}</p>
         @if (! empty($compactPayslip))
             <hr class="tich-doc-letterhead__rule">
-            <div class="tich-doc-letterhead__contact">
-                @if (! empty($institution['address']))
-                    <p>{{ $institution['address'] }}</p>
-                @endif
-                @if (! empty($institution['phone']))
-                    <p>Tel: {{ $institution['phone'] }}</p>
-                @endif
-                @if (! empty($institution['email']))
-                    <p>Email: {{ $institution['email'] }}</p>
-                @endif
-            </div>
+            @php
+                $contactLineParts = array_filter([
+                    $institution['address'] ?? null,
+                    ! empty($institution['phone']) ? 'Tel: '.$institution['phone'] : null,
+                    ! empty($institution['email']) ? 'Email: '.$institution['email'] : null,
+                ]);
+            @endphp
+            @if ($contactLineParts !== [])
+                <p class="tich-doc-letterhead__contact-line">{{ implode(' | ', $contactLineParts) }}</p>
+            @endif
         @else
             <p class="tich-doc-letterhead__tagline">{{ $institution['tagline'] ?? '' }}</p>
             @if (! empty($institution['address']))

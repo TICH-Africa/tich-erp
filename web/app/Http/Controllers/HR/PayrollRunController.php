@@ -10,7 +10,6 @@ use App\Services\PrintDocumentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -117,26 +116,13 @@ class PayrollRunController extends Controller
 
     public function itemPayslip(PayrollItem $payrollItem): View
     {
-        $payrollItem->load('staff');
-        $breakdown = $payrollItem->breakdown();
-        abort_if($breakdown === [], 404);
-
-        $run = $payrollItem->run;
-
-        return $this->printDocuments->render($this->printView(), array_merge([
-            'documentTitle' => ($breakdown['payroll_scheme'] ?? 'employee') === 'withholding'
-                ? \App\Support\EmploymentCategory::WITHHOLDING_PAYMENT_STATEMENT_TITLE
-                : 'Monthly Payslip',
-            'documentSubtitle' => ($breakdown['employee_name'] ?? 'Staff member').' · '.$run?->periodLabel(),
-            'documentRef' => $this->printDocuments->documentRef('PAY', $payrollItem->payslip_number),
-            'metaRows' => [],
-            'breakdown' => $breakdown,
-            'payPeriod' => $run?->periodLabel() ?? now()->format('F Y'),
-            'payeeStaff' => $payrollItem->staff,
-            'hideActions' => false,
-            'backUrl' => route($this->routePrefix().'.show', $payrollItem->payroll_run_id),
-            'pdfUrl' => route($this->routePrefix().'.item.payslip.pdf', $payrollItem),
-        ], $this->printDocuments->payslipViewData()));
+        return $this->printDocuments->render(
+            $this->printView(),
+            array_merge(
+                $this->payslipDocumentViewData($payrollItem, includeActions: true),
+                $this->printDocuments->payslipViewData(),
+            ),
+        );
     }
 
     public function itemPayslipPdf(PayrollItem $payrollItem): StreamedResponse
@@ -145,25 +131,79 @@ class PayrollRunController extends Controller
         $breakdown = $payrollItem->breakdown();
         abort_if($breakdown === [], 404);
 
-        $run = $payrollItem->run;
-        $slug = Str::slug($breakdown['employee_name'] ?? 'payslip');
-
         return $this->printDocuments->downloadPdf(
             $this->printView(),
-            array_merge([
-                'documentTitle' => 'Monthly Payslip',
-                'documentSubtitle' => ($breakdown['employee_name'] ?? 'Staff member').' · '.$run?->periodLabel(),
-                'documentRef' => $this->printDocuments->documentRef('PAY', $payrollItem->payslip_number),
-                'metaRows' => [],
-                'breakdown' => $breakdown,
-                'payPeriod' => $run?->periodLabel() ?? now()->format('F Y'),
-                'payeeStaff' => $payrollItem->staff,
-                'hideActions' => true,
-            ], $this->printDocuments->payslipViewData()),
-            'payslip-'.$slug.'.pdf',
+            array_merge(
+                $this->payslipDocumentViewData($payrollItem, includeActions: false),
+                $this->printDocuments->payslipViewData(),
+            ),
+            $this->payslipDownloadFilename($payrollItem, $breakdown),
             'portrait',
             $this->printDocuments->payslipPdfOptions(),
         );
+    }
+
+    public function itemPayslipPdfView(PayrollItem $payrollItem): Response
+    {
+        $payrollItem->load('staff');
+        $breakdown = $payrollItem->breakdown();
+        abort_if($breakdown === [], 404);
+
+        return $this->printDocuments->inlinePdf(
+            $this->printView(),
+            array_merge(
+                $this->payslipDocumentViewData($payrollItem, includeActions: false),
+                $this->printDocuments->payslipViewData(),
+            ),
+            $this->payslipDownloadFilename($payrollItem, $breakdown),
+            'portrait',
+            $this->printDocuments->payslipPdfOptions(),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $breakdown
+     */
+    protected function payslipDownloadFilename(PayrollItem $payrollItem, array $breakdown): string
+    {
+        $run = $payrollItem->run;
+        $month = (int) ($run?->pay_period_month ?? $payrollItem->pay_period_month);
+        $year = (int) ($run?->pay_period_year ?? $payrollItem->pay_period_year);
+
+        return $this->printDocuments->payslipFilename(
+            $breakdown['employee_name'] ?? 'staff',
+            $month,
+            $year,
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function payslipDocumentViewData(PayrollItem $payrollItem, bool $includeActions): array
+    {
+        $payrollItem->loadMissing('staff', 'run');
+        $breakdown = $payrollItem->breakdown();
+        abort_if($breakdown === [], 404);
+
+        $run = $payrollItem->run;
+        $isWithholding = ($breakdown['payroll_scheme'] ?? 'employee') === 'withholding';
+
+        return [
+            'documentTitle' => $isWithholding
+                ? \App\Support\EmploymentCategory::WITHHOLDING_PAYMENT_STATEMENT_TITLE
+                : 'Monthly Payslip',
+            'documentSubtitle' => ($breakdown['employee_name'] ?? 'Staff member').' · '.$run?->periodLabel(),
+            'documentRef' => $this->printDocuments->documentRef('PAY', $payrollItem->payslip_number),
+            'metaRows' => [],
+            'breakdown' => $breakdown,
+            'payPeriod' => $run?->periodLabel() ?? now()->format('F Y'),
+            'payeeStaff' => $payrollItem->staff,
+            'hideActions' => ! $includeActions,
+            'backUrl' => route($this->routePrefix().'.show', $payrollItem->payroll_run_id),
+            'pdfViewUrl' => route($this->routePrefix().'.item.payslip.pdf.view', $payrollItem),
+            'pdfDownloadUrl' => route($this->routePrefix().'.item.payslip.pdf', $payrollItem),
+        ];
     }
 
     public function exportStatutory(PayrollRun $payrollRun, string $agency): Response

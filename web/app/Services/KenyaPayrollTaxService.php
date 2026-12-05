@@ -82,23 +82,10 @@ class KenyaPayrollTaxService
     public function calculateStipendFromGross(float $gross, array $options = []): array
     {
         $allowances = max(0, (float) ($options['allowances'] ?? 0));
-        $otherDeductions = max(0, (float) ($options['other_deductions'] ?? 0));
         $grossTotal = round($gross + $allowances, 2);
 
-        $employeeDeductions = collect();
-
-        if ($otherDeductions > 0) {
-            $employeeDeductions->push([
-                'code' => 'other',
-                'label' => (string) ($options['other_deductions_label'] ?? 'Other deductions'),
-                'amount' => round($otherDeductions, 2),
-                'base' => null,
-                'rate' => null,
-            ]);
-        }
-
-        $totalDeductions = round($employeeDeductions->sum('amount'), 2);
-        $netSalary = round($grossTotal - $totalDeductions, 2);
+        $totalDeductions = 0.0;
+        $netSalary = $grossTotal;
 
         return [
             'mode' => 'stipend',
@@ -115,7 +102,7 @@ class KenyaPayrollTaxService
             'net_salary' => $netSalary,
             'total_deductions' => $totalDeductions,
             'total_employer_cost' => $grossTotal,
-            'deductions' => $employeeDeductions->values()->all(),
+            'deductions' => [],
             'employer_contributions' => [],
             'band_breakdown' => [],
             'bands' => [],
@@ -126,7 +113,6 @@ class KenyaPayrollTaxService
     public function calculateWithholdingFromGross(float $gross, array $options = []): array
     {
         $allowances = max(0, (float) ($options['allowances'] ?? 0));
-        $otherDeductions = max(0, (float) ($options['other_deductions'] ?? 0));
         $grossTotal = round($gross + $allowances, 2);
         $rate = $this->withholdingTaxRate();
         $withholdingTax = round($grossTotal * $rate / 100, 2);
@@ -135,17 +121,7 @@ class KenyaPayrollTaxService
             $this->deductionRow('withholding_tax', 'Withholding tax (WHT)', $withholdingTax, $grossTotal, $rate),
         ]);
 
-        if ($otherDeductions > 0) {
-            $employeeDeductions->push([
-                'code' => 'other',
-                'label' => (string) ($options['other_deductions_label'] ?? 'Other deductions'),
-                'amount' => round($otherDeductions, 2),
-                'base' => null,
-                'rate' => null,
-            ]);
-        }
-
-        $totalDeductions = round($employeeDeductions->sum('amount'), 2);
+        $totalDeductions = round($withholdingTax, 2);
         $netSalary = round($grossTotal - $totalDeductions, 2);
 
         return [

@@ -248,15 +248,21 @@ class PayrollRunService
             return null;
         }
 
-        $breakdown = $this->taxService->calculateForStaff($staff, $basic, [
+        $scheme = $staff->resolvedPayrollScheme();
+        $payrollOptions = [
             'allowances' => $allowances,
-            'other_deductions' => $this->sickPay->deductionForStaffMonth(
+        ];
+
+        if ($scheme === 'employee') {
+            $payrollOptions['other_deductions'] = $this->sickPay->deductionForStaffMonth(
                 (int) $staff->id,
                 (int) $run->pay_period_year,
                 (int) $run->pay_period_month
-            ),
-            'other_deductions_label' => 'Sick leave (half pay)',
-        ]);
+            );
+            $payrollOptions['other_deductions_label'] = 'Sick leave (half pay)';
+        }
+
+        $breakdown = $this->taxService->calculateForStaff($staff, $basic, $payrollOptions);
 
         $item = PayrollItem::query()->create([
             'payroll_run_id' => $run->id,

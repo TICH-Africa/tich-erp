@@ -146,4 +146,40 @@ class KenyaPayrollTaxServiceTest extends TestCase
         $this->assertCount(1, $result['deductions']);
         $this->assertSame('withholding_tax', $result['deductions'][0]['code']);
     }
+
+    public function test_intern_stipend_has_no_deductions_and_net_equals_gross(): void
+    {
+        $result = app(KenyaPayrollTaxService::class)->calculateStipendFromGross(45000, [
+            'allowances' => 5000,
+            'other_deductions' => 1200,
+        ]);
+
+        $this->assertSame('stipend', $result['payroll_scheme']);
+        $this->assertSame(50000.0, $result['gross_salary']);
+        $this->assertSame(50000.0, $result['net_salary']);
+        $this->assertSame(0.0, $result['total_deductions']);
+        $this->assertSame([], $result['deductions']);
+    }
+
+    public function test_withholding_ignores_other_deductions(): void
+    {
+        PayrollDeductionType::query()->updateOrCreate(
+            ['code' => 'withholding_tax'],
+            [
+                'label' => 'Withholding tax (WHT)',
+                'value_type' => 'withholding_percent',
+                'fixed_amount' => 5,
+                'display_order' => 99,
+                'is_active' => 1,
+            ]
+        );
+
+        $result = app(KenyaPayrollTaxService::class)->calculateWithholdingFromGross(80000, [
+            'other_deductions' => 3000,
+        ]);
+
+        $this->assertSame(4000.0, $result['total_deductions']);
+        $this->assertSame(76000.0, $result['net_salary']);
+        $this->assertCount(1, $result['deductions']);
+    }
 }

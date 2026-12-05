@@ -7,7 +7,7 @@ use App\Models\PayrollItem;
 use App\Services\EmployeePortalService;
 use App\Services\PrintDocumentService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -63,8 +63,30 @@ class EmployeePayslipController extends Controller
             'payeeStaff' => $staff,
             'hideActions' => false,
             'backUrl' => route('employee.finances.index'),
-            'pdfUrl' => route('employee.finances.payslips.pdf', $payrollItem),
+            'pdfViewUrl' => route('employee.finances.payslips.pdf.view', $payrollItem),
+            'pdfDownloadUrl' => route('employee.finances.payslips.pdf', $payrollItem),
         ], $this->printDocuments->payslipViewData()));
+    }
+
+    public function pdfView(Request $request, PayrollItem $payrollItem): Response
+    {
+        $staff = $this->staff($request);
+        $this->assertOwnPayslip($staff->id, $payrollItem);
+        $this->assertReleased($payrollItem);
+
+        $breakdown = $payrollItem->breakdown();
+        abort_if($breakdown === [], 404);
+
+        return $this->printDocuments->inlinePdf(
+            'hr.payroll.print',
+            array_merge(
+                $this->payslipPdfData($staff, $payrollItem, $breakdown),
+                $this->printDocuments->payslipViewData(),
+            ),
+            $this->payslipFilename($payrollItem, $breakdown, $staff),
+            'portrait',
+            $this->printDocuments->payslipPdfOptions(),
+        );
     }
 
     public function pdf(Request $request, PayrollItem $payrollItem): StreamedResponse
@@ -76,27 +98,54 @@ class EmployeePayslipController extends Controller
         $breakdown = $payrollItem->breakdown();
         abort_if($breakdown === [], 404);
 
-        $run = $payrollItem->run;
-        $period = $run?->periodLabel() ?? $this->periodLabel($payrollItem);
-        $slug = Str::slug(($breakdown['employee_name'] ?? $staff->fullName()).'-'.$period);
-
         return $this->printDocuments->downloadPdf(
             'hr.payroll.print',
-            array_merge([
-                'documentTitle' => ($breakdown['payroll_scheme'] ?? 'employee') === 'withholding'
-                    ? \App\Support\EmploymentCategory::WITHHOLDING_PAYMENT_STATEMENT_TITLE
-                    : 'Monthly Payslip',
-                'documentSubtitle' => ($breakdown['employee_name'] ?? $staff->fullName()).' · '.$period,
-                'documentRef' => $this->printDocuments->documentRef('PAY', $payrollItem->payslip_number),
-                'metaRows' => [],
-                'breakdown' => $breakdown,
-                'payPeriod' => $period,
-                'payeeStaff' => $staff,
-                'hideActions' => true,
-            ], $this->printDocuments->payslipViewData()),
-            'payslip-'.$slug.'.pdf',
+            array_merge(
+                $this->payslipPdfData($staff, $payrollItem, $breakdown),
+                $this->printDocuments->payslipViewData(),
+            ),
+            $this->payslipFilename($payrollItem, $breakdown, $staff),
             'portrait',
             $this->printDocuments->payslipPdfOptions(),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $breakdown
+     * @return array<string, mixed>
+     */
+    private function payslipPdfData(\App\Models\Staff $staff, PayrollItem $payrollItem, array $breakdown): array
+    {
+        $run = $payrollItem->run;
+        $period = $run?->periodLabel() ?? $this->periodLabel($payrollItem);
+
+        return [
+            'documentTitle' => ($breakdown['payroll_scheme'] ?? 'employee') === 'withholding'
+                ? \App\Support\EmploymentCategory::WITHHOLDING_PAYMENT_STATEMENT_TITLE
+                : 'Monthly Payslip',
+            'documentSubtitle' => ($breakdown['employee_name'] ?? $staff->fullName()).' · '.$period,
+            'documentRef' => $this->printDocuments->documentRef('PAY', $payrollItem->payslip_number),
+            'metaRows' => [],
+            'breakdown' => $breakdown,
+            'payPeriod' => $period,
+            'payeeStaff' => $staff,
+            'hideActions' => true,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $breakdown
+     */
+    private function payslipFilename(PayrollItem $payrollItem, array $breakdown, \App\Models\Staff $staff): string
+    {
+        $run = $payrollItem->run;
+        $month = (int) ($run?->pay_period_month ?? $payrollItem->pay_period_month);
+        $year = (int) ($run?->pay_period_year ?? $payrollItem->pay_period_year);
+
+        return $this->printDocuments->payslipFilename(
+            $breakdown['employee_name'] ?? $staff->fullName(),
+            $month,
+            $year,
         );
     }
 

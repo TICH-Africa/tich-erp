@@ -38,7 +38,7 @@ return [
         'employee' => 'Employee (PAYE + statutory)',
         'withholding' => 'Withholding tax only',
         'unpaid' => 'Volunteer (unpaid)',
-        'stipend' => 'Intern / stipend (no statutory deductions)',
+        'stipend' => 'Intern (no deductions)',
     ],
 
     /*

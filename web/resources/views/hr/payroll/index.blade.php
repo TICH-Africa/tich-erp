@@ -99,12 +99,12 @@
                                     @endif
                                 </td>
                                 <td data-financial-col="gross"><span class="tich-financial-cell">{{ number_format($breakdown['gross_salary'], 2) }}</span></td>
-                                <td data-financial-col="paye"><span class="tich-financial-cell">{{ ($member->usesWithholdingPayroll() || $member->usesStipendPayroll() || $member->usesUnpaidPayroll()) ? '-' : number_format($deductionAmount($breakdown, 'paye') ?? 0, 2) }}</span></td>
-                                <td data-financial-col="wht"><span class="tich-financial-cell">{{ $member->usesWithholdingPayroll() ? number_format($deductionAmount($breakdown, 'withholding_tax') ?? 0, 2) : '-' }}</span></td>
-                                <td data-financial-col="nssf"><span class="tich-financial-cell">{{ ($member->usesWithholdingPayroll() || $member->usesStipendPayroll() || $member->usesUnpaidPayroll()) ? '-' : number_format($deductionAmount($breakdown, 'nssf') ?? 0, 2) }}</span></td>
-                                <td data-financial-col="sha"><span class="tich-financial-cell">{{ ($member->usesWithholdingPayroll() || $member->usesStipendPayroll() || $member->usesUnpaidPayroll()) ? '-' : number_format($deductionAmount($breakdown, 'sha') ?? 0, 2) }}</span></td>
-                                <td data-financial-col="ahl"><span class="tich-financial-cell">{{ ($member->usesWithholdingPayroll() || $member->usesStipendPayroll() || $member->usesUnpaidPayroll()) ? '-' : number_format($deductionAmount($breakdown, 'ahl') ?? 0, 2) }}</span></td>
-                                <td data-financial-col="deductions"><span class="tich-financial-cell">{{ number_format($breakdown['total_deductions'], 2) }}</span></td>
+                                <td data-financial-col="paye"><span class="tich-financial-cell">{{ \App\Support\PayrollDeductionDisplay::gridCell($member, $breakdown, 'paye') }}</span></td>
+                                <td data-financial-col="wht"><span class="tich-financial-cell">{{ \App\Support\PayrollDeductionDisplay::gridCell($member, $breakdown, 'withholding_tax') }}</span></td>
+                                <td data-financial-col="nssf"><span class="tich-financial-cell">{{ \App\Support\PayrollDeductionDisplay::gridCell($member, $breakdown, 'nssf') }}</span></td>
+                                <td data-financial-col="sha"><span class="tich-financial-cell">{{ \App\Support\PayrollDeductionDisplay::gridCell($member, $breakdown, 'sha') }}</span></td>
+                                <td data-financial-col="ahl"><span class="tich-financial-cell">{{ \App\Support\PayrollDeductionDisplay::gridCell($member, $breakdown, 'ahl') }}</span></td>
+                                <td data-financial-col="deductions"><span class="tich-financial-cell">{{ \App\Support\PayrollDeductionDisplay::gridTotalDeductions($member, $breakdown) }}</span></td>
                                 <td data-financial-col="net"><strong><span class="tich-financial-cell">{{ number_format($breakdown['net_salary'], 2) }}</span></strong></td>
                                 <td data-financial-col="employer"><span class="tich-financial-cell">{{ number_format($breakdown['total_employer_cost'], 2) }}</span></td>
                                 <td style="white-space: nowrap;">

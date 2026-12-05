@@ -6,6 +6,7 @@ use App\Models\PayrollItem;
 use App\Models\PayrollRun;
 use App\Models\Staff;
 use App\Support\EmploymentCategory;
+use App\Support\PayrollDeductionDisplay;
 use Illuminate\Support\Facades\File;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -244,14 +245,18 @@ class MasterPayrollExportService
             'taxable_income' => (float) ($snapshot['taxable_income'] ?? 0),
             'paye_before_relief' => (float) ($snapshot['paye_before_relief'] ?? 0),
             'personal_relief' => (float) ($snapshot['personal_relief'] ?? 0),
-            'paye' => $this->deductionAmount($snapshot, 'paye'),
-            'withholding_tax' => $this->deductionAmount($snapshot, 'withholding_tax'),
-            'nssf_employee' => $this->deductionAmount($snapshot, 'nssf'),
-            'sha_employee' => $this->deductionAmount($snapshot, 'sha'),
-            'ahl_employee' => $this->deductionAmount($snapshot, 'ahl'),
-            'other_deductions' => round($otherDeductions->sum(fn ($row) => (float) ($row['amount'] ?? 0)), 2),
-            'other_deductions_label' => $otherDeductions->map(fn ($row) => ($row['label'] ?? $row['code'] ?? 'Deduction').': '.number_format((float) ($row['amount'] ?? 0), 2))->implode('; '),
-            'total_deductions' => (float) $item->total_deductions,
+            'paye' => PayrollDeductionDisplay::gridCell($staff, $snapshot, 'paye'),
+            'withholding_tax' => PayrollDeductionDisplay::gridCell($staff, $snapshot, 'withholding_tax'),
+            'nssf_employee' => PayrollDeductionDisplay::gridCell($staff, $snapshot, 'nssf'),
+            'sha_employee' => PayrollDeductionDisplay::gridCell($staff, $snapshot, 'sha'),
+            'ahl_employee' => PayrollDeductionDisplay::gridCell($staff, $snapshot, 'ahl'),
+            'other_deductions' => $staff && in_array($staff->resolvedPayrollScheme(), ['stipend', 'unpaid', 'withholding'], true)
+                ? PayrollDeductionDisplay::DASH
+                : round($otherDeductions->sum(fn ($row) => (float) ($row['amount'] ?? 0)), 2),
+            'other_deductions_label' => $staff && in_array($staff->resolvedPayrollScheme(), ['stipend', 'unpaid', 'withholding'], true)
+                ? PayrollDeductionDisplay::DASH
+                : $otherDeductions->map(fn ($row) => ($row['label'] ?? $row['code'] ?? 'Deduction').': '.number_format((float) ($row['amount'] ?? 0), 2))->implode('; '),
+            'total_deductions' => PayrollDeductionDisplay::gridTotalDeductions($staff, $snapshot),
             'net_salary' => (float) $item->net_salary,
             'nssf_employer' => $nssfEmployer,
             'ahl_employer' => $ahlEmployer,

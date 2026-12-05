@@ -665,6 +665,7 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
                 Route::get('/runs/{payrollRun}/statutory/{agency}', [\App\Http\Controllers\Finance\PayrollRunController::class, 'exportStatutory'])->name('runs.statutory.export');
                 Route::get('/items/{payrollItem}/payslip', [\App\Http\Controllers\Finance\PayrollRunController::class, 'itemPayslip'])->name('runs.item.payslip');
                 Route::get('/items/{payrollItem}/payslip/pdf', [\App\Http\Controllers\Finance\PayrollRunController::class, 'itemPayslipPdf'])->name('runs.item.payslip.pdf');
+                Route::get('/items/{payrollItem}/payslip/pdf/view', [\App\Http\Controllers\Finance\PayrollRunController::class, 'itemPayslipPdfView'])->name('runs.item.payslip.pdf.view');
                 Route::get('/settings', [\App\Http\Controllers\Finance\PayrollController::class, 'settings'])->name('settings');
                 Route::put('/settings', [\App\Http\Controllers\Finance\PayrollController::class, 'updateSettings'])->name('settings.update');
             });
@@ -1305,6 +1306,7 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
             Route::get('/payroll/runs/{payrollRun}/statutory/{agency}', [\App\Http\Controllers\HR\PayrollRunController::class, 'exportStatutory'])->name('hr.payroll.runs.statutory.export');
             Route::get('/payroll/items/{payrollItem}/payslip', [\App\Http\Controllers\HR\PayrollRunController::class, 'itemPayslip'])->name('hr.payroll.runs.item.payslip');
             Route::get('/payroll/items/{payrollItem}/payslip/pdf', [\App\Http\Controllers\HR\PayrollRunController::class, 'itemPayslipPdf'])->name('hr.payroll.runs.item.payslip.pdf');
+            Route::get('/payroll/items/{payrollItem}/payslip/pdf/view', [\App\Http\Controllers\HR\PayrollRunController::class, 'itemPayslipPdfView'])->name('hr.payroll.runs.item.payslip.pdf.view');
             Route::redirect('payroll/tax', 'payroll');
             Route::redirect('payroll/tax/settings', 'payroll/settings');
             Route::middleware('permission:hr.manage_contracts')->group(function () {
@@ -1664,6 +1666,7 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
         Route::get('/finances', [\App\Http\Controllers\Employee\EmployeePayslipController::class, 'index'])->name('employee.finances.index');
         Route::get('/finances/payslips/{payrollItem}', [\App\Http\Controllers\Employee\EmployeePayslipController::class, 'show'])->name('employee.finances.payslips.show');
         Route::get('/finances/payslips/{payrollItem}/pdf', [\App\Http\Controllers\Employee\EmployeePayslipController::class, 'pdf'])->name('employee.finances.payslips.pdf');
+        Route::get('/finances/payslips/{payrollItem}/pdf/view', [\App\Http\Controllers\Employee\EmployeePayslipController::class, 'pdfView'])->name('employee.finances.payslips.pdf.view');
 
         Route::get('/concerns', [\App\Http\Controllers\Employee\EmployeeConcernController::class, 'index'])->name('employee.concerns.index');
         Route::get('/concerns/create', [\App\Http\Controllers\Employee\EmployeeConcernController::class, 'create'])->name('employee.concerns.create');

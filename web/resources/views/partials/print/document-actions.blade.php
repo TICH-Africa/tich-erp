@@ -3,7 +3,15 @@
         @if (! empty($backUrl))
             <a href="{{ $backUrl }}">&larr; Back</a>
         @endif
-        <button type="button" class="primary" onclick="window.print()">Print</button>
+        @if (! empty($printViaPdf) && ! empty($pdfViewUrl))
+            <button
+                type="button"
+                class="primary"
+                onclick="(function (url) { var frame = document.getElementById('tich-doc-print-frame'); if (!frame) { frame = document.createElement('iframe'); frame.id = 'tich-doc-print-frame'; frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(frame); } frame.onload = function () { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) {} }; frame.src = url; })('{{ $pdfViewUrl }}')"
+            >Print</button>
+        @else
+            <button type="button" class="primary" onclick="window.print()">Print</button>
+        @endif
         @if (! empty($pdfViewUrl))
             <a href="{{ $pdfViewUrl }}" target="_blank" rel="noopener">View PDF</a>
         @endif

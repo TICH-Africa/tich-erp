@@ -54,7 +54,20 @@ class PrintDocumentService
             'bodyClass' => 'tich-payslip-page',
             'compactPayslip' => true,
             'paperOrientation' => 'portrait',
+            'printViaPdf' => true,
         ];
+    }
+
+    public function payslipFilename(string $employeeName, int $month, int $year): string
+    {
+        $name = Str::slug($employeeName) ?: 'staff';
+        $period = 'pay-period';
+
+        if ($month >= 1 && $month <= 12 && $year >= 1) {
+            $period = Str::slug(\Carbon\Carbon::createFromDate($year, $month, 1)->format('F').'-'.$year);
+        }
+
+        return $name.'-'.$period.'.pdf';
     }
 
     /**

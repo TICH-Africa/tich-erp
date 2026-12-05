@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Staff extends Model
@@ -218,6 +219,49 @@ class Staff extends Model
     public function photoUrl(): ?string
     {
         return \App\Support\PublicAsset::media($this->photo_path);
+    }
+
+    public function photoAbsolutePath(): ?string
+    {
+        $path = $this->photo_path;
+
+        if (! $path) {
+            return null;
+        }
+
+        $normalized = str_replace('\\', '/', trim($path));
+
+        if (str_starts_with($normalized, 'http://') || str_starts_with($normalized, 'https://')) {
+            return null;
+        }
+
+        $relative = str_starts_with($normalized, 'storage/')
+            ? substr($normalized, 8)
+            : ltrim($normalized, '/');
+
+        if (! $relative || ! Storage::disk('public')->exists($relative)) {
+            return null;
+        }
+
+        return Storage::disk('public')->path($relative);
+    }
+
+    public function documentPhotoSrc(bool $forPdf = false): ?string
+    {
+        $absolute = $this->photoAbsolutePath();
+
+        if (! $absolute || ! is_file($absolute) || filesize($absolute) === 0) {
+            return null;
+        }
+
+        if ($forPdf) {
+            $mime = mime_content_type($absolute) ?: 'image/jpeg';
+            $encoded = base64_encode((string) file_get_contents($absolute));
+
+            return 'data:'.$mime.';base64,'.$encoded;
+        }
+
+        return $this->photoUrl();
     }
 
     public function initials(): string
@@ -577,6 +621,10 @@ class Staff extends Model
             return 'stipend';
         }
 
+        if (\App\Support\EmploymentCategory::isWithholdingEmployment($this->employment_category)) {
+            return 'withholding';
+        }
+
         if ($this->requiresEmployeeStatutoryPayroll()) {
             return 'employee';
         }
@@ -585,9 +633,7 @@ class Staff extends Model
             return $this->payroll_scheme;
         }
 
-        return \App\Support\EmploymentCategory::isWithholdingEmployment($this->employment_category)
-            ? 'withholding'
-            : 'employee';
+        return 'employee';
     }
 
     public function payrollSchemeLabel(): string

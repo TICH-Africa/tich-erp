@@ -31,4 +31,25 @@ class StaffPayrollSchemeTest extends TestCase
             $this->assertSame('employee', $staff->resolvedPayrollScheme(), $category);
         }
     }
+
+    public function test_intern_uses_stipend_even_when_payroll_scheme_employee_is_set(): void
+    {
+        $staff = new Staff([
+            'employment_category' => 'intern',
+            'payroll_scheme' => 'employee',
+        ]);
+
+        $this->assertSame('stipend', $staff->resolvedPayrollScheme());
+    }
+
+    public function test_consultancy_uses_withholding_even_when_payroll_scheme_employee_is_set(): void
+    {
+        $staff = new Staff([
+            'employment_category' => 'consultancy',
+            'payroll_scheme' => 'employee',
+        ]);
+
+        $this->assertSame('withholding', $staff->resolvedPayrollScheme());
+        $this->assertTrue($staff->usesWithholdingPayroll());
+    }
 }

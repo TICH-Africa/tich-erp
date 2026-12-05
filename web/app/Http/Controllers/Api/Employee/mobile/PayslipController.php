@@ -9,7 +9,6 @@ use App\Services\PrintDocumentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Str;
 
 class PayslipController extends Controller
 {
@@ -78,7 +77,8 @@ class PayslipController extends Controller
 
         $payrollItem->loadMissing('run');
         $period = $payrollItem->run?->periodLabel() ?? $this->periodLabel($payrollItem);
-        $slug = Str::slug(($breakdown['employee_name'] ?? $staff->fullName()).'-'.$period);
+        $month = (int) ($payrollItem->run?->pay_period_month ?? $payrollItem->pay_period_month);
+        $year = (int) ($payrollItem->run?->pay_period_year ?? $payrollItem->pay_period_year);
 
         return $this->printDocuments->inlinePdf(
             'hr.payroll.print',
@@ -94,7 +94,7 @@ class PayslipController extends Controller
                 'payeeStaff' => $staff,
                 'hideActions' => true,
             ], $this->printDocuments->payslipViewData()),
-            'payslip-'.$slug.'.pdf',
+            $this->printDocuments->payslipFilename($breakdown['employee_name'] ?? $staff->fullName(), $month, $year),
             'portrait',
             $this->printDocuments->payslipPdfOptions(),
         );
