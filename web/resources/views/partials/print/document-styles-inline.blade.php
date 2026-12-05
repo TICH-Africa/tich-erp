@@ -57,32 +57,29 @@ body.tich-payslip-page .tich-doc-title-block { margin-bottom: 6pt; }
 body.tich-payslip-page .tich-doc-title-block h1 { font-size: 11pt; margin: 0; }
 body.tich-payslip-page .tich-doc-title-block__ref { font-size: 8.05pt; margin: 2pt 0 0; color: #6b7280; }
 body.tich-payslip-page .tich-doc-footer { margin-top: 4pt; padding-top: 3pt; font-size: 7.48pt; }
-body.tich-payslip-page .tich-payslip { font-family: 'Times New Roman', Times, serif; font-size: 8.63pt; line-height: 1.25; display: flex; flex-direction: column; gap: 5pt; }
-body.tich-payslip-page .tich-payslip .tich-payslip__label { display: block; font-size: 6.9pt; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; margin-bottom: 1pt; }
-body.tich-payslip-page .tich-payslip .tich-payslip__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5pt; }
-body.tich-payslip-page .tich-payslip .tich-payslip__panel { border: 0.8pt solid #d1d5db; }
-body.tich-payslip-page .tich-payslip .tich-payslip__panel-title,
-body.tich-payslip-page .tich-payslip .tich-payslip__detail-title { font-size: 7.48pt; font-weight: bold; margin: 0; padding: 3pt 5pt; color: #fff; background: #1e40af; text-transform: uppercase; letter-spacing: 0.04em; }
-body.tich-payslip-page .tich-payslip .tich-payslip__table { width: 100%; border-collapse: collapse; font-size: 8.05pt; }
-body.tich-payslip-page .tich-payslip .tich-payslip__table th,
-body.tich-payslip-page .tich-payslip .tich-payslip__table td { border-bottom: 0.6pt solid #e5e7eb; padding: 2pt 4pt; text-align: left; vertical-align: top; }
-body.tich-payslip-page .tich-payslip .tich-payslip__table th { width: 55%; font-weight: 600; }
-body.tich-payslip-page .tich-payslip .tich-payslip__table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-body.tich-payslip-page .tich-payslip .tich-payslip__table--compact { font-size: 7.48pt; }
-body.tich-payslip-page .tich-payslip .tich-payslip__table--compact th,
-body.tich-payslip-page .tich-payslip .tich-payslip__table--compact td { padding: 1.5pt 3pt; }
-body.tich-payslip-page .tich-payslip .tich-payslip__total-row th,
-body.tich-payslip-page .tich-payslip .tich-payslip__total-row td { background: #f9fafb; font-weight: bold; }
-body.tich-payslip-page .tich-payslip .tich-payslip__net { display: flex; justify-content: space-between; align-items: center; padding: 4pt 7pt; border: 1.2pt solid #1e40af; background: #eef2f7; font-size: 9.78pt; }
-body.tich-payslip-page .tich-payslip .tich-payslip__net strong { font-size: 10.93pt; color: #1e40af; }
-body.tich-payslip-page .tich-payslip .tich-payslip__split { display: grid; grid-template-columns: 1.35fr 1fr; gap: 5pt; align-items: start; }
-body.tich-payslip-page .tich-payslip .tich-payslip__detail { border: 0.8pt solid #d1d5db; }
-body.tich-payslip-page .tich-payslip .tich-payslip__side-stats { display: flex; flex-direction: column; gap: 4pt; }
-body.tich-payslip-page .tich-payslip .tich-payslip__footer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4pt; }
-body.tich-payslip-page .tich-payslip .tich-payslip__stat { border: 0.8pt solid #d1d5db; border-radius: 2pt; padding: 4pt 5pt; }
-body.tich-payslip-page .tich-payslip .tich-payslip__stat strong { font-size: 8.63pt; }
-body.tich-payslip-page .tich-payslip .tich-payslip__stat-lines { display: flex; flex-direction: column; gap: 2pt; font-size: 7.48pt; font-weight: normal; }
-body.tich-payslip-page .tich-payslip .tich-payslip__note { font-size: 6.9pt; color: #6b7280; margin: 0; text-align: center; font-style: italic; }
+/* Layout + type below “Monthly Payslip” — flat selectors so mPDF keeps panels/tables. */
+.tich-payslip { font-family: 'Times New Roman', Times, serif; font-size: 8.63pt; line-height: 1.25; display: flex; flex-direction: column; gap: 5pt; }
+.tich-payslip__label { display: block; font-size: 6.9pt; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; margin-bottom: 1pt; }
+.tich-payslip__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5pt; }
+.tich-payslip__panel { border: 0.8pt solid #d1d5db; background: #fff; }
+.tich-payslip__panel-title, .tich-payslip__detail-title { font-size: 7.48pt; font-weight: bold; margin: 0; padding: 3pt 5pt; color: #fff; background: #1e40af; text-transform: uppercase; letter-spacing: 0.04em; }
+.tich-payslip__table { width: 100%; border-collapse: collapse; font-size: 8.05pt; }
+.tich-payslip__table th, .tich-payslip__table td { border-bottom: 0.6pt solid #e5e7eb; padding: 2pt 4pt; text-align: left; vertical-align: top; }
+.tich-payslip__table th { width: 55%; font-weight: 600; }
+.tich-payslip__table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tich-payslip__table--compact { font-size: 7.48pt; }
+.tich-payslip__table--compact th, .tich-payslip__table--compact td { padding: 1.5pt 3pt; }
+.tich-payslip__total-row th, .tich-payslip__total-row td { background: #f9fafb; font-weight: bold; }
+.tich-payslip__net { display: flex; justify-content: space-between; align-items: center; padding: 4pt 7pt; border: 1.2pt solid #1e40af; background: #eef2f7; font-size: 9.78pt; }
+.tich-payslip__net strong { font-size: 10.93pt; color: #1e40af; }
+.tich-payslip__split { display: grid; grid-template-columns: 1.35fr 1fr; gap: 5pt; align-items: start; }
+.tich-payslip__detail { border: 0.8pt solid #d1d5db; }
+.tich-payslip__side-stats { display: flex; flex-direction: column; gap: 4pt; }
+.tich-payslip__footer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4pt; }
+.tich-payslip__stat { border: 0.8pt solid #d1d5db; border-radius: 2pt; padding: 4pt 5pt; }
+.tich-payslip__stat strong { font-size: 8.63pt; color: #1e3a5f; }
+.tich-payslip__stat-lines { display: flex; flex-direction: column; gap: 2pt; font-size: 7.48pt; font-weight: normal; }
+.tich-payslip__note { font-size: 6.9pt; color: #6b7280; margin: 0; text-align: center; font-style: italic; }
 @media print {
     body.tich-payslip-page, body.tich-payslip-page .tich-doc-sheet, body.tich-payslip-page .tich-payslip {
         page-break-after: avoid;
