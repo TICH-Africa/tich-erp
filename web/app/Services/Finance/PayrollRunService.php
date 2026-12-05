@@ -63,7 +63,7 @@ class PayrollRunService
         abort_unless($run->isEditable(), 422, 'Only draft payroll runs can be recalculated.');
 
         return DB::transaction(function () use ($run) {
-            PayrollItem::query()->where('payroll_run_id', $run->id)->delete();
+            $this->clearRunItems($run);
 
             $staffMembers = Staff::query()
                 ->excludePlatformOperators()
@@ -335,6 +335,21 @@ class PayrollRunService
                 'employer_amount' => $amount,
             ]);
         }
+    }
+
+    private function clearRunItems(PayrollRun $run): void
+    {
+        $itemIds = PayrollItem::query()
+            ->where('payroll_run_id', $run->id)
+            ->pluck('id');
+
+        if ($itemIds->isNotEmpty()) {
+            StatutoryDeduction::query()
+                ->whereIn('payroll_item_id', $itemIds)
+                ->delete();
+        }
+
+        PayrollItem::query()->where('payroll_run_id', $run->id)->delete();
     }
 
     private function statutoryTotal(PayrollItem $item, string $type, bool $includeEmployer = false): float

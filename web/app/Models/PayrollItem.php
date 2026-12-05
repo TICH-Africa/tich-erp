@@ -34,6 +34,13 @@ class PayrollItem extends Model
         'bank_transaction_id',
     ];
 
+    protected static function booted(): void
+    {
+        static::deleting(function (self $item): void {
+            $item->statutoryDeductions()->delete();
+        });
+    }
+
     protected $casts = [
         'basic_salary' => 'decimal:2',
         'gross_salary' => 'decimal:2',
