@@ -10,6 +10,7 @@ use App\Models\LessonPlan;
 use App\Models\LeaveRequest;
 use App\Models\PolicyAcknowledgement;
 use App\Models\Staff;
+use App\Models\StaffAttendance;
 use App\Models\StaffDocument;
 use App\Models\StaffProfileChangeRequest;
 use App\Models\Student;
@@ -54,6 +55,7 @@ class PortalSidebarNotificationServiceProvider extends ServiceProvider
             Feedback::class => fn (Feedback $model) => $broadcastStaff($model->staff_id),
             PolicyAcknowledgement::class => fn (PolicyAcknowledgement $model) => $broadcastStaff($model->staff_id),
             StaffDocument::class => fn (StaffDocument $model) => $broadcastStaff($model->staff_id),
+            StaffAttendance::class => fn (StaffAttendance $model) => $broadcastStaff($model->staff_id),
         ] as $modelClass => $callback) {
             $modelClass::saved($callback);
             $modelClass::deleted($callback);

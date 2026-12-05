@@ -53,19 +53,8 @@ class _AttendancePageState extends State<AttendancePage> {
 
   Future<Map<String, dynamic>> _fetchAttendance() async {
     final data = await widget.api.attendance();
-    final today = data['today'] as Map?;
-    final clockedIn = today != null && today['clock_in_at'] != null;
-    final clockedOut = today != null && today['clock_out_at'] != null;
-    final status = data['clock_in_status'];
-    final needsClockOut =
-        status is Map && status['needs_clock_out'] == true;
     // ignore: unawaited_futures
-    TichNotifications.instance
-        .scheduleClockInReminders(alreadyClockedIn: clockedIn);
-    // ignore: unawaited_futures
-    TichNotifications.instance.scheduleClockOutReminders(
-      needsClockOut: needsClockOut && !clockedOut,
-    );
+    TichNotifications.instance.applyAttendanceReminderSchedule(data);
     return data;
   }
 
@@ -260,10 +249,8 @@ class _AttendancePageState extends State<AttendancePage> {
       _applyOptimisticClockIn();
       final response = await widget.api.clockIn(payload);
       _mergeTodayFromMutation(response);
-      await TichNotifications.instance
-          .scheduleClockInReminders(alreadyClockedIn: true);
-      await TichNotifications.instance.scheduleClockOutReminders(
-        needsClockOut: true,
+      await TichNotifications.instance.refreshClockInRemindersFromServer(
+        force: true,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -292,8 +279,8 @@ class _AttendancePageState extends State<AttendancePage> {
     try {
       final response = await widget.api.clockOut();
       _mergeTodayFromMutation(response);
-      await TichNotifications.instance.scheduleClockOutReminders(
-        needsClockOut: false,
+      await TichNotifications.instance.refreshClockInRemindersFromServer(
+        force: true,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

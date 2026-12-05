@@ -279,6 +279,25 @@ class TichNotifications {
     );
   }
 
+  /// Align local clock-in/out alarms with server attendance (web or mobile clock).
+  Future<void> applyAttendanceReminderSchedule(
+    Map<String, dynamic> data,
+  ) async {
+    if (!_ready) await init();
+    if (!await _ensureNotificationPermissions()) return;
+    final today = data['today'];
+    final clockedIn = today is Map && today['clock_in_at'] != null;
+    final status = data['clock_in_status'];
+    final needsClockIn = status is Map && status['needs_clock_in'] == true;
+    final needsClockOut = status is Map && status['needs_clock_out'] == true;
+    final clockedOut = today is Map && today['clock_out_at'] != null;
+    final skipIn = clockedIn || !needsClockIn;
+    await scheduleClockInReminders(alreadyClockedIn: skipIn);
+    await scheduleClockOutReminders(
+      needsClockOut: needsClockOut && !clockedOut,
+    );
+  }
+
   /// Keeps clock-in alarms current (any signed-in staff, any portal tab).
   Future<void> refreshClockInRemindersFromServer({bool force = false}) async {
     if (!force &&
@@ -288,22 +307,12 @@ class TichNotifications {
       return;
     }
     if (!_ready) await init();
-    if (!await _ensureNotificationPermissions()) return;
     try {
-      final data = await _api.get('/employee/attendance');
-      final today = data['today'];
-      final clockedIn =
-          today is Map && today['clock_in_at'] != null;
-      final status = data['clock_in_status'];
-      final needsClockIn = status is Map && status['needs_clock_in'] == true;
-      final needsClockOut = status is Map && status['needs_clock_out'] == true;
-      final clockedOut =
-          today is Map && today['clock_out_at'] != null;
-      final skipIn = clockedIn || !needsClockIn;
-      await scheduleClockInReminders(alreadyClockedIn: skipIn);
-      await scheduleClockOutReminders(
-        needsClockOut: needsClockOut && !clockedOut,
+      final data = await _api.get(
+        '/employee/attendance',
+        bypassDedupe: true,
       );
+      await applyAttendanceReminderSchedule(data);
     } catch (_) {
       await scheduleClockInReminders(alreadyClockedIn: false);
       await scheduleClockOutReminders(needsClockOut: false);
@@ -312,12 +321,33 @@ class TichNotifications {
     }
   }
 
+  static bool shouldSuppressAttendanceServerNotification(
+    String? entityType,
+    Map<String, dynamic>? attendance,
+  ) {
+    if (entityType != 'attendance_clock_in' &&
+        entityType != 'attendance_clock_out') {
+      return false;
+    }
+    if (attendance == null) return false;
+    final status = attendance['clock_in_status'];
+    final today = attendance['today'];
+    final needsClockIn = status is Map && status['needs_clock_in'] == true;
+    final needsClockOut = status is Map && status['needs_clock_out'] == true;
+    final clockedIn = today is Map && today['clock_in_at'] != null;
+    final clockedOut = today is Map && today['clock_out_at'] != null;
+    if (entityType == 'attendance_clock_in') {
+      return clockedIn || !needsClockIn;
+    }
+    return clockedOut || !needsClockOut;
+  }
+
   /// Workmanager entry: server sync + clock-in schedule refresh while app is closed.
   Future<void> runBackgroundMaintenance() async {
     try {
       if (!_ready) await init();
-      await refreshClockInRemindersFromServer();
-      await syncFromServerInBackground(isStudent: false);
+      await refreshClockInRemindersFromServer(force: true);
+      await syncFromServerInBackground(isStudent: false, force: true);
     } catch (_) {}
   }
 
@@ -714,8 +744,18 @@ class TichNotifications {
       if (!_ready) await init();
       final shown = await _shownIds();
 
+      Map<String, dynamic>? employeeAttendance;
+      if (isStudent != true) {
+        try {
+          employeeAttendance = await _api.get(
+            '/employee/attendance',
+            bypassDedupe: true,
+          );
+        } catch (_) {}
+      }
+
       Future<void> drain(String path, String readField) async {
-        final data = await _api.get(path);
+        final data = await _api.get(path, bypassDedupe: force);
         final items = data['items'] as List? ?? const [];
         for (final raw in items.take(5)) {
           final n = Map<String, dynamic>.from(raw as Map);
@@ -727,6 +767,15 @@ class TichNotifications {
               ? n['is_read'] == true
               : n['read_at'] != null;
           if (isRead) continue;
+          final entityType = n['related_entity_type']?.toString();
+          if (path == '/employee/notifications' &&
+              shouldSuppressAttendanceServerNotification(
+                entityType,
+                employeeAttendance,
+              )) {
+            await _markShown(key);
+            continue;
+          }
           await showPopup(
             title: n['title']?.toString() ?? 'TICH',
             body: n['body']?.toString() ?? '',

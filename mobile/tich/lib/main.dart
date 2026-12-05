@@ -139,10 +139,15 @@ class _TichAppState extends State<TichApp> with WidgetsBindingObserver {
               'app.resume_maint',
               TichPowerPolicy.resumeMaintenanceMinGap,
             )) {
-          unawaited(TichNotifications.instance.refreshClockInRemindersFromServer());
+          unawaited(
+            TichNotifications.instance.refreshClockInRemindersFromServer(
+              force: true,
+            ),
+          );
           unawaited(
             TichNotifications.instance.syncFromServerInBackground(
               isStudent: false,
+              force: true,
             ),
           );
         }

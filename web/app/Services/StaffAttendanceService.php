@@ -7,6 +7,7 @@ use App\Models\Staff;
 use App\Models\StaffAttendance;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use App\Services\Sidebar\PortalSidebarBroadcastService;
 use App\Support\SchemaProbe;
 
 class StaffAttendanceService
@@ -16,6 +17,8 @@ class StaffAttendanceService
         protected StaffClockInLocationService $clockInLocation,
         protected StaffClockInSiteService $clockInSite,
         protected WeeklyTimeLogService $timeLogs,
+        protected PlatformNotificationService $platformNotifications,
+        protected PortalSidebarBroadcastService $sidebarBroadcast,
     ) {}
 
     public function todayRecord(Staff $staff): ?StaffAttendance
@@ -111,6 +114,8 @@ class StaffAttendanceService
         } catch (\Throwable) {
         }
 
+        $this->syncAttendanceReminderChannels($staff, ['attendance_clock_in']);
+
         return $record->fresh();
     }
 
@@ -153,7 +158,25 @@ class StaffAttendanceService
         } catch (\Throwable) {
         }
 
+        $this->syncAttendanceReminderChannels($staff, ['attendance_clock_in', 'attendance_clock_out']);
+
         return $record->fresh();
+    }
+
+    /**
+     * @param  list<string>  $dismissEntityTypes
+     */
+    protected function syncAttendanceReminderChannels(Staff $staff, array $dismissEntityTypes): void
+    {
+        if (! $staff->user_id) {
+            return;
+        }
+
+        $this->platformNotifications->markUnreadReadForEntityTypes(
+            (int) $staff->user_id,
+            $dismissEntityTypes,
+        );
+        $this->sidebarBroadcast->broadcastStaffPortals($staff);
     }
 
     /**

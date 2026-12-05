@@ -12,7 +12,7 @@
         @foreach ($payeeFieldRows as $row)
             <tr>
                 @foreach ($row as $field)
-                    <td width="50%" style="vertical-align:top;padding:2pt 8pt 5pt 0;">
+                    <td width="33%" style="width:33.33%;vertical-align:top;padding:2pt 10pt 7pt 0;">
                         @if ($field !== null)
                             <span class="tich-payslip__label">{{ $field['label'] }}</span>
                             <strong>{{ $field['value'] }}</strong>

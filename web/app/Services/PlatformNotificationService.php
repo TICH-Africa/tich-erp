@@ -95,6 +95,30 @@ class PlatformNotificationService
     }
 
     /**
+     * Mark unread in-app rows read when the underlying action is already done
+     * (e.g. clock-in on web while mobile still has reminder notifications).
+     *
+     * @param  list<string>  $entityTypes
+     */
+    public function markUnreadReadForEntityTypes(int $userId, array $entityTypes): void
+    {
+        if ($entityTypes === [] || ! Schema::hasTable('notifications')) {
+            return;
+        }
+
+        $updates = ['is_read' => 1];
+        if (Schema::hasColumn('notifications', 'read_at')) {
+            $updates['read_at'] = now();
+        }
+
+        DB::table('notifications')
+            ->where('user_id', $userId)
+            ->where('is_read', 0)
+            ->whereIn('related_entity_type', $entityTypes)
+            ->update($updates);
+    }
+
+    /**
      * @param  list<int>  $userIds
      */
     public function notifyUsers(
