@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tich/data/mobile_app_update.dart';
+import 'package:tich/ui/widgets/tich_version_upgrade_dialog.dart';
 
 void main() {
   test('requires update when installed build is lower', () {
@@ -31,5 +32,14 @@ void main() {
     expect(requirement, isNotNull);
     expect(requirement!.buildNumber, 4);
     expect(requirement.versionLabel, '1.0.3');
+  });
+
+  test('formats version label and release note bullets', () {
+    expect(TichVersionUpgradeDialog.formatVersionLabel('1.17.5'), 'V1.17.5');
+    expect(TichVersionUpgradeDialog.formatVersionLabel('v2.0'), 'v2.0');
+    expect(
+      TichVersionUpgradeDialog.releaseNoteLines('1. Fixed bugs\n2. Better UX'),
+      ['Fixed bugs', 'Better UX'],
+    );
   });
 }

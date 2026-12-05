@@ -12,6 +12,7 @@ import '../../data/mobile_app_update.dart';
 import '../../adaptive/adaptive.dart';
 import '../../theme/tich_theme.dart';
 import 'tich_brand_logo.dart';
+import 'tich_version_upgrade_dialog.dart';
 
 /// Blocks the app when ICT has published a newer build on /mobile-app (sideload users).
 class TichForceUpdateGate extends StatefulWidget {
@@ -36,7 +37,6 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
   double? _downloadProgress;
   bool _autoUpdateStarted = false;
   bool _iosAutoPrompted = false;
-  bool _manualFallbackDialogOpen = false;
   final _autoUpdater = MobileAppAutoUpdate();
 
   @override
@@ -148,10 +148,11 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
 
     if (!MobileApkInstaller.supported) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _presentManualDownloadFallback(
-          reason:
-              'Install the latest version from TICH to continue using the app.',
-        );
+        if (!mounted) return;
+        setState(() {
+          _installError =
+              'Install the latest version from TICH to continue using the app.';
+        });
       });
       return;
     }
@@ -217,13 +218,10 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
       if (!mounted) return;
       final message = tichDescribeError(e);
       setState(() {
-        _installError = message;
+        _installError =
+            'The automatic update could not finish. Tap Update to retry or use the download link below.\n\n$message';
         _autoUpdateStarted = false;
       });
-      _presentManualDownloadFallback(
-        reason:
-            'The automatic update could not finish. Tap Download update to get the latest APK from tich.africa/mobile-app.\n\n$message',
-      );
     } finally {
       if (mounted) {
         setState(() => _installing = false);
@@ -232,60 +230,6 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
   }
 
   Future<void> _installUpdate() => _runAutoUpdate();
-
-  void _presentManualDownloadFallback({required String reason}) {
-    if (!mounted || _manualFallbackDialogOpen || !_blocked) return;
-    _manualFallbackDialogOpen = true;
-    final requirement = _requirement!;
-    unawaited(
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) {
-          return PopScope(
-            canPop: false,
-            child: AlertDialog(
-              title: const Text('Update required'),
-              content: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(reason, style: tichUi(height: 1.4)),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Required: ${requirement.versionLabel} (build ${requirement.buildNumber})',
-                      style: tichUi(fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                FilledButton(
-                  onPressed: () {
-                    Navigator.of(dialogContext).pop();
-                    unawaited(_openDownload());
-                  },
-                  child: const Text('Download update'),
-                ),
-                if (MobileApkInstaller.supported)
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(dialogContext).pop();
-                      _autoUpdateStarted = false;
-                      unawaited(_runAutoUpdate());
-                    },
-                    child: const Text('Try automatic install'),
-                  ),
-              ],
-            ),
-          );
-        },
-      ).whenComplete(() {
-        _manualFallbackDialogOpen = false;
-      }),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -308,65 +252,44 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
     final requirement = _requirement!;
     final android = !kIsWeb && Platform.isAndroid;
 
+    VoidCallback onUpdate;
+    if (android && MobileApkInstaller.supported) {
+      onUpdate = _installUpdate;
+    } else {
+      onUpdate = _openDownload;
+    }
+
     return PopScope(
       canPop: false,
-      child: Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Update required',
-                  style: TichTheme.display(fontSize: 24, color: TichColors.blueDark),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AbsorbPointer(child: widget.child),
+          const ColoredBox(color: Color(0x99000000)),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+                child: TichVersionUpgradeDialog(
+                  requirement: requirement,
+                  installedVersion: _installedVersion,
+                  installedBuild: _installedBuild,
+                  installing: _installing,
+                  downloadProgress: _downloadProgress,
+                  installError: _installError ??
+                      (_checkFailed
+                          ? 'Could not reach the server. Connect to the internet, then tap Update.'
+                          : null),
+                  downloadPageUrl: requirement.downloadPageUrl,
+                  showRetryInstall:
+                      android && MobileApkInstaller.supported && _installError != null,
+                  onUpdate: onUpdate,
+                  onRetryInstall: _installUpdate,
                 ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: _UpdatePromptBody(
-                      installedVersion: _installedVersion,
-                      installedBuild: _installedBuild,
-                      requirement: requirement,
-                      installError: _installError,
-                      checkFailed: _checkFailed,
-                      installing: _installing,
-                      downloadProgress: _downloadProgress,
-                      androidHint: android,
-                    ),
-                  ),
-                ),
-                FilledButton(
-                  onPressed: _openDownload,
-                  child: const Text('Download update'),
-                ),
-                const SizedBox(height: 10),
-                if (android) ...[
-                  OutlinedButton(
-                    onPressed: _installing ? null : _installUpdate,
-                    child: _installing
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(
-                            _installError != null
-                                ? 'Retry automatic install'
-                                : 'Install update in app',
-                          ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  onPressed: _installing ? null : _runCheck,
-                  child: const Text('Check again'),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -399,79 +322,6 @@ class _UpdateCheckSplash extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _UpdatePromptBody extends StatelessWidget {
-  const _UpdatePromptBody({
-    required this.installedVersion,
-    required this.installedBuild,
-    required this.requirement,
-    required this.installError,
-    required this.checkFailed,
-    required this.installing,
-    this.downloadProgress,
-    this.androidHint = false,
-  });
-
-  final String installedVersion;
-  final int installedBuild;
-  final MobileAppReleaseRequirement requirement;
-  final String? installError;
-  final bool checkFailed;
-  final bool installing;
-  final double? downloadProgress;
-  final bool androidHint;
-
-  @override
-  Widget build(BuildContext context) {
-    final notes = requirement.releaseNotes?.trim();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          androidHint
-              ? 'A newer version is on tich.africa/mobile-app. We try to download and install it automatically; if that fails, use Download update below.'
-              : 'This install is out of date. Download the latest version from TICH to continue.',
-          style: tichUi(height: 1.4),
-        ),
-        const SizedBox(height: 12),
-        Text('Your version: $installedVersion (build $installedBuild)'),
-        Text(
-          'Required: ${requirement.versionLabel} (build ${requirement.buildNumber})',
-        ),
-        if (notes != null && notes.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text('What\'s new', style: tichUi(fontWeight: FontWeight.w600)),
-          Text(notes, style: tichUi(fontSize: 13, height: 1.35)),
-        ],
-        if (installError != null) ...[
-          const SizedBox(height: 8),
-          Text(installError!, style: tichUi(fontSize: 13, color: TichColors.danger)),
-        ],
-        if (checkFailed) ...[
-          const SizedBox(height: 8),
-          Text(
-            'Could not reach the server to confirm the latest version. Connect to the internet and tap Check again.',
-            style: tichUi(fontSize: 13, color: TichColors.neutralMuted),
-          ),
-        ],
-        if (installing) ...[
-          const SizedBox(height: 12),
-          if (downloadProgress != null && downloadProgress! > 0) ...[
-            LinearProgressIndicator(value: downloadProgress!.clamp(0.0, 1.0)),
-            const SizedBox(height: 8),
-            Text(
-              'Downloading… ${(downloadProgress!.clamp(0.0, 1.0) * 100).round()}%',
-              style: tichUi(fontSize: 13, color: TichColors.neutralMuted),
-            ),
-          ] else
-            const Center(child: AdaptiveProgress()),
-        ],
-      ],
     );
   }
 }

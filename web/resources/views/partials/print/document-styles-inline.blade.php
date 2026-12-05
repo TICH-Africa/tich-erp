@@ -40,16 +40,16 @@ body.tich-payslip-page .tich-doc-letterhead__name { font-size: 11pt; margin: 0; 
 body.tich-payslip-page .tich-doc-letterhead__rule { border: 0; border-top: 0.5pt solid #cbd5e1; margin: 4pt 0 3pt; }
 body.tich-payslip-page .tich-doc-letterhead__contact-line { font-size: 7pt; font-weight: normal; color: #374151; line-height: 1.35; margin: 0; }
 body.tich-payslip-page .tich-payslip__payee--pdf { border: 0.8pt solid #d1d5db; background: #f8fafc; border-collapse: collapse; margin-bottom: 5pt; }
-body.tich-payslip-page .tich-payslip__payee-photo-cell { width: 3cm; max-width: 3cm; }
+body.tich-payslip-page .tich-payslip__payee-photo-cell { width: 3.5cm; max-width: 3.5cm; }
 body.tich-payslip-page .tich-payslip__payee-fields-cell { width: auto; }
-body.tich-payslip-page .tich-payslip__payee-photo { width: 3cm; height: 3cm; min-width: 3cm; min-height: 3cm; max-width: 3cm; max-height: 3cm; overflow: hidden; }
-body.tich-payslip-page .tich-payslip__payee-photo img { width: 3cm; height: 3cm; min-width: 3cm; min-height: 3cm; max-width: 3cm; max-height: 3cm; object-fit: cover; display: block; border: 0.6pt solid #d1d5db; }
-body.tich-payslip-page .tich-payslip__payee-photo-placeholder { width: 3cm; height: 3cm; min-width: 3cm; min-height: 3cm; max-width: 3cm; max-height: 3cm; display: block; border: 0.6pt solid #d1d5db; text-align: center; line-height: 3cm; font-size: 12pt; font-weight: bold; color: #4b5563; background: #e5e7eb; }
+body.tich-payslip-page .tich-payslip__payee-photo { width: 3.5cm; height: 3.5cm; min-width: 3.5cm; min-height: 3.5cm; max-width: 3.5cm; max-height: 3.5cm; overflow: hidden; }
+body.tich-payslip-page .tich-payslip__payee-photo img { width: 3.5cm; height: 3.5cm; min-width: 3.5cm; min-height: 3.5cm; max-width: 3.5cm; max-height: 3.5cm; object-fit: cover; display: block; border: 0.6pt solid #d1d5db; }
+body.tich-payslip-page .tich-payslip__payee-photo-placeholder { width: 3.5cm; height: 3.5cm; min-width: 3.5cm; min-height: 3.5cm; max-width: 3.5cm; max-height: 3.5cm; display: block; border: 0.6pt solid #d1d5db; text-align: center; line-height: 3.5cm; font-size: 13pt; font-weight: bold; color: #4b5563; background: #e5e7eb; }
 body.tich-payslip-page .tich-payslip__payee-photo,
 body.tich-payslip-page .tich-payslip__payee-photo img,
-body.tich-payslip-page .tich-payslip__payee-photo-placeholder { width: 30mm; height: 30mm; min-width: 30mm; min-height: 30mm; max-width: 30mm; max-height: 30mm; }
+body.tich-payslip-page .tich-payslip__payee-photo-placeholder { width: 35mm; height: 35mm; min-width: 35mm; min-height: 35mm; max-width: 35mm; max-height: 35mm; }
 body.tich-payslip-page .tich-payslip__payee-fields-cell { vertical-align: top; }
-body.tich-payslip-page .tich-payslip__payee-fields-table { width: 100%; border: 0; border-collapse: collapse; table-layout: fixed; min-height: 3cm; }
+body.tich-payslip-page .tich-payslip__payee-fields-table { width: 100%; border: 0; border-collapse: collapse; table-layout: fixed; min-height: 3.5cm; }
 body.tich-payslip-page .tich-payslip__payee-fields-table td { vertical-align: top; width: 33.33%; }
 body.tich-payslip-page .tich-payslip__payee-fields-table .tich-payslip__label { display: block; font-family: system-ui, sans-serif; font-size: 9.82pt; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin-bottom: 2.76pt; line-height: 1.2; }
 body.tich-payslip-page .tich-payslip__payee-fields-table strong { display: block; font-size: 12.63pt; line-height: 1.35; font-weight: bold; color: #1e3a5f; }
