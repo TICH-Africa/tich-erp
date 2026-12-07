@@ -654,7 +654,7 @@ class StaffPortalActionController extends Controller
         );
 
         $gradedSubmission = $submission->fresh();
-        $this->portalService->auditService->log(
+        $this->auditService->log(
             'staff.grading.objective_manual_grade',
             'objective_submissions',
             $submission->id,
