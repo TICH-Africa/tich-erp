@@ -13,7 +13,7 @@ return [
     |
     */
     'enforce_minimum_build' => filter_var(
-        env('MOBILE_APP_ENFORCE_MIN_BUILD', env('APP_ENV') === 'production'),
+        env('MOBILE_APP_ENFORCE_MIN_BUILD', true),
         FILTER_VALIDATE_BOOL
     ),
 

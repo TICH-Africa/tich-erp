@@ -118,7 +118,20 @@ class TichVersionUpgradeDialog extends StatelessWidget {
                   color: TichColors.neutralMuted,
                 ),
               ),
-              const SizedBox(height: 18),
+              if (installing && installError == null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Updating automatically…',
+                  textAlign: TextAlign.center,
+                  style: tichUiSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: TichColors.green,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ] else
+                const SizedBox(height: 18),
               ...List.generate(bullets.length, (index) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),

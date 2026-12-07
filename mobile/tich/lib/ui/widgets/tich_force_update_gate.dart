@@ -124,25 +124,49 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
     MobileAppUpdateCheckResult result, {
     required bool markInitialComplete,
   }) {
+    final requirement = result.requirement;
+    final stillOutdated = requirement != null &&
+        mobileAppUpdateRequired(
+          requirement: requirement,
+          installedBuild: result.installedBuild,
+        );
+
     setState(() {
       _installedBuild = result.installedBuild;
       _installedVersion = result.installedVersion;
-      _requirement = result.requirement;
+      _requirement = requirement;
       _checking = false;
       _initialCheckComplete = markInitialComplete || _initialCheckComplete;
       _checkFailed = result.fetchFailed && result.requirement == null;
+      if (stillOutdated) {
+        if (!_installing) {
+          _autoUpdateStarted = false;
+        }
+      } else {
+        _autoUpdateStarted = false;
+        _installError = null;
+        _iosAutoPrompted = false;
+      }
     });
+
+    if (stillOutdated) {
+      unawaited(
+        MobileAppAutoUpdate.prefetchApkIfNeeded(requirement: requirement),
+      );
+    }
     _scheduleAutoUpdateIfNeeded();
   }
 
   void _scheduleAutoUpdateIfNeeded() {
-    if (!_blocked || _autoUpdateStarted) return;
+    if (!_blocked) return;
 
-    if (!kIsWeb && Platform.isIOS && !_iosAutoPrompted) {
-      _iosAutoPrompted = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(_openDownload());
-      });
+    if (!kIsWeb && Platform.isIOS) {
+      if (!_iosAutoPrompted) {
+        _iosAutoPrompted = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          unawaited(_openDownload());
+        });
+      }
       return;
     }
 
@@ -150,12 +174,15 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         setState(() {
-          _installError =
+          _installError ??=
               'Install the latest version from TICH to continue using the app.';
         });
       });
       return;
     }
+
+    if (_autoUpdateStarted || _installing) return;
+
     if (MobileAppAutoUpdate.installQueuedFromNotification) {
       MobileAppAutoUpdate.installQueuedFromNotification = false;
     }
@@ -205,7 +232,15 @@ class _TichForceUpdateGateState extends State<TichForceUpdateGate>
       final installed = await _autoUpdater.installStagedIfReady(
         requirement: requirement,
       );
-      if (installed) return;
+      if (installed) {
+        if (mounted) {
+          setState(() {
+            _installing = false;
+            _downloadProgress = null;
+          });
+        }
+        return;
+      }
 
       await _autoUpdater.downloadAndInstall(
         requirement: requirement,

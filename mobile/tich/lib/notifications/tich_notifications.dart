@@ -237,10 +237,10 @@ class TichNotifications {
       await Workmanager().registerPeriodicTask(
         'tich-app-update-prefetch',
         _appUpdatePrefetchTask,
-        frequency: const Duration(hours: 12),
-        existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+        frequency: const Duration(hours: 6),
+        existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
         constraints: Constraints(
-          networkType: NetworkType.unmetered,
+          networkType: NetworkType.connected,
           requiresBatteryNotLow: true,
         ),
       );

@@ -20,6 +20,39 @@ class MobileAppAutoUpdate {
   final MobileApkInstaller _installer;
 
   static bool installQueuedFromNotification = false;
+  static bool _apkPrefetchInFlight = false;
+
+  /// Background download only (no install UI). Used at startup and Workmanager.
+  static Future<bool> prefetchApkIfNeeded({
+    required MobileAppReleaseRequirement requirement,
+  }) async {
+    if (!MobileApkInstaller.supported || _apkPrefetchInFlight) {
+      return false;
+    }
+
+    final staged = await readStagedBuildNumber();
+    if (staged == requirement.buildNumber) {
+      return true;
+    }
+
+    _apkPrefetchInFlight = true;
+    try {
+      final file = await stagedApkFile();
+      await MobileApkInstaller().downloadApkToFile(
+        downloadUrl: requirement.downloadDirectUrl,
+        destination: file,
+      );
+      await _rememberStagedBuild(requirement.buildNumber);
+      return true;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('APK prefetch failed: $e');
+      }
+      return false;
+    } finally {
+      _apkPrefetchInFlight = false;
+    }
+  }
 
   static Future<File> stagedApkFile() async {
     final dir = await getApplicationSupportDirectory();
@@ -134,29 +167,19 @@ class MobileAppAutoUpdate {
       return true;
     }
 
-    final updater = MobileAppAutoUpdate();
-    try {
-      final file = await stagedApkFile();
-      await updater._installer.downloadApkToFile(
-        downloadUrl: requirement.downloadDirectUrl,
-        destination: file,
-      );
-      await _rememberStagedBuild(requirement.buildNumber);
-      if (!await _markUpdateNotified(requirement.buildNumber)) {
-        return true;
-      }
-      await showNotification(
-        title: 'TICH Mobile update ready',
-        body:
-            'Version ${requirement.versionLabel} was downloaded on Wi‑Fi. Open TICH to finish installing.',
-      );
-      return true;
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Background app update prefetch failed: $e');
-      }
+    final downloaded = await prefetchApkIfNeeded(requirement: requirement);
+    if (!downloaded) {
       return false;
     }
+    if (!await _markUpdateNotified(requirement.buildNumber)) {
+      return true;
+    }
+    await showNotification(
+      title: 'TICH Mobile update ready',
+      body:
+          'Version ${requirement.versionLabel} is ready. Open TICH to finish installing.',
+    );
+    return true;
   }
 
   static int get notificationId => _appUpdateNotificationId;
