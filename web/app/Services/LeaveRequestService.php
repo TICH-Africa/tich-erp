@@ -49,9 +49,15 @@ class LeaveRequestService
      */
     public function requestsPendingLineManagerFor(Staff $manager): Collection
     {
+        $manager->loadMissing('user');
+        if ($manager->user?->hasRole('CEO')) {
+            return collect();
+        }
+
         return LeaveRequest::query()
             ->with(['leaveType', 'staff.department'])
             ->where('overall_status', 'pending_hod')
+            ->where('hod_approval_status', 'pending')
             ->whereHas('staff', fn ($q) => $q->where('line_manager_id', $manager->id))
             ->orderByDesc('created_at')
             ->get();
@@ -94,7 +100,7 @@ class LeaveRequestService
                         });
                 });
             })
-            ->orderByRaw("FIELD(overall_status, 'pending_hr', 'returned', 'approved', 'rejected', 'cancelled')")
+            ->orderByRaw("FIELD(overall_status, 'pending_hod', 'pending_hr', 'returned', 'approved', 'rejected', 'cancelled')")
             ->orderByDesc('created_at')
             ->paginate($perPage);
     }
@@ -105,6 +111,18 @@ class LeaveRequestService
             ->whereHas('staff', fn ($q) => $q->excludePlatformOperators())
             ->where('overall_status', 'pending_hr')
             ->count();
+    }
+
+    public function pendingCeoProxyCount(): int
+    {
+        return LeaveRequest::query()
+            ->awaitingCeoProxyHrApproval()
+            ->count();
+    }
+
+    public function awaitingCeoProxyHrApproval(LeaveRequest $leaveRequest): bool
+    {
+        return $leaveRequest->isAwaitingCeoProxyHrApproval();
     }
 
     /**
@@ -192,10 +210,13 @@ class LeaveRequestService
                 $this->auditSnapshot($leaveRequest),
             );
 
+            $fresh = $leaveRequest->fresh(['leaveType']);
             if ($goStraightToHr) {
-                $this->notifyHrOfSubmission($leaveRequest->fresh(['leaveType']), $staff);
+                $this->notifyHrOfSubmission($fresh, $staff);
+            } elseif ($staff->lineManagerIsCeo()) {
+                $this->notifyHrOfCeoProxyReview($fresh, $staff);
             } else {
-                $this->notifyLineManagerOfSubmission($leaveRequest->fresh(['leaveType']), $staff);
+                $this->notifyLineManagerOfSubmission($fresh, $staff);
             }
 
             return $leaveRequest->fresh(['leaveType', 'coverages.coverStaff', 'coverages.department']);
@@ -320,6 +341,8 @@ class LeaveRequestService
             $fresh = $leaveRequest->fresh(['leaveType']);
             if ($goToHr) {
                 $this->notifyHrOfSubmission($fresh, $staff, resubmitted: true);
+            } elseif ($staff->lineManagerIsCeo()) {
+                $this->notifyHrOfCeoProxyReview($fresh, $staff, resubmitted: true);
             } else {
                 $this->notifyLineManagerOfSubmission($fresh, $staff, resubmitted: true);
             }
@@ -416,6 +439,10 @@ class LeaveRequestService
         $employee = $leaveRequest->staff;
         abort_unless($employee, 404);
 
+        if ($this->awaitingCeoProxyHrApproval($leaveRequest)) {
+            throw new \InvalidArgumentException('This leave request is reviewed by HR on behalf of the CEO.');
+        }
+
         if ((int) ($employee->line_manager_id ?? 0) !== (int) $manager->id) {
             abort(403, 'You are not the line manager for this employee.');
         }
@@ -451,11 +478,109 @@ class LeaveRequestService
         });
     }
 
+    public function approveCeoProxyByHr(LeaveRequest $leaveRequest, Staff $hrStaff): LeaveRequest
+    {
+        $leaveRequest->loadMissing('staff.lineManager', 'leaveType');
+        $employee = $leaveRequest->staff;
+        abort_unless($employee, 404);
+
+        if (! $this->awaitingCeoProxyHrApproval($leaveRequest)) {
+            throw new \InvalidArgumentException('This leave request is not awaiting HR approval on behalf of the CEO.');
+        }
+
+        $ceoStaffId = (int) ($employee->line_manager_id ?? 0);
+        abort_unless($ceoStaffId > 0, 422, 'Applicant has no CEO line manager on file.');
+
+        return DB::transaction(function () use ($leaveRequest, $hrStaff, $employee, $ceoStaffId) {
+            $oldSnapshot = $this->auditSnapshot($leaveRequest);
+
+            $leaveRequest->update([
+                'hod_approval_status' => 'approved',
+                'hod_approved_by' => $ceoStaffId,
+                'hod_approved_at' => now(),
+                'overall_status' => 'pending_hr',
+                'hr_approval_status' => 'pending',
+            ]);
+
+            $fresh = $leaveRequest->fresh(['leaveType', 'staff']);
+            $this->auditService->log(
+                'leave.line_manager.ceo_proxy_approved',
+                'leave_request',
+                $leaveRequest->id,
+                $oldSnapshot,
+                $this->auditSnapshot($fresh),
+                sprintf('HR staff #%d acted for CEO line manager.', $hrStaff->id),
+            );
+
+            $this->notifyHrOfSubmission($fresh, $employee);
+            $this->notifyEmployeeCeoProxyDecision($fresh, 'approved');
+
+            return $fresh;
+        });
+    }
+
+    public function rejectCeoProxyByHr(LeaveRequest $leaveRequest, Staff $hrStaff, ?string $reason = null): LeaveRequest
+    {
+        $leaveRequest->loadMissing('staff.lineManager', 'leaveType');
+        $employee = $leaveRequest->staff;
+        abort_unless($employee, 404);
+
+        if (! $this->awaitingCeoProxyHrApproval($leaveRequest)) {
+            throw new \InvalidArgumentException('This leave request is not awaiting HR approval on behalf of the CEO.');
+        }
+
+        $ceoStaffId = (int) ($employee->line_manager_id ?? 0);
+        abort_unless($ceoStaffId > 0, 422, 'Applicant has no CEO line manager on file.');
+
+        return DB::transaction(function () use ($leaveRequest, $hrStaff, $employee, $ceoStaffId, $reason) {
+            $oldSnapshot = $this->auditSnapshot($leaveRequest);
+
+            $this->adjustBalance(
+                (int) $employee->id,
+                (int) $leaveRequest->leave_type_id,
+                (int) $leaveRequest->days_requested,
+                'remove_pending'
+            );
+
+            $leaveRequest->update([
+                'hod_approval_status' => 'rejected',
+                'hod_approved_by' => $ceoStaffId,
+                'hod_approved_at' => now(),
+                'overall_status' => 'rejected',
+                'hr_approval_status' => 'not_required',
+                'cancellation_reason' => $reason,
+            ]);
+
+            $this->coverages->revokeAccessForLeave($leaveRequest);
+
+            $this->auditService->log(
+                'leave.line_manager.ceo_proxy_rejected',
+                'leave_request',
+                $leaveRequest->id,
+                $oldSnapshot,
+                $this->auditSnapshot($leaveRequest->fresh()),
+                sprintf(
+                    'HR staff #%d acted for CEO line manager.%s',
+                    $hrStaff->id,
+                    $reason ? " Reason: {$reason}" : ''
+                ),
+            );
+
+            $this->notifyEmployeeCeoProxyDecision($leaveRequest->fresh(['leaveType', 'staff']), 'rejected', $reason);
+
+            return $leaveRequest->fresh(['leaveType', 'staff']);
+        });
+    }
+
     public function rejectByLineManager(LeaveRequest $leaveRequest, Staff $manager, ?string $reason = null): LeaveRequest
     {
         $leaveRequest->loadMissing('staff.lineManager', 'leaveType');
         $employee = $leaveRequest->staff;
         abort_unless($employee, 404);
+
+        if ($this->awaitingCeoProxyHrApproval($leaveRequest)) {
+            throw new \InvalidArgumentException('This leave request is reviewed by HR on behalf of the CEO.');
+        }
 
         if ((int) ($employee->line_manager_id ?? 0) !== (int) $manager->id) {
             abort(403, 'You are not the line manager for this employee.');
@@ -757,6 +882,66 @@ class LeaveRequestService
                 'balance_days' => max(0, $entitled + (float) ($balance->carried_forward_days ?? 0) - $taken - $pending),
                 'last_updated' => now()->toDateString(),
             ]);
+    }
+
+    private function notifyHrOfCeoProxyReview(LeaveRequest $leaveRequest, Staff $staff, bool $resubmitted = false): void
+    {
+        $userIds = $this->hrNotifierUserIds();
+        if ($userIds === []) {
+            return;
+        }
+
+        $title = $resubmitted
+            ? 'Leave resubmitted — CEO line manager step'
+            : 'Leave request — approve on behalf of CEO';
+        $body = sprintf(
+            '%s (%s) %s leave request %s. Your line manager is the CEO; approve or decline this first step in the HR leave inbox, then complete HR final approval.',
+            $staff->fullName(),
+            $staff->employee_number,
+            $resubmitted ? 'resubmitted' : 'submitted',
+            $leaveRequest->leave_number,
+        );
+
+        $this->notifications->notifyUsers(
+            $userIds,
+            $title,
+            $body,
+            'leave_request',
+            (string) $leaveRequest->id,
+            'normal',
+            route('hr.leave.show', $leaveRequest),
+        );
+    }
+
+    private function notifyEmployeeCeoProxyDecision(LeaveRequest $leaveRequest, string $decision, ?string $notes = null): void
+    {
+        $employeeUserId = $leaveRequest->staff?->user_id;
+        if (! $employeeUserId) {
+            return;
+        }
+
+        $title = match ($decision) {
+            'approved' => 'Line manager step completed (CEO)',
+            'rejected' => 'Leave request declined',
+            default => 'Leave request updated',
+        };
+
+        $body = match ($decision) {
+            'approved' => "HR completed the line manager approval on behalf of the CEO for request {$leaveRequest->leave_number}. HR will now complete final review.",
+            'rejected' => 'Leave request '.$leaveRequest->leave_number.' was declined during the line manager step (CEO, actioned by HR).'
+                .($notes ? " Reason: {$notes}" : ''),
+            default => "Your leave request {$leaveRequest->leave_number} was updated.",
+        };
+
+        $this->notifications->notifyUser(
+            (int) $employeeUserId,
+            $title,
+            $body,
+            'leave_request',
+            (string) $leaveRequest->id,
+            $decision === 'rejected' ? 'high' : 'normal',
+            route('employee.leave.index'),
+        );
     }
 
     private function notifyHrOfSubmission(LeaveRequest $leaveRequest, Staff $staff, bool $resubmitted = false): void

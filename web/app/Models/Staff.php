@@ -129,6 +129,20 @@ class Staff extends Model
         return $this->belongsTo(Staff::class, 'line_manager_id');
     }
 
+    public function lineManagerIsCeo(): bool
+    {
+        $this->loadMissing('lineManager.user');
+        $manager = $this->lineManager;
+
+        if (! $manager?->user_id) {
+            return false;
+        }
+
+        $manager->loadMissing('user');
+
+        return $manager->user?->hasRole('CEO') ?? false;
+    }
+
     public function archivedBy(): BelongsTo
     {
         return $this->belongsTo(Staff::class, 'archived_by');

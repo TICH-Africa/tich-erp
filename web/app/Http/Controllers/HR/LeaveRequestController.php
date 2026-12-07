@@ -55,6 +55,7 @@ class LeaveRequestController extends Controller
                 $request->input('search'),
             ),
             'pendingCount' => $this->leaveRequests->pendingHrCount(),
+            'pendingCeoProxyCount' => $this->leaveRequests->pendingCeoProxyCount(),
             'canManageLeave' => $request->user()?->hasPermission('hr.manage_leave') ?? false,
         ]);
     }
@@ -268,6 +269,46 @@ class LeaveRequestController extends Controller
             'catalogDef' => $catalogDef,
             'catalogTypes' => config('tich-leave.types', []),
         ]);
+    }
+
+    public function approveCeoProxy(Request $request, LeaveRequest $leaveRequest): RedirectResponse
+    {
+        abort_unless($request->user()->hasPermission('hr.manage_leave'), 403);
+
+        $hrStaff = $this->employeePortal->staffForUser($request->user());
+        abort_unless($hrStaff, 403, 'Your user account is not linked to an employee profile.');
+
+        try {
+            $this->leaveRequests->approveCeoProxyByHr($leaveRequest, $hrStaff);
+        } catch (\InvalidArgumentException $exception) {
+            return back()->withErrors(['leave' => $exception->getMessage()]);
+        }
+
+        return redirect()
+            ->route('hr.leave.show', $leaveRequest)
+            ->with('success', 'Line manager step approved on behalf of the CEO. Complete HR final approval below when ready.');
+    }
+
+    public function rejectCeoProxy(Request $request, LeaveRequest $leaveRequest): RedirectResponse
+    {
+        abort_unless($request->user()->hasPermission('hr.manage_leave'), 403);
+
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $hrStaff = $this->employeePortal->staffForUser($request->user());
+        abort_unless($hrStaff, 403);
+
+        try {
+            $this->leaveRequests->rejectCeoProxyByHr($leaveRequest, $hrStaff, $data['reason'] ?? null);
+        } catch (\InvalidArgumentException $exception) {
+            return back()->withErrors(['leave' => $exception->getMessage()]);
+        }
+
+        return redirect()
+            ->route('hr.leave.index')
+            ->with('success', 'Leave request declined on behalf of the CEO.');
     }
 
     public function approve(Request $request, LeaveRequest $leaveRequest): RedirectResponse

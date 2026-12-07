@@ -1281,6 +1281,12 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
                 ->middleware('permission:hr.manage_leave')
                 ->name('hr.leave.document');
             Route::get('/leave/{leaveRequest}', [\App\Http\Controllers\HR\LeaveRequestController::class, 'show'])->name('hr.leave.show');
+            Route::post('/leave/{leaveRequest}/approve-ceo-proxy', [\App\Http\Controllers\HR\LeaveRequestController::class, 'approveCeoProxy'])
+                ->middleware('permission:hr.manage_leave')
+                ->name('hr.leave.approve-ceo-proxy');
+            Route::post('/leave/{leaveRequest}/reject-ceo-proxy', [\App\Http\Controllers\HR\LeaveRequestController::class, 'rejectCeoProxy'])
+                ->middleware('permission:hr.manage_leave')
+                ->name('hr.leave.reject-ceo-proxy');
             Route::post('/leave/{leaveRequest}/approve', [\App\Http\Controllers\HR\LeaveRequestController::class, 'approve'])
                 ->middleware('permission:hr.manage_leave')
                 ->name('hr.leave.approve');

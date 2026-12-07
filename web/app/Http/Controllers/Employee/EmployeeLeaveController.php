@@ -29,7 +29,7 @@ class EmployeeLeaveController extends Controller
     public function index(Request $request): View
     {
         $staff = $this->staff($request);
-        $staff->loadMissing(['department', 'lineManager']);
+        $staff->loadMissing(['department', 'lineManager.user']);
         $editRequest = null;
 
         if ($request->filled('edit')) {
@@ -87,12 +87,15 @@ class EmployeeLeaveController extends Controller
             : null;
 
         $leaveApplicationNoticeParts = [];
-        if ($lineManagerDisplay) {
+        if ($lineManager && $staff->lineManagerIsCeo()) {
+            $leaveApplicationNoticeParts[] = 'Your line manager is the CEO; '.$hrManagerDisplay.' (HR) will complete the line manager step on their behalf, then HR will complete final approval.';
+        } elseif ($lineManagerDisplay) {
             $leaveApplicationNoticeParts[] = 'Your request is reviewed first by your line manager ('.$lineManagerDisplay.').';
+            $leaveApplicationNoticeParts[] = 'After they approve it, '.$hrManagerDisplay.' (HR) will complete the final review.';
         } else {
             $leaveApplicationNoticeParts[] = 'Your request is reviewed first by your line manager once HR has assigned one on your profile.';
+            $leaveApplicationNoticeParts[] = 'After they approve it, '.$hrManagerDisplay.' (HR) will complete the final review.';
         }
-        $leaveApplicationNoticeParts[] = 'After they approve it, '.$hrManagerDisplay.' (HR) will complete the final review.';
         $leaveApplicationNoticeParts[] = 'Track progress anytime in the list below.';
 
         return view('employee.leave.index', [
@@ -211,7 +214,8 @@ class EmployeeLeaveController extends Controller
             'staffMember' => $leaveRequest->staff,
             'leaveBalances' => $this->employeePortal->leaveBalancesFor($leaveRequest->staff),
             'awaitingManager' => $leaveRequest->overall_status === 'pending_hod'
-                && $leaveRequest->hod_approval_status === 'pending',
+                && $leaveRequest->hod_approval_status === 'pending'
+                && ! $leaveRequest->isAwaitingCeoProxyHrApproval(),
         ]);
     }
 
@@ -239,6 +243,12 @@ class EmployeeLeaveController extends Controller
             (int) ($leaveRequest->staff?->line_manager_id ?? 0) === (int) $manager->id,
             403,
             'This leave request is not on your desk.'
+        );
+
+        abort_if(
+            $leaveRequest->isAwaitingCeoProxyHrApproval(),
+            403,
+            'This leave request is handled by HR on behalf of the CEO.'
         );
     }
 

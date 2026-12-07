@@ -4,10 +4,13 @@
 
 @section('hr-content')
     @php
+        $awaitingCeoProxy = $leaveRequest->isAwaitingCeoProxyHrApproval();
         $hrCanAct = $leaveRequest->overall_status === 'pending_hr' && $leaveRequest->hr_approval_status === 'pending';
+        $canReviewCeoProxy = $awaitingCeoProxy && auth()->user()->hasPermission('hr.manage_leave');
         $canReview = $hrCanAct && auth()->user()->hasPermission('hr.manage_leave');
         $pendingReview = $hrCanAct;
         $staffMember = $leaveRequest->staff;
+        $ceoLineManager = $staffMember->lineManagerIsCeo();
     @endphp
 
     <div class="tich-mb-6">
@@ -145,13 +148,20 @@
                 <span class="tich-kv-grid__value">
                     @if ($leaveRequest->hod_approval_status === 'approved' && $leaveRequest->hodApprovedBy)
                         {{ $leaveRequest->hodApprovedBy->fullName() }}
+                        @if ($ceoLineManager)
+                            <span class="tich-caption"> (line manager · actioned by HR)</span>
+                        @endif
                         @if ($leaveRequest->hod_approved_at)
                             <span class="tich-caption"> · {{ $leaveRequest->hod_approved_at->format('d M Y, H:i') }}</span>
                         @endif
                     @elseif ($leaveRequest->hod_approval_status === 'not_required')
                         <span class="tich-text--secondary">Not required (e.g. recorded by HR on behalf of staff)</span>
                     @elseif ($leaveRequest->hod_approval_status === 'pending')
-                        <span class="tich-text--secondary">Awaiting line manager — not yet forwarded to HR</span>
+                        @if ($awaitingCeoProxy)
+                            <span class="tich-text--secondary">Awaiting HR to approve on behalf of CEO (line manager)</span>
+                        @else
+                            <span class="tich-text--secondary">Awaiting line manager — not yet forwarded to HR</span>
+                        @endif
                     @elseif (in_array($leaveRequest->hod_approval_status, ['rejected', 'cancelled'], true))
                         {{ $leaveRequest->hodApprovedBy?->fullName() ?? '—' }}
                         @if ($leaveRequest->hod_approved_at)
@@ -256,9 +266,33 @@
         </div>
     </article>
 
+    @if ($canReviewCeoProxy)
+        <article class="tich-card tich-mb-8">
+            <h2 class="tich-h3">Line manager (CEO) — HR action</h2>
+            <p class="tich-text tich-mt-2 tich-text--secondary">
+                This employee’s line manager is the CEO. Approve or decline this step on the CEO’s behalf, then complete
+                <strong>HR final approval</strong> once the request moves to “Awaiting HR review”.
+            </p>
+            <div class="tich-flex tich-gap-3 tich-mt-4" style="flex-wrap:wrap;">
+                <form method="POST" action="{{ route('hr.leave.approve-ceo-proxy', $leaveRequest) }}">
+                    @csrf
+                    <button type="submit" class="tich-btn tich-btn-primary">Approve on behalf of CEO</button>
+                </form>
+                <form method="POST" action="{{ route('hr.leave.reject-ceo-proxy', $leaveRequest) }}" class="tich-flex tich-gap-2" style="flex:1; min-width:280px; align-items:flex-end; flex-wrap:wrap;">
+                    @csrf
+                    <div style="flex:1; min-width:200px;">
+                        <label for="ceo_proxy_reject_reason" class="tich-label">Decline reason (optional)</label>
+                        <input type="text" id="ceo_proxy_reject_reason" name="reason" class="tich-input" maxlength="2000" placeholder="Shown to the employee if declined">
+                    </div>
+                    <button type="submit" class="tich-btn tich-btn-ghost" onclick="return confirm('Decline this leave request on behalf of the CEO?');">Decline</button>
+                </form>
+            </div>
+        </article>
+    @endif
+
     @if ($canReview)
         <article class="tich-card">
-            <h2 class="tich-h3">HR decision</h2>
+            <h2 class="tich-h3">HR final decision</h2>
             <p class="tich-text tich-mt-2 tich-text--secondary">Approve as submitted, return to the employee for changes, or reject with a reason.</p>
 
             <div class="tich-leave-actions tich-mt-4">

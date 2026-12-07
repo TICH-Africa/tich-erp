@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Models\Concerns\PrunesStoredFiles;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 class LeaveRequest extends Model
 {
@@ -120,8 +122,49 @@ class LeaveRequest extends Model
         return in_array($this->overall_status, ['pending_hod', 'pending_hr', 'returned'], true) && ! $this->is_cancelled;
     }
 
+    public function isAwaitingCeoProxyHrApproval(): bool
+    {
+        if ($this->overall_status !== 'pending_hod' || $this->hod_approval_status !== 'pending') {
+            return false;
+        }
+
+        $this->loadMissing('staff.lineManager.user');
+
+        return $this->staff?->lineManagerIsCeo() ?? false;
+    }
+
+    /**
+     * Line manager is CEO — HR completes the line-manager step, then HR final approval.
+     */
+    public function scopeAwaitingCeoProxyHrApproval(Builder $query): Builder
+    {
+        return $query
+            ->where('overall_status', 'pending_hod')
+            ->where('hod_approval_status', 'pending')
+            ->whereHas('staff', function (Builder $staff) {
+                $staff->excludePlatformOperators()
+                    ->whereNotNull('line_manager_id')
+                    ->whereExists(function ($sub) {
+                        $sub->select(DB::raw('1'))
+                            ->from('staff as ceo_lm')
+                            ->join('user_roles as ur', 'ur.user_id', '=', 'ceo_lm.user_id')
+                            ->join('roles as r', 'r.id', '=', 'ur.role_id')
+                            ->whereColumn('ceo_lm.id', 'staff.line_manager_id')
+                            ->where('r.role_name', 'CEO')
+                            ->where(function ($expires) {
+                                $expires->whereNull('ur.expires_at')
+                                    ->orWhere('ur.expires_at', '>', now());
+                            });
+                    });
+            });
+    }
+
     public function statusLabel(): string
     {
+        if ($this->isAwaitingCeoProxyHrApproval()) {
+            return 'Awaiting HR (on behalf of CEO)';
+        }
+
         return match ($this->overall_status) {
             'pending_hod' => 'Awaiting line manager review',
             'pending_hr' => 'Awaiting HR review',

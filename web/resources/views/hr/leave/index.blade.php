@@ -5,7 +5,13 @@
 @section('hr-content')
     <x-page-toolbar
         title="Leave requests"
-        :meta="$pendingCount > 0 ? $pendingCount . ' awaiting HR review' : null"
+        :meta="($pendingCeoProxyCount ?? 0) > 0 || ($pendingCount ?? 0) > 0
+            ? trim(
+                (($pendingCeoProxyCount ?? 0) > 0 ? $pendingCeoProxyCount . ' on behalf of CEO · ' : '')
+                . (($pendingCount ?? 0) > 0 ? $pendingCount . ' awaiting HR final review' : ''),
+                ' · '
+            )
+            : null"
     >
         @if ($canManageLeave ?? false)
             <x-slot:actions>
@@ -21,7 +27,7 @@
                 ])
                 <select id="status" name="status" class="tich-input tich-input--compact">
                     <option value="">All statuses</option>
-                    <option value="pending_hod" @selected(request('status') === 'pending_hod')>Awaiting line manager</option>
+                    <option value="pending_hod" @selected(request('status') === 'pending_hod')>Awaiting line manager / CEO proxy</option>
                     <option value="pending_hr" @selected(request('status') === 'pending_hr')>Awaiting HR</option>
                     <option value="returned" @selected(request('status') === 'returned')>Returned</option>
                     <option value="approved" @selected(request('status') === 'approved')>Approved</option>
