@@ -81,7 +81,7 @@ class WeeklyTimeLogReviewController extends Controller
         $hr = $this->hrStaff($request);
         $this->timeLogs->recordHrPreviewedTimeLog($hr, $timeLog);
 
-        $timeLog = $this->timeLogs->pruneWeekendDays(
+        $timeLog = $this->timeLogs->syncWeekDays(
             $timeLog->load(['days', 'staff.department', 'manager', 'hrReviewer'])
         );
 

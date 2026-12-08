@@ -7,7 +7,7 @@
     // The departments actually worked in that week: each day's own pick, so a
     // person who covers more than one department prints the ones they chose.
     $pickedDeptNames = $log->days
-        ->filter(fn ($day) => $day->in_month && (! $day->work_date || ! $day->work_date->isWeekend()))
+        ->filter(fn ($day) => $day->in_month)
         ->flatMap(fn ($day) => is_array($day->department_ids) ? $day->department_ids : [])
         ->map(fn ($id) => $deptMap->get((int) $id)?->dept_name)
         ->filter()
@@ -75,7 +75,6 @@
         </thead>
         <tbody>
             @foreach ($log->days as $day)
-                @continue($day->work_date && $day->work_date->isWeekend())
                 @continue(! $day->in_month)
                 @php
                     $labels = collect(is_array($day->department_ids) ? $day->department_ids : [])
@@ -112,7 +111,8 @@
 
     <section class="tich-doc-section">
         <p>
-            NOTE: To be filled on a daily basis. Submit each month through the week of the 20th.
+            NOTE: To be filled on a daily basis. A Saturday or Sunday is only needed when you worked that day.
+            Submit each month through the week of the 20th.
             TOTAL HOURS is time in to time out less one hour for lunch. TOTAL UNITS is double those hours.
         </p>
     </section>

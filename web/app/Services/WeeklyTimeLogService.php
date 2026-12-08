@@ -36,9 +36,12 @@ class WeeklyTimeLogService
     ) {}
 
     /**
-     * Week buckets for a calendar month (weekdays only — Mon–Fri).
-     * Week 1 = first weekday of the month through that week's Friday.
-     * Later weeks = Mon–Fri until the month ends (last week may end mid-week).
+     * Week buckets for a calendar month (Mon–Sun).
+     * Week 1 = first weekday of the month through that week's Sunday.
+     * Later weeks = Mon–Sun until the month ends (last week may end mid-week).
+     *
+     * The week a sheet covers has not moved: the same week numbers still open
+     * on the same days, they now simply run through to Sunday.
      *
      * @return list<array{week_number: int, week_ref: string, period_start: string, period_end: string, label: string, days: list<array{date: string, day_label: string, in_month: bool}>}>
      */
@@ -57,24 +60,18 @@ class WeeklyTimeLogService
         while ($cursor->lte($last)) {
             $weekStart = $cursor->copy();
 
-            $friday = $weekStart->copy();
-            if ($friday->dayOfWeek !== Carbon::FRIDAY) {
-                $friday = $friday->copy()->next(Carbon::FRIDAY);
-            }
+            // Every week closes on its Sunday.
+            $weekEnd = $weekStart->copy()->next(Carbon::SUNDAY);
+            $periodEnd = $weekEnd->lte($last) ? $weekEnd->copy() : $last->copy();
 
-            $weekEnd = $friday->lte($last) ? $friday->copy() : $last->copy();
-            if ($weekEnd->isWeekend()) {
-                $weekEnd = $weekEnd->previous(Carbon::FRIDAY);
-            }
-
-            if ($weekEnd->lt($weekStart)) {
+            if ($periodEnd->lt($weekStart)) {
                 break;
             }
 
-            $weeks[] = $this->buildWeekBucket($year, $month, $weekNumber, $weekStart, $weekEnd);
+            $weeks[] = $this->buildWeekBucket($year, $month, $weekNumber, $weekStart, $periodEnd);
             $weekNumber++;
 
-            $cursor = $weekEnd->copy()->next(Carbon::MONDAY);
+            $cursor = $weekEnd->copy()->addDay();
         }
 
         return $weeks;
@@ -85,46 +82,23 @@ class WeeklyTimeLogService
      */
     private function buildWeekBucket(int $year, int $month, int $weekNumber, Carbon $periodStart, Carbon $periodEnd): array
     {
-        // Align display grid to Mon–Fri covering the period (weekends excluded).
+        // The display grid runs the whole Monday–Sunday block, so a sheet always
+        // shows seven days; the ones outside the month stay greyed out.
         $gridStart = $periodStart->copy();
-        if ($gridStart->isWeekend()) {
-            $gridStart = $gridStart->next(Carbon::MONDAY);
-        } elseif ($gridStart->dayOfWeek !== Carbon::MONDAY) {
+        if ($gridStart->dayOfWeek !== Carbon::MONDAY) {
             $gridStart = $gridStart->copy()->previous(Carbon::MONDAY);
         }
 
-        $gridEnd = $periodEnd->copy();
-        if ($gridEnd->isWeekend()) {
-            $gridEnd = $gridEnd->previous(Carbon::FRIDAY);
-        } elseif ($gridEnd->dayOfWeek !== Carbon::FRIDAY) {
-            $gridEnd = $gridEnd->copy()->next(Carbon::FRIDAY);
-        }
-
-        if ($gridEnd->lt($gridStart)) {
-            $gridEnd = $gridStart->copy();
-        }
+        $gridEnd = $gridStart->copy()->addDays(6);
 
         $days = [];
         $cursor = $gridStart->copy();
         while ($cursor->lte($gridEnd)) {
-            if ($cursor->isWeekend()) {
-                $cursor->addDay();
-                continue;
-            }
-
             $inMonth = ((int) $cursor->month === $month && (int) $cursor->year === $year)
                 && $cursor->gte($periodStart) && $cursor->lte($periodEnd);
-            $label = match ((int) $cursor->dayOfWeek) {
-                Carbon::MONDAY => 'MON',
-                Carbon::TUESDAY => 'TUE',
-                Carbon::WEDNESDAY => 'WED',
-                Carbon::THURSDAY => 'THUR',
-                Carbon::FRIDAY => 'FRI',
-                default => 'DAY',
-            };
             $days[] = [
                 'date' => $cursor->toDateString(),
-                'day_label' => $label,
+                'day_label' => self::dayLabelFor($cursor),
                 'in_month' => $inMonth,
             ];
             $cursor->addDay();
@@ -140,6 +114,21 @@ class WeeklyTimeLogService
             'label' => 'Week '.$weekNumber.' ('.$periodStart->format('D d M').' – '.$periodEnd->format('D d M').')',
             'days' => $days,
         ];
+    }
+
+    /** The three letter day label a row carries: MON, TUE, … SAT, SUN. */
+    public static function dayLabelFor(Carbon $date): string
+    {
+        return match ((int) $date->dayOfWeek) {
+            Carbon::MONDAY => 'MON',
+            Carbon::TUESDAY => 'TUE',
+            Carbon::WEDNESDAY => 'WED',
+            Carbon::THURSDAY => 'THUR',
+            Carbon::FRIDAY => 'FRI',
+            Carbon::SATURDAY => 'SAT',
+            Carbon::SUNDAY => 'SUN',
+            default => 'DAY',
+        };
     }
 
     public function currentWeekMeta(?Carbon $today = null): array
@@ -263,7 +252,7 @@ class WeeklyTimeLogService
             ->first();
 
         if ($existing) {
-            return $this->pruneWeekendDays($existing->load('days'));
+            return $this->syncWeekDays($existing->load('days'));
         }
 
         return DB::transaction(function () use ($staff, $year, $month, $weekNumber, $meta) {
@@ -1293,7 +1282,7 @@ class WeeklyTimeLogService
         $hours = 0.0;
         $units = 0.0;
         foreach ($log->days as $day) {
-            if (! $day->in_month || $this->isWeekendDay($day)) {
+            if (! $day->in_month) {
                 continue;
             }
             $hours += (float) ($day->total_hours ?? 0);
@@ -1306,36 +1295,90 @@ class WeeklyTimeLogService
     }
 
     /**
-     * Drop Sat/Sun rows from an existing log (older logs may still have them).
+     * Make sure a sheet carries every day of its Monday–Sunday week.
+     *
+     * Sheets opened before weekends were added only hold their Monday to Friday
+     * rows, so the Saturday and Sunday rows are created here the first time the
+     * sheet is opened again, and the week is stretched to close on its Sunday.
      */
-    public function pruneWeekendDays(StaffWeeklyTimeLog $log): StaffWeeklyTimeLog
+    public function syncWeekDays(StaffWeeklyTimeLog $log): StaffWeeklyTimeLog
     {
         $log->loadMissing('days');
-        $removed = false;
-        foreach ($log->days as $day) {
-            if ($this->isWeekendDay($day)) {
-                $day->delete();
-                $removed = true;
-            }
-        }
 
-        if (! $removed) {
+        $periodStart = $log->period_start?->copy()->startOfDay();
+        $periodEnd = $log->period_end?->copy()->startOfDay();
+
+        if (! $periodStart || ! $periodEnd) {
             return $log;
         }
 
+        // The Monday–Sunday block the period sits in.
+        $gridStart = $periodStart->copy();
+        if ($gridStart->dayOfWeek !== Carbon::MONDAY) {
+            $gridStart = $gridStart->copy()->previous(Carbon::MONDAY);
+        }
+        $gridEnd = $gridStart->copy()->addDays(6);
+
+        $lastDay = Carbon::create((int) $log->log_year, (int) $log->log_month, 1)
+            ->endOfMonth()
+            ->startOfDay();
+        $newPeriodEnd = $gridEnd->lte($lastDay) ? $gridEnd->copy() : $lastDay->copy();
+        if ($newPeriodEnd->lt($periodEnd)) {
+            $newPeriodEnd = $periodEnd->copy();
+        }
+
+        $existing = $log->days->keyBy(
+            fn (StaffWeeklyTimeLogDay $day): string => $day->work_date?->toDateString() ?? ''
+        );
+
+        $added = false;
+        $cursor = $gridStart->copy();
+        $displayOrder = 0;
+
+        while ($cursor->lte($gridEnd)) {
+            $date = $cursor->toDateString();
+            $inMonth = ((int) $cursor->month === (int) $log->log_month && (int) $cursor->year === (int) $log->log_year)
+                && $cursor->gte($periodStart) && $cursor->lte($newPeriodEnd);
+
+            $day = $existing->get($date);
+
+            if (! $day) {
+                StaffWeeklyTimeLogDay::query()->create([
+                    'weekly_time_log_id' => $log->id,
+                    'work_date' => $date,
+                    'day_label' => self::dayLabelFor($cursor),
+                    'in_month' => $inMonth,
+                    'time_in' => null,
+                    'time_out' => null,
+                    'tasks_accomplished' => null,
+                    'initials' => null,
+                    'department_ids' => [],
+                    'approval_sign' => null,
+                    'total_hours' => null,
+                    'total_units' => null,
+                    'display_order' => $displayOrder,
+                ]);
+                $added = true;
+            } elseif ((bool) $day->in_month !== $inMonth) {
+                $day->update(['in_month' => $inMonth]);
+            }
+
+            $displayOrder++;
+            $cursor->addDay();
+        }
+
+        if (! $added) {
+            return $log;
+        }
+
+        if ($newPeriodEnd->ne($log->period_end)) {
+            $log->update(['period_end' => $newPeriodEnd]);
+        }
+
+        $log->load('days');
         $this->recomputeTotals($log);
 
         return $log->fresh(['days', 'staff.department', 'manager', 'hrReviewer']) ?? $log;
-    }
-
-    private function isWeekendDay(StaffWeeklyTimeLogDay $day): bool
-    {
-        $label = strtoupper(trim((string) $day->day_label));
-        if (in_array($label, ['SAT', 'SATURDAY', 'SUN', 'SUNDAY'], true)) {
-            return true;
-        }
-
-        return $day->work_date ? $day->work_date->isWeekend() : false;
     }
 
     private function normalizeTime(mixed $value): ?string

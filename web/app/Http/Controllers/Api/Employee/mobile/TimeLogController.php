@@ -98,7 +98,7 @@ class TimeLogController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        $log = $this->timeLogs->pruneWeekendDays($log->load(['days', 'staff.department', 'manager']));
+        $log = $this->timeLogs->syncWeekDays($log->load(['days', 'staff.department', 'manager']));
 
         Cache::forget('employee.mobile.time_logs.index.'.$staff->id);
 
@@ -113,7 +113,7 @@ class TimeLogController extends Controller
         $staff = $this->portalStaff($request);
         abort_unless($this->timeLogs->viewerMayAccess($timeLog, $staff, $request->user()), 403);
 
-        $timeLog = $this->timeLogs->pruneWeekendDays(
+        $timeLog = $this->timeLogs->syncWeekDays(
             $timeLog->load(['days', 'staff.department', 'manager', 'hrReviewer'])
         );
 
@@ -150,7 +150,7 @@ class TimeLogController extends Controller
         Cache::forget('employee.mobile.time_logs.show.'.$timeLog->id.'.'.$staff->id);
         Cache::forget('employee.mobile.time_logs.index.'.$staff->id);
 
-        $timeLog = $this->timeLogs->pruneWeekendDays($timeLog->fresh(['days', 'staff.department', 'manager']));
+        $timeLog = $this->timeLogs->syncWeekDays($timeLog->fresh(['days', 'staff.department', 'manager']));
 
         return response()->json([
             'message' => 'Time sheet saved.',
@@ -186,7 +186,7 @@ class TimeLogController extends Controller
         Cache::forget('employee.mobile.time_logs.show.'.$timeLog->id.'.'.$staff->id);
         Cache::forget('employee.mobile.time_logs.index.'.$staff->id);
 
-        $timeLog = $this->timeLogs->pruneWeekendDays($timeLog->fresh(['days', 'staff.department', 'manager']));
+        $timeLog = $this->timeLogs->syncWeekDays($timeLog->fresh(['days', 'staff.department', 'manager']));
 
         return response()->json([
             'message' => 'Weekly time sheet submitted to HR.',

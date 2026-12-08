@@ -108,8 +108,11 @@ class StaffWeeklyTimeLog extends Model
     }
 
     /**
-     * The days of this week the employee answers for: inside the month and not a
-     * weekend, whether or not they have been filled in yet.
+     * The days of this week the employee must answer for: inside the month and
+     * not a weekend, whether or not they have been filled in yet.
+     *
+     * Saturday and Sunday rows are there to be filled in, but a week is not
+     * held open waiting for them, so they are left out of this set.
      *
      * @return Collection<int, StaffWeeklyTimeLogDay>
      */

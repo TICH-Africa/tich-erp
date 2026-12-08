@@ -41,7 +41,6 @@
             </thead>
             <tbody>
                 @foreach ($log->days as $day)
-                    @continue($day->work_date && $day->work_date->isWeekend())
                     @php
                         $dateKey = $day->work_date->toDateString();
                         $disabled = ! $editable || ! $day->in_month;
@@ -137,8 +136,8 @@
     @if ($editable && $departments->count() > 1)
         <p class="tich-caption tich-mt-3">DEPT: tick the department you worked in on each day. A day you leave unticked stays with your own department.</p>
     @endif
-    <p class="tich-caption tich-mt-3">TOTAL HOURS is worked out from time in to time out less one hour for lunch. TOTAL UNITS is double those hours. Both count only days inside the month.</p>
-    <p class="tich-caption tich-mt-1">NOTE: To be filled on a daily basis. Submit each month through the week of the 20th; weeks after that are optional until the next compliance cycle.</p>
+    <p class="tich-caption tich-mt-3">TOTAL HOURS is worked out from time in to time out less one hour for lunch. TOTAL UNITS is double those hours. Both count only days inside the month, including any Saturday or Sunday worked.</p>
+    <p class="tich-caption tich-mt-1">NOTE: To be filled on a daily basis. A Saturday or Sunday is only needed when you worked that day. Submit each month through the week of the 20th; weeks after that are optional until the next compliance cycle.</p>
 </div>
 
 <div class="tich-card tich-mt-4">
