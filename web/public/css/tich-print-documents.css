@@ -412,8 +412,12 @@ body {
 }
 
 .tich-payslip-page .tich-doc-letterhead__logo {
-    max-height: 2.5rem;
-    max-width: 6rem;
+    width: 48mm;
+    max-width: 48mm;
+    height: auto;
+    max-height: 15mm;
+    object-fit: contain;
+    image-rendering: -webkit-optimize-contrast;
 }
 
 .tich-payslip-page .tich-doc-letterhead__name {
@@ -448,35 +452,10 @@ body {
     background: #f8fafc;
 }
 
-.tich-payslip__payee-photo {
-    flex: 0 0 auto;
-    width: 3.5cm;
-    height: 3.5cm;
-    overflow: hidden;
+.tich-payslip__payee--fields-only {
+    padding: 0.65rem 0.75rem;
     border: 1px solid var(--tich-doc-border);
-    background: #e5e7eb;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.tich-payslip__payee-photo img {
-    width: 3.5cm;
-    height: 3.5cm;
-    object-fit: cover;
-    display: block;
-}
-
-.tich-payslip__payee-photo-placeholder {
-    width: 3.5cm;
-    height: 3.5cm;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: #4b5563;
-    font-family: system-ui, sans-serif;
+    background: #f8fafc;
 }
 
 .tich-payslip__payee-fields {
@@ -707,6 +686,13 @@ body {
     .tich-payslip-page .tich-doc-letterhead__tagline,
     .tich-payslip-page .tich-doc-letterhead__address {
         display: none;
+    }
+
+    .tich-payslip-page .tich-doc-letterhead__logo {
+        width: 48mm;
+        max-width: 48mm;
+        max-height: 15mm;
+        height: auto;
     }
 }
 

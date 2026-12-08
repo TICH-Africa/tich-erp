@@ -2,20 +2,9 @@
     $isWithholding = ($breakdown['payroll_scheme'] ?? 'employee') === 'withholding';
     $isStipend = ($breakdown['payroll_scheme'] ?? 'employee') === 'stipend';
     $payeeStaff = $payeeStaff ?? null;
-    $payeePhotoSrc = $payeeStaff?->documentPhotoSrc(! empty($forPdf));
     $payslipDeductionLines = \App\Support\PayrollDeductionDisplay::payslipLines($breakdown);
     $payslipTotalDeductions = \App\Support\PayrollDeductionDisplay::payslipTotalDeductionsDisplay($breakdown);
     $payslipTaxableIncome = \App\Support\PayrollDeductionDisplay::payslipTaxableIncomeDisplay($breakdown);
-    // mPDF respects inline mm/cm on images more reliably than stylesheet-only rules.
-    $payeePhotoBoxStyle = ! empty($forPdf)
-        ? 'width:3.5cm;height:3.5cm;min-width:3.5cm;min-height:3.5cm;max-width:3.5cm;max-height:3.5cm;'
-        : '';
-    $payeePhotoImgStyle = ! empty($forPdf)
-        ? 'width:3.5cm;height:3.5cm;min-width:3.5cm;min-height:3.5cm;max-width:3.5cm;max-height:3.5cm;object-fit:cover;display:block;border:0.6pt solid #d1d5db;'
-        : '';
-    $payeePhotoPlaceholderStyle = ! empty($forPdf)
-        ? 'width:3.5cm;height:3.5cm;min-width:3.5cm;min-height:3.5cm;max-width:3.5cm;max-height:3.5cm;display:block;text-align:center;line-height:3.5cm;font-size:13pt;font-weight:bold;color:#4b5563;background:#e5e7eb;border:0.6pt solid #d1d5db;'
-        : '';
 
     $payeeFields = [
         ['label' => 'PAYEE', 'value' => $breakdown['employee_name'] ?? 'Staff member'],
@@ -33,7 +22,6 @@
     $payeeFields[] = ['label' => 'Personal email', 'value' => $payeeStaff?->primary_email ?: '—'];
     $payeeFields[] = ['label' => 'Phone number', 'value' => $payeeStaff?->phone_number ?: '—'];
 
-    // Same 3-column flow as web preview (.tich-payslip__payee-fields grid).
     $payeeFieldRows = array_chunk($payeeFields, 3);
     foreach ($payeeFieldRows as $rowIndex => $row) {
         while (count($payeeFieldRows[$rowIndex]) < 3) {
@@ -43,23 +31,9 @@
 @endphp
 
 <div class="tich-payslip">
-    @if (! empty($forPdf))
-        <table class="tich-payslip__payee tich-payslip__payee--pdf" width="100%" cellspacing="0" cellpadding="0">
-            <tr>
-                <td class="tich-payslip__payee-photo-cell" width="35mm" style="width:3.5cm;vertical-align:top;padding:5pt 6pt 5pt 7pt;">
-                    @include('partials.payroll.payslip-payee-photo')
-                </td>
-                <td class="tich-payslip__payee-fields-cell" style="vertical-align:top;padding:5pt 7pt 5pt 4pt;">
-                    @include('partials.payroll.payslip-payee-fields')
-                </td>
-            </tr>
-        </table>
-    @else
-        <div class="tich-payslip__payee">
-            @include('partials.payroll.payslip-payee-photo')
-            @include('partials.payroll.payslip-payee-fields')
-        </div>
-    @endif
+    <div class="tich-payslip__payee tich-payslip__payee--fields-only">
+        @include('partials.payroll.payslip-payee-fields')
+    </div>
 
     <div class="tich-payslip__grid">
         <section class="tich-payslip__panel">

@@ -128,7 +128,7 @@ class SiteSettingsService
      *
      * @return array<string, mixed>
      */
-    public function documentBranding(bool $forPdf = false): array
+    public function documentBranding(bool $forPdf = false, ?string $logoProfile = null): array
     {
         $meta = $this->siteMeta();
         $defaults = config('tich-navigation.site', []);
@@ -142,7 +142,7 @@ class SiteSettingsService
             'email' => $this->primaryContactEmail(),
             'copyright' => $meta['copyright'],
             'website' => $meta['website'] ?: ($defaults['website'] ?? ''),
-            'logo_src' => $this->documentLogoSrc($forPdf),
+            'logo_src' => $this->documentLogoSrc($forPdf, $logoProfile),
             'logo_url' => $meta['logo_url'],
             'brand_initial' => strtoupper(substr($meta['brand_name'] ?? $meta['short_name'] ?? 'T', 0, 1)),
         ];
@@ -239,7 +239,7 @@ class SiteSettingsService
         return str_ends_with(strtolower($absolute), '.ico') ? 'image/x-icon' : 'image/png';
     }
 
-    public function documentLogoSrc(bool $forPdf = false): ?string
+    public function documentLogoSrc(bool $forPdf = false, ?string $logoProfile = null): ?string
     {
         $absolute = $this->logoAbsolutePath();
 
@@ -252,6 +252,14 @@ class SiteSettingsService
         }
 
         if ($forPdf) {
+            if ($logoProfile === 'payslip') {
+                $optimized = $this->documentLogoPayslipDataUri($absolute);
+
+                if ($optimized !== null) {
+                    return $optimized;
+                }
+            }
+
             $mime = mime_content_type($absolute) ?: 'image/png';
             $encoded = base64_encode((string) file_get_contents($absolute));
 
@@ -263,6 +271,60 @@ class SiteSettingsService
         }
 
         return $this->publicAssetUrl($this->get('site.logo_path'));
+    }
+
+    /**
+     * One clean resize for mPDF (avoids blurry downscaling of huge uploads).
+     */
+    private function documentLogoPayslipDataUri(string $absolute): ?string
+    {
+        if (! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        $binary = @file_get_contents($absolute);
+        if ($binary === false || $binary === '') {
+            return null;
+        }
+
+        $source = @imagecreatefromstring($binary);
+        if ($source === false) {
+            return null;
+        }
+
+        $width = imagesx($source);
+        $height = imagesy($source);
+        if ($width < 1 || $height < 1) {
+            imagedestroy($source);
+
+            return null;
+        }
+
+        $targetWidth = 560;
+        $output = $source;
+
+        if ($width > $targetWidth) {
+            $targetHeight = max(1, (int) round($height * ($targetWidth / $width)));
+            $resized = imagecreatetruecolor($targetWidth, $targetHeight);
+            if ($resized !== false) {
+                imagealphablending($resized, false);
+                imagesavealpha($resized, true);
+                imagecopyresampled($resized, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
+                imagedestroy($source);
+                $output = $resized;
+            }
+        }
+
+        ob_start();
+        $ok = imagepng($output, null, 6);
+        $png = ob_get_clean();
+        imagedestroy($output);
+
+        if (! $ok || $png === false || $png === '') {
+            return null;
+        }
+
+        return 'data:image/png;base64,'.base64_encode($png);
     }
 
     private function resolvedLogoUrl(?string $logoPath): string

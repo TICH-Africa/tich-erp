@@ -17,9 +17,9 @@ class PrintDocumentService
     /**
      * @return array<string, mixed>
      */
-    public function institution(bool $forPdf = false): array
+    public function institution(bool $forPdf = false, ?string $logoProfile = null): array
     {
-        return $this->siteSettings->documentBranding($forPdf);
+        return $this->siteSettings->documentBranding($forPdf, $logoProfile);
     }
 
     public function normalizeDocumentText(?string $text): string
@@ -53,6 +53,7 @@ class PrintDocumentService
         return [
             'bodyClass' => 'tich-payslip-page',
             'compactPayslip' => true,
+            'logoProfile' => 'payslip',
             'paperOrientation' => 'portrait',
             'printViaPdf' => true,
         ];
@@ -85,6 +86,8 @@ class PrintDocumentService
             'margin_header' => 0,
             'margin_footer' => 0,
             'default_font_size' => 7,
+            'img_dpi' => 150,
+            'dpi' => 150,
         ]);
     }
 
@@ -93,8 +96,10 @@ class PrintDocumentService
      */
     public function render(string $view, array $data): View
     {
+        $logoProfile = $data['logoProfile'] ?? null;
+
         return view($view, array_merge([
-            'institution' => $this->institution(false),
+            'institution' => $this->institution(false, $logoProfile),
             'generatedAt' => now(),
         ], $data));
     }
@@ -177,8 +182,10 @@ class PrintDocumentService
      */
     private function makePdf(string $view, array $data, string $orientation = 'portrait', array $options = []): Mpdf
     {
+        $logoProfile = $data['logoProfile'] ?? null;
+
         $html = view($view, array_merge([
-            'institution' => $this->institution(true),
+            'institution' => $this->institution(true, $logoProfile),
             'generatedAt' => now(),
             'forPdf' => true,
         ], $data))->render();
