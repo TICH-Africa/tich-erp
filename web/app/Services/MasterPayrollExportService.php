@@ -36,7 +36,7 @@ class MasterPayrollExportService
         File::ensureDirectoryExists($this->storageDir);
 
         $path = $this->storageDir.'/run-'.$run->id.'.xlsx';
-        $stamp = (string) ($run->updated_at?->timestamp ?? 0).'-'.$run->staff_count;
+        $stamp = (string) ($run->updated_at?->timestamp ?? 0).'-'.$run->staff_count.'-export-v2';
 
         if (is_file($path)) {
             $meta = $path.'.stamp';
@@ -68,8 +68,7 @@ class MasterPayrollExportService
     {
         $run->load([
             'items' => fn ($q) => $q->orderBy('payslip_number'),
-            'items.staff.department',
-            'items.staff.bankAccount',
+            'items.staff',
             'creator',
             'approver',
         ]);
@@ -79,13 +78,14 @@ class MasterPayrollExportService
         $sheet->setTitle('Master Payroll');
 
         $headers = $this->columnHeaders();
+        $lastCol = $this->columnLetter(count($headers));
 
         $sheet->setCellValue('A1', 'TICH — Master Payroll Register');
-        $sheet->mergeCells('A1:AJ1');
+        $sheet->mergeCells('A1:'.$lastCol.'1');
         $sheet->setCellValue('A2', 'Run: '.$run->run_number.' · Period: '.$run->periodLabel().' · Status: '.ucfirst($run->status));
-        $sheet->mergeCells('A2:AJ2');
+        $sheet->mergeCells('A2:'.$lastCol.'2');
         $sheet->setCellValue('A3', 'Staff: '.$run->staff_count.' · Gross: '.number_format((float) $run->total_gross, 2).' · Net: '.number_format((float) $run->total_net, 2).' · Generated: '.now()->format('d M Y H:i'));
-        $sheet->mergeCells('A3:AJ3');
+        $sheet->mergeCells('A3:'.$lastCol.'3');
 
         $headerRow = 5;
         $col = 'A';
@@ -112,17 +112,16 @@ class MasterPayrollExportService
             $row++;
         }
 
+        $firstHeaderKey = array_key_first($headers);
         $col = 'A';
         foreach ($headers as $key => $label) {
-            if ($key === 'payslip_number') {
+            if ($key === $firstHeaderKey) {
                 $sheet->setCellValue($col.$row, 'TOTALS');
             } elseif (in_array($key, $numericKeys, true)) {
                 $sheet->setCellValue($col.$row, round($totals[$key], 2));
             }
             $col++;
         }
-
-        $lastCol = $this->columnLetter(count($headers));
         $sheet->getStyle('A1:'.$lastCol.'3')->getFont()->setBold(true);
         $sheet->getStyle('A'.$headerRow.':'.$lastCol.$headerRow)->applyFromArray([
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
@@ -152,21 +151,10 @@ class MasterPayrollExportService
     private function columnHeaders(): array
     {
         return [
-            'payslip_number' => 'Payslip No.',
-            'employee_number' => 'Employee No.',
             'employee_name' => 'Employee Name',
-            'organisation_email' => 'Organisation Email',
-            'department' => 'Department',
             'job_title' => 'Job Title',
-            'employment_status' => 'Employment Status',
             'employment_category' => 'Employment Category',
             'payroll_scheme' => 'Payroll Scheme',
-            'kra_pin' => 'KRA PIN',
-            'nssf_number' => 'NSSF No.',
-            'sha_number' => 'SHA/SHIF No.',
-            'bank_name' => 'Bank Name',
-            'bank_account_name' => 'Bank Account Name',
-            'bank_account_number' => 'Bank Account No.',
             'basic_salary' => 'Basic Salary (KES)',
             'allowances' => 'Allowances (KES)',
             'gross_salary' => 'Gross Salary (KES)',
@@ -221,24 +209,11 @@ class MasterPayrollExportService
         $ahlEmployer = (float) ($ahlEmployerRow['amount'] ?? 0);
         $otherEmployer = round($employer->reject(fn ($row) => in_array($row['code'] ?? '', ['nssf', 'ahl'], true))->sum('amount'), 2);
 
-        $bank = $staff?->bankAccount;
-
         return [
-            'payslip_number' => $item->payslip_number,
-            'employee_number' => $staff?->employee_number,
             'employee_name' => $staff?->fullName(),
-            'organisation_email' => $staff?->organisation_email,
-            'department' => $staff?->department?->dept_name,
             'job_title' => $staff?->job_title,
-            'employment_status' => $staff ? ucfirst(str_replace('_', ' ', (string) $staff->employment_status)) : null,
             'employment_category' => EmploymentCategory::label($staff?->employment_category),
             'payroll_scheme' => $staff ? $this->payrollSchemeLabel($staff) : null,
-            'kra_pin' => $staff?->kra_pin,
-            'nssf_number' => $staff?->nssf_number,
-            'sha_number' => $staff?->sha_number,
-            'bank_name' => $bank?->bank_name,
-            'bank_account_name' => $bank?->account_name,
-            'bank_account_number' => $bank?->account_number,
             'basic_salary' => (float) $item->basic_salary,
             'allowances' => (float) ($snapshot['allowances'] ?? $item->total_allowances),
             'gross_salary' => (float) $item->gross_salary,
