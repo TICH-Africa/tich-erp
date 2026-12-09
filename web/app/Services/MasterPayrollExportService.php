@@ -12,6 +12,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -36,7 +37,7 @@ class MasterPayrollExportService
         File::ensureDirectoryExists($this->storageDir);
 
         $path = $this->storageDir.'/run-'.$run->id.'.xlsx';
-        $stamp = (string) ($run->updated_at?->timestamp ?? 0).'-'.$run->staff_count.'-export-v2';
+        $stamp = (string) ($run->updated_at?->timestamp ?? 0).'-'.$run->staff_count.'-export-v3';
 
         if (is_file($path)) {
             $meta = $path.'.stamp';
@@ -138,11 +139,99 @@ class MasterPayrollExportService
         ]);
         $sheet->getStyle('A'.($headerRow + 1).':'.$lastCol.$row)->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
 
-        foreach (range('A', $lastCol) as $letter) {
-            $sheet->getColumnDimension($letter)->setAutoSize(true);
-        }
+        $this->applyColumnLayout($sheet, $headers, $numericKeys, $headerRow, $row);
 
         return $spreadsheet;
+    }
+
+    /**
+     * Fixed widths (matches pre-change autosize feel) and right-aligned amount columns.
+     *
+     * @param  array<string, string>  $headers
+     * @param  list<string>  $numericKeys
+     */
+    private function applyColumnLayout(
+        \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet,
+        array $headers,
+        array $numericKeys,
+        int $headerRow,
+        int $lastDataRow,
+    ): void {
+        $widths = $this->columnWidths();
+        $excelNumericKeys = $this->excelNumericFormatKeys();
+        $colIndex = 1;
+
+        foreach ($headers as $key => $label) {
+            $letter = $this->columnLetter($colIndex);
+            $sheet->getColumnDimension($letter)->setAutoSize(false);
+            $sheet->getColumnDimension($letter)->setWidth($widths[$key] ?? 12.0);
+
+            if ($key === 'other_deductions_label') {
+                $sheet->getStyle($letter.($headerRow + 1).':'.$letter.$lastDataRow)->getAlignment()->setWrapText(true);
+            }
+
+            if (in_array($key, $numericKeys, true)) {
+                $sheet->getStyle($letter.($headerRow + 1).':'.$letter.$lastDataRow)
+                    ->getAlignment()
+                    ->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            }
+
+            if (in_array($key, $excelNumericKeys, true)) {
+                $sheet->getStyle($letter.($headerRow + 1).':'.$letter.$lastDataRow)
+                    ->getNumberFormat()
+                    ->setFormatCode(NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1);
+            }
+
+            $colIndex++;
+        }
+    }
+
+    /**
+     * Columns stored as numeric values (not pre-formatted strings / dashes).
+     *
+     * @return list<string>
+     */
+    private function excelNumericFormatKeys(): array
+    {
+        return [
+            'basic_salary', 'allowances', 'gross_salary', 'taxable_income',
+            'paye_before_relief', 'personal_relief', 'net_salary',
+            'nssf_employer', 'ahl_employer', 'other_employer', 'total_employer_cost',
+        ];
+    }
+
+    /**
+     * Excel column width in characters (fixed; avoids autosize blow-out on long deduction notes).
+     *
+     * @return array<string, float>
+     */
+    private function columnWidths(): array
+    {
+        return [
+            'employee_name' => 20,
+            'job_title' => 16,
+            'employment_category' => 15,
+            'payroll_scheme' => 20,
+            'basic_salary' => 12,
+            'allowances' => 12,
+            'gross_salary' => 12,
+            'taxable_income' => 12,
+            'paye_before_relief' => 12,
+            'personal_relief' => 12,
+            'paye' => 11,
+            'withholding_tax' => 12,
+            'nssf_employee' => 12,
+            'sha_employee' => 12,
+            'ahl_employee' => 12,
+            'other_deductions' => 12,
+            'other_deductions_label' => 22,
+            'total_deductions' => 12,
+            'net_salary' => 12,
+            'nssf_employer' => 12,
+            'ahl_employer' => 12,
+            'other_employer' => 12,
+            'total_employer_cost' => 13,
+        ];
     }
 
     /**
