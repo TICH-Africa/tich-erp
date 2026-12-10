@@ -8,9 +8,9 @@ use App\Services\Finance\StudentStatementService;
 use App\Services\PrintDocumentService;
 use App\Services\StudentPortalService;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PortalFeeStatementController extends Controller
 {
@@ -29,7 +29,7 @@ class PortalFeeStatementController extends Controller
         );
     }
 
-    public function pdf(Request $request): Response
+    public function pdf(Request $request): StreamedResponse
     {
         $student = $this->authorizedStudent($request);
 
