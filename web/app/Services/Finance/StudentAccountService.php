@@ -85,7 +85,9 @@ class StudentAccountService
             ->whereNotIn('status', ['waived'])
             ->sum('amount');
 
-        $paid = (float) $account->payments()->sum('amount');
+        $paid = (float) $account->payments()
+            ->where('status', 'SUCCESS')
+            ->sum('amount');
         $credits = (float) $account->scholarship_amount
             + (float) $account->helb_amount
             + (float) $account->sponsor_amount

@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\MpesaStkRequest;
 use App\Models\Payment;
 use App\Support\ModuleMail;
+use App\Services\Sidebar\PortalSidebarBroadcastService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -21,6 +22,7 @@ class PaymentService
         protected MpesaSettingsService $mpesaSettings,
         protected MpesaDarajaService $mpesaDaraja,
         protected FinanceAuditService $audit,
+        protected PortalSidebarBroadcastService $sidebarBroadcast,
     ) {}
 
     /**
@@ -107,6 +109,8 @@ class PaymentService
                 $data['payment_account_code'] ?? null,
             );
             $this->accounts->recalculate($invoice->studentAccount);
+
+            $this->sidebarBroadcast->broadcastStudentFinance($invoice->student);
 
             if (! Receipt::where('payment_id', $payment->id)->exists()) {
                 $receiptNumber = 'RCP-' . now()->format('Y') . '-' . str_pad((string) $payment->id, 6, '0', STR_PAD_LEFT);
@@ -223,8 +227,10 @@ class PaymentService
                 ]);
 
                 $this->accounts->recalculate($invoice->studentAccount ?? $locked->studentAccount);
+                $this->sidebarBroadcast->broadcastStudentFinance($locked->student);
             } elseif ($locked->studentAccount) {
                 $this->accounts->recalculate($locked->studentAccount);
+                $this->sidebarBroadcast->broadcastStudentFinance($locked->student);
             }
 
             $delta = round($amount - $previous['amount'], 2);

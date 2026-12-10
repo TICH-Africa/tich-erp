@@ -8,6 +8,7 @@ use App\Models\Finance\InvoiceItem;
 use App\Models\Invoice;
 use App\Models\Student;
 use App\Support\ModuleMail;
+use App\Services\Sidebar\PortalSidebarBroadcastService;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -23,6 +24,7 @@ class InvoiceService
         protected StudentAccountService $accounts,
         protected LedgerService $ledger,
         protected FinanceAuditService $audit,
+        protected PortalSidebarBroadcastService $sidebarBroadcast,
     ) {}
 
     /**
@@ -83,6 +85,8 @@ class InvoiceService
 
             $this->ledger->postInvoiceRaised($amount, $invoice->invoice_number, $recordedByStaffId, $invoice->invoice_type);
             $this->accounts->recalculate($account);
+
+            $this->sidebarBroadcast->broadcastStudentFinance($student);
 
             if ($dispatch) {
                 try {
@@ -155,6 +159,8 @@ class InvoiceService
             }
 
             $this->accounts->recalculate($account);
+
+            $this->sidebarBroadcast->broadcastStudentFinance($locked->student);
 
             $this->audit->log('finance.invoice.amended', 'invoices', $locked->id, [
                 'amount' => $oldAmount,

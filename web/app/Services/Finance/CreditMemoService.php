@@ -4,6 +4,7 @@ namespace App\Services\Finance;
 
 use App\Models\CreditMemo;
 use App\Models\Invoice;
+use App\Services\Sidebar\PortalSidebarBroadcastService;
 use Illuminate\Support\Facades\DB;
 
 class CreditMemoService
@@ -12,6 +13,7 @@ class CreditMemoService
         protected LedgerService $ledger,
         protected StudentAccountService $accounts,
         protected FinanceAuditService $audit,
+        protected PortalSidebarBroadcastService $sidebarBroadcast,
     ) {}
 
     public function issue(Invoice $invoice, float $amount, string $reason, int $issuedByStaffId): CreditMemo
@@ -19,7 +21,7 @@ class CreditMemoService
         return DB::transaction(function () use ($invoice, $amount, $reason, $issuedByStaffId) {
             /** @var Invoice $invoice */
             $invoice = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
-            $invoice->loadMissing('studentAccount');
+            $invoice->loadMissing(['studentAccount', 'student']);
 
             $creditAmount = round(min($amount, (float) $invoice->balance), 2);
             abort_if($creditAmount <= 0, 422, 'Nothing to credit on this invoice.');
@@ -58,6 +60,8 @@ class CreditMemoService
 
             $this->ledger->postCreditMemo($creditAmount, $memo->credit_memo_number, $issuedByStaffId, $invoice->invoice_type);
             $this->accounts->recalculate($invoice->studentAccount);
+
+            $this->sidebarBroadcast->broadcastStudentFinance($invoice->student);
 
             $this->audit->log('finance.credit_memo.issued', 'credit_memos', $memo->id, null, [
                 'credit_memo_number' => $memo->credit_memo_number,
