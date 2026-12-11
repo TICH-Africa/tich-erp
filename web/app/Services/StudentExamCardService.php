@@ -330,6 +330,16 @@ class StudentExamCardService
             return Semester::query()->with('academicYear')->find($student->current_semester_id);
         }
 
+        $registeredSemesterId = DB::table('student_semester_registrations')
+            ->where('student_id', $student->id)
+            ->orderByDesc('registration_date')
+            ->orderByDesc('id')
+            ->value('semester_id');
+
+        if ($registeredSemesterId) {
+            return Semester::query()->with('academicYear')->find($registeredSemesterId);
+        }
+
         return Semester::query()->with('academicYear')->where('is_current', 1)->first();
     }
 
