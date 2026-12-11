@@ -22,11 +22,13 @@ class ExamCardVerificationController
             ->leftJoin('applicants as ap', 'ap.id', '=', 'st.application_id')
             ->where('ec.id', $examCard)
             ->where('ec.is_voided', 0)
-            ->whereExists(function ($query) {
-                $query->selectRaw('1')
-                    ->from('student_semester_registrations as ssr')
-                    ->whereColumn('ssr.student_id', 'ec.student_id')
-                    ->whereColumn('ssr.semester_id', 'ec.semester_id');
+            ->where(function ($registered) {
+                $registered->whereExists(function ($query) {
+                    $query->selectRaw('1')
+                        ->from('student_semester_registrations as ssr')
+                        ->whereColumn('ssr.student_id', 'ec.student_id')
+                        ->whereColumn('ssr.semester_id', 'ec.semester_id');
+                })->orWhereColumn('st.current_semester_id', 'ec.semester_id');
             })
             ->select([
                 'st.id as student_id',

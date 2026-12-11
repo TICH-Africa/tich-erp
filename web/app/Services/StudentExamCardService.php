@@ -46,9 +46,8 @@ class StudentExamCardService
             : null;
 
         $canView = $semesterId
-            && $this->studentRegisteredForSemester($student->id, (int) $semesterId)
-            && $this->financeClearedForSemester($student, (int) $semesterId)
-            && $this->registeredUnitIds($student->id, (int) $semesterId) !== [];
+            && $this->studentRegisteredForSemester($student, (int) $semesterId)
+            && $this->financeClearedForSemester($student, (int) $semesterId);
 
         return [
             'semester_id' => $semesterId,
@@ -67,7 +66,7 @@ class StudentExamCardService
         $student->loadMissing(['applicant', 'program.department', 'campus']);
 
         $semester = Semester::query()->with('academicYear')->findOrFail($semesterId);
-        abort_unless($this->studentRegisteredForSemester($student->id, $semesterId), 404);
+        abort_unless($this->studentRegisteredForSemester($student, $semesterId), 404);
         abort_unless($this->financeClearedForSemester($student, $semesterId), 404, 'Finance must clear your fees before an exam card is available.');
 
         $examCard = $this->findExamCard($student->id, $semesterId)
@@ -348,12 +347,13 @@ class StudentExamCardService
             ->all();
     }
 
-    private function studentRegisteredForSemester(int $studentId, int $semesterId): bool
+    private function studentRegisteredForSemester(Student $student, int $semesterId): bool
     {
-        return DB::table('student_semester_registrations')
-            ->where('student_id', $studentId)
-            ->where('semester_id', $semesterId)
-            ->exists();
+        return (int) $student->current_semester_id === $semesterId
+            || DB::table('student_semester_registrations')
+                ->where('student_id', $student->id)
+                ->where('semester_id', $semesterId)
+                ->exists();
     }
 
     private function financeClearedForSemester(Student $student, int $semesterId): bool
@@ -381,8 +381,7 @@ class StudentExamCardService
     private function issueExamCardIfEligible(Student $student, int $semesterId): ?object
     {
         if (! $this->financeClearedForSemester($student, $semesterId)
-            || ! $this->studentRegisteredForSemester($student->id, $semesterId)
-            || $this->registeredUnitIds($student->id, $semesterId) === []) {
+            || ! $this->studentRegisteredForSemester($student, $semesterId)) {
             return null;
         }
 
