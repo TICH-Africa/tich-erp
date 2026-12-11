@@ -4,11 +4,13 @@ namespace App\Services;
 
 use App\Models\Semester;
 use App\Models\Student;
+use App\Services\Finance\StudentFeeBalanceService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -16,6 +18,7 @@ class StudentExamCardService
 {
     public function __construct(
         protected PrintDocumentService $printDocuments,
+        protected StudentFeeBalanceService $feeBalances,
     ) {}
 
     /**
@@ -42,10 +45,10 @@ class StudentExamCardService
             ? $this->findExamCard($student->id, (int) $semesterId)
             : null;
 
-        $canView = $semesterId && (
-            $examCard !== null
-            || $upcomingExams->contains(fn ($exam) => $exam->eligible_for_exams)
-        );
+        $canView = $semesterId
+            && $this->studentRegisteredForSemester($student->id, (int) $semesterId)
+            && $this->financeClearedForSemester($student, (int) $semesterId)
+            && $this->registeredUnitIds($student->id, (int) $semesterId) !== [];
 
         return [
             'semester_id' => $semesterId,
@@ -65,11 +68,12 @@ class StudentExamCardService
 
         $semester = Semester::query()->with('academicYear')->findOrFail($semesterId);
         abort_unless($this->studentRegisteredForSemester($student->id, $semesterId), 404);
+        abort_unless($this->financeClearedForSemester($student, $semesterId), 404, 'Finance must clear your fees before an exam card is available.');
 
         $examCard = $this->findExamCard($student->id, $semesterId)
             ?? $this->issueExamCardIfEligible($student, $semesterId);
 
-        abort_unless($examCard, 404, 'Exam card is not available. Clear fees and meet attendance requirements first.');
+        abort_unless($examCard, 404, 'Exam card is not available.');
 
         $units = $this->examCardUnits($student, $semesterId);
 
@@ -92,19 +96,26 @@ class StudentExamCardService
         $examCard = $document['exam_card'];
         $semesterId ??= (int) $semester->id;
 
+        $verificationUrl = URL::temporarySignedRoute(
+            'public.exam-cards.verify',
+            now()->addYear(),
+            ['examCard' => $examCard->id],
+        );
+
+        if (($examCard->qr_code_data ?? null) !== $verificationUrl) {
+            DB::table('exam_cards')->where('id', $examCard->id)->update(['qr_code_data' => $verificationUrl]);
+        }
+
         return array_merge($document, [
             'documentTitle' => 'Examination card',
             'documentSubtitle' => $semester->semester_label,
             'documentRef' => $this->printDocuments->documentRef('EC', $examCard->exam_card_number),
-            'paperOrientation' => 'portrait',
-            'metaRows' => [
-                ['label' => 'Student name', 'value' => e($student->applicant?->fullName() ?? $student->registration_number)],
-                ['label' => 'Registration number', 'value' => e($student->registration_number)],
-                ['label' => 'Examination number', 'value' => e($examCard->examination_number ?? $student->registration_number)],
-                ['label' => 'Programme', 'value' => e($student->program?->program_name ?? '-')],
-                ['label' => 'Semester', 'value' => e($semester->semester_label)],
-                ['label' => 'Card number', 'value' => e($examCard->exam_card_number)],
-            ],
+            'paperOrientation' => 'landscape',
+            // mPDF treats the custom format as portrait dimensions before applying L orientation.
+            'paperFormat' => [53.98, 85.60],
+            'idCardLayout' => true,
+            'bodyClass' => 'tich-exam-card-page',
+            'verificationUrl' => $verificationUrl,
             'backUrl' => $includeActions
                 ? route('portal.dashboard', ['section' => 'academics', 'tab' => 'exams'])
                 : null,
@@ -122,7 +133,7 @@ class StudentExamCardService
         $issuedStamp = $this->timestampFromDbValue($examCard->issued_at ?? null);
 
         $cacheKey = sprintf(
-            'student.exam_card.pdf.v1.%d.%d.%d.%s.%s',
+            'student.exam_card.pdf.v5.%d.%d.%d.%s.%s',
             $student->id,
             $semesterId,
             (int) ($examCard->id ?? 0),
@@ -136,7 +147,7 @@ class StudentExamCardService
             return $this->printDocuments->pdfBinary(
                 'portal.exam-card.print',
                 $data,
-                'portrait',
+                'landscape',
             );
         });
     }
@@ -148,7 +159,9 @@ class StudentExamCardService
         return response($binary, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$filename.'"',
-            'Cache-Control' => 'private, max-age=3600',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
         ]);
     }
 
@@ -218,6 +231,7 @@ class StudentExamCardService
             ->whereIn('unit_id', $unitIds)
             ->get()
             ->keyBy('unit_id');
+        $financeCleared = $this->financeClearedForSemester($student, $semesterId);
 
         return DB::table('exam_schedules as es')
             ->join('units as u', 'u.id', '=', 'es.unit_id')
@@ -241,7 +255,7 @@ class StudentExamCardService
                 'u.unit_name',
             ])
             ->get()
-            ->map(function ($row) use ($eligibility) {
+            ->map(function ($row) use ($eligibility, $financeCleared) {
                 $elig = $eligibility->get($row->unit_id);
 
                 return (object) [
@@ -255,8 +269,8 @@ class StudentExamCardService
                     'venue' => $row->venue,
                     'exam_type' => $row->exam_type,
                     'status' => $row->status,
-                    'eligible_for_exams' => $elig ? (bool) $elig->eligible_for_exams : false,
-                    'fee_clearance_check_passed' => $elig ? (bool) $elig->fee_clearance_check_passed : false,
+                    'eligible_for_exams' => $financeCleared || ($elig && (bool) $elig->eligible_for_exams),
+                    'fee_clearance_check_passed' => $financeCleared || ($elig && (bool) $elig->fee_clearance_check_passed),
                     'attendance_percentage' => $elig?->attendance_percentage,
                 ];
             });
@@ -284,7 +298,7 @@ class StudentExamCardService
                     ->where('es.semester_id', '=', $semesterId);
             })
             ->whereIn('u.id', $unitIds)
-            ->where(function ($query) {
+            ->when(! $this->financeClearedForSemester($student, $semesterId), function ($query) {
                 $query->whereNull('eem.eligible_for_exams')
                     ->orWhere('eem.eligible_for_exams', 1);
             })
@@ -342,6 +356,18 @@ class StudentExamCardService
             ->exists();
     }
 
+    private function financeClearedForSemester(Student $student, int $semesterId): bool
+    {
+        $registration = DB::table('student_semester_registrations')
+            ->where('student_id', $student->id)
+            ->where('semester_id', $semesterId)
+            ->first(['is_fee_cleared']);
+
+        return (bool) ($registration?->is_fee_cleared)
+            || strtolower((string) $student->fee_clearance_status) === 'cleared'
+            || (bool) ($this->feeBalances->position($student)['is_cleared'] ?? false);
+    }
+
     private function findExamCard(int $studentId, int $semesterId): ?object
     {
         return DB::table('exam_cards')
@@ -354,7 +380,9 @@ class StudentExamCardService
 
     private function issueExamCardIfEligible(Student $student, int $semesterId): ?object
     {
-        if (! $this->hasEligibleUnits($student->id, $semesterId)) {
+        if (! $this->financeClearedForSemester($student, $semesterId)
+            || ! $this->studentRegisteredForSemester($student->id, $semesterId)
+            || $this->registeredUnitIds($student->id, $semesterId) === []) {
             return null;
         }
 
@@ -367,7 +395,7 @@ class StudentExamCardService
             return $existing;
         }
 
-        $cardNumber = 'EC-'.now()->format('Y').'-'.strtoupper(Str::random(6));
+        $cardNumber = 'EC-'.now()->format('Y').'-'.strtoupper(Str::random(10));
 
         try {
             $id = DB::table('exam_cards')->insertGetId([
@@ -386,12 +414,4 @@ class StudentExamCardService
         return DB::table('exam_cards')->where('id', $id)->first();
     }
 
-    private function hasEligibleUnits(int $studentId, int $semesterId): bool
-    {
-        return DB::table('exam_eligibility_matrix')
-            ->where('student_id', $studentId)
-            ->where('semester_id', $semesterId)
-            ->where('eligible_for_exams', 1)
-            ->exists();
-    }
 }

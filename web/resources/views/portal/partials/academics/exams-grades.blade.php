@@ -21,16 +21,6 @@
                     {{ $upcomingExams->count() }} scheduled
                 </p>
             </div>
-            @if ($canViewExamCard && $semesterId)
-                <div class="tich-portal-actions">
-                    <a href="{{ route('portal.exam-card.print', ['semester' => $semesterId]) }}" target="_blank" rel="noopener" class="tich-btn tich-btn-secondary tich-btn--compact">
-                        View exam card
-                    </a>
-                    <a href="{{ route('portal.exam-card.pdf', ['semester' => $semesterId]) }}" class="tich-btn tich-btn-primary tich-btn--compact">
-                        Download exam card
-                    </a>
-                </div>
-            @endif
         </div>
 
         @if ($examCard)
@@ -79,7 +69,7 @@
                         </div>
                     </dl>
                     @if (! $exam->eligible_for_exams)
-                        <p class="tich-caption tich-mt-3">Clear fees and meet attendance requirements to receive your exam card.</p>
+                        <p class="tich-caption tich-mt-3">Finance clearance is required before an exam card can be issued.</p>
                     @endif
                 </article>
             @endforeach

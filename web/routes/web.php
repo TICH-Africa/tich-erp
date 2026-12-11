@@ -38,6 +38,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/favicon.ico', FaviconController::class)->name('favicon');
 Route::get('/sitemap.xml', \App\Http\Controllers\SitemapController::class)->name('sitemap');
+Route::get('/exam-cards/verify/{examCard}', \App\Http\Controllers\Public\ExamCardVerificationController::class)
+    ->whereNumber('examCard')
+    ->middleware('signed')
+    ->name('public.exam-cards.verify');
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/about', [HomeController::class, 'about'])->name('about');
 Route::get('/research', [HomeController::class, 'research'])->name('research');

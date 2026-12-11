@@ -778,7 +778,8 @@ class _StudentExamEligibilitySectionState
     final semesterId = (portal?['semester_id'] as num?)?.toInt();
     final canDownload = portal?['can_view_exam_card'] == true && semesterId != null;
     final feeCleared =
-        (widget.feeClearanceStatus ?? '').toLowerCase() == 'cleared';
+        (widget.feeClearanceStatus ?? '').toLowerCase() == 'cleared' ||
+            canDownload;
     final examCard = portal?['exam_card'] is Map
         ? Map<String, dynamic>.from(portal!['exam_card'] as Map)
         : null;
@@ -805,7 +806,7 @@ class _StudentExamEligibilitySectionState
                   onPressed: _downloading
                       ? null
                       : () => _viewExamCard(semesterId),
-                  child: const Text('View examination card'),
+                  child: const Text('Preview ID-size exam card'),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton(
@@ -821,7 +822,7 @@ class _StudentExamEligibilitySectionState
                           height: 18,
                           child: AdaptiveProgress(),
                         )
-                      : const Text('Download PDF'),
+                      : const Text('Download / print card'),
                 ),
                 if (examCard?['exam_card_number'] != null)
                   Padding(
@@ -835,7 +836,7 @@ class _StudentExamEligibilitySectionState
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
-                    'Clear fees and meet attendance requirements (≥90%) to download your exam card.',
+                    'Your exam card will be available after Finance clears your fees for this semester.',
                     style: tichUi(fontSize: 13, height: 1.4),
                   ),
                 ),
@@ -880,7 +881,8 @@ class _StudentExamEligibilitySectionState
           const TichCard(child: TichEmpty('No eligibility data yet.'))
         else
           ...attendance.map((a) {
-            final eligible = a['eligible_for_exams'] == true ||
+            final eligible = canDownload ||
+                a['eligible_for_exams'] == true ||
                 a['eligible_for_exams'] == 1;
             final blocked = a['exam_eligibility_blocked'] == true ||
                 a['exam_eligibility_blocked'] == 1;
@@ -898,14 +900,12 @@ class _StudentExamEligibilitySectionState
                     '${studentAttendanceStatusLabel(a)}',
                   ),
                   trailing: TichStatusChip(
-                    blocked
-                        ? 'Blocked'
-                        : (eligible ? 'Eligible' : 'Pending'),
-                    tone: blocked
-                        ? TichChipTone.danger
-                        : (eligible
-                            ? TichChipTone.success
-                            : TichChipTone.warning),
+                    eligible
+                        ? 'Eligible'
+                        : (blocked ? 'Blocked' : 'Pending'),
+                    tone: eligible
+                        ? TichChipTone.success
+                        : (blocked ? TichChipTone.danger : TichChipTone.warning),
                   ),
                 ),
               ),

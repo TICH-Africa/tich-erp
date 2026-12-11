@@ -14,6 +14,7 @@
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.10.1",
         "mpdf/mpdf": "*",
+        "mpdf/qrcode": "^1.2",
         "phpoffice/phpspreadsheet": "^5.9",
         "spomky-labs/otphp": "^11.5"
     },

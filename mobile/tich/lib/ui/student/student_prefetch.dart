@@ -136,7 +136,7 @@ abstract final class StudentPrefetch {
   }
 
   static String examCardPdfKey(int semesterId) =>
-      'student.exam-card.pdf.$semesterId';
+      'student.exam-card.pdf.v2.$semesterId';
 
   /// Warm exam card PDF bytes (eligibility screen / before tap).
   static void examCardPdf(StudentApi api, int semesterId) {

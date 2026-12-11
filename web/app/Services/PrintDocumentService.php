@@ -190,11 +190,19 @@ class PrintDocumentService
             'forPdf' => true,
         ], $data))->render();
 
+        $idCard = ! empty($data['idCardLayout']);
         $config = array_merge([
             'mode' => 'utf-8',
-            'format' => 'A4',
+            'format' => $data['paperFormat'] ?? 'A4',
             'orientation' => $orientation === 'landscape' ? 'L' : 'P',
             'default_font_size' => 9,
+            'margin_left' => $idCard ? 0 : 15,
+            'margin_right' => $idCard ? 0 : 15,
+            'margin_top' => $idCard ? 0 : 16,
+            'margin_bottom' => $idCard ? 0 : 16,
+            'margin_header' => 0,
+            'margin_footer' => 0,
+            'autoPageBreak' => ! $idCard,
         ], $options);
 
         $mpdf = new Mpdf($config);
