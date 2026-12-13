@@ -46,7 +46,6 @@ class StudentExamCardService
             : null;
 
         $canView = $semesterId
-            && $this->studentRegisteredForSemester($student, (int) $semesterId)
             && $this->financeClearedForSemester($student, (int) $semesterId);
 
         return [
@@ -66,7 +65,6 @@ class StudentExamCardService
         $student->loadMissing(['applicant', 'program.department', 'campus']);
 
         $semester = Semester::query()->with('academicYear')->findOrFail($semesterId);
-        abort_unless($this->studentRegisteredForSemester($student, $semesterId), 404);
         abort_unless($this->financeClearedForSemester($student, $semesterId), 404, 'Finance must clear your fees before an exam card is available.');
 
         $examCard = $this->findExamCard($student->id, $semesterId)
@@ -340,7 +338,18 @@ class StudentExamCardService
             return Semester::query()->with('academicYear')->find($registeredSemesterId);
         }
 
-        return Semester::query()->with('academicYear')->where('is_current', 1)->first();
+        $current = Semester::query()->with('academicYear')->where('is_current', 1)->first();
+        if ($current) {
+            return $current;
+        }
+
+        return Semester::query()
+            ->with('academicYear')
+            ->whereDate('start_date', '<=', now()->toDateString())
+            ->orderByDesc('end_date')
+            ->orderByDesc('id')
+            ->first()
+            ?? Semester::query()->with('academicYear')->orderByDesc('start_date')->orderByDesc('id')->first();
     }
 
     /**
@@ -390,8 +399,7 @@ class StudentExamCardService
 
     private function issueExamCardIfEligible(Student $student, int $semesterId): ?object
     {
-        if (! $this->financeClearedForSemester($student, $semesterId)
-            || ! $this->studentRegisteredForSemester($student, $semesterId)) {
+        if (! $this->financeClearedForSemester($student, $semesterId)) {
             return null;
         }
 
