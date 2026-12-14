@@ -252,7 +252,7 @@ class SiteSettingsService
         }
 
         if ($forPdf) {
-            if ($logoProfile === 'payslip') {
+            if (in_array($logoProfile, ['payslip', 'exam_card'], true)) {
                 $optimized = $this->documentLogoPayslipDataUri($absolute);
 
                 if ($optimized !== null) {

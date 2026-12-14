@@ -2,8 +2,9 @@
 
 namespace App\Services;
 
-use Mpdf\Mpdf;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\File;
+use Mpdf\Mpdf;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Support\Str;
@@ -191,6 +192,9 @@ class PrintDocumentService
         ], $data))->render();
 
         $idCard = ! empty($data['idCardLayout']);
+        $mpdfTemp = storage_path('app/mpdf-tmp');
+        File::ensureDirectoryExists($mpdfTemp);
+
         $config = array_merge([
             'mode' => 'utf-8',
             'format' => $data['paperFormat'] ?? 'A4',
@@ -203,6 +207,7 @@ class PrintDocumentService
             'margin_header' => 0,
             'margin_footer' => 0,
             'autoPageBreak' => ! $idCard,
+            'tempDir' => $mpdfTemp,
         ], $options);
 
         $mpdf = new Mpdf($config);

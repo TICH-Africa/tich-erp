@@ -8,8 +8,8 @@ use App\Services\Finance\StudentFeeBalanceService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -108,9 +108,9 @@ class StudentExamCardService
             'documentSubtitle' => $semester->semester_label,
             'documentRef' => $this->printDocuments->documentRef('EC', $examCard->exam_card_number),
             'paperOrientation' => 'landscape',
-            // mPDF treats the custom format as portrait dimensions before applying L orientation.
-            'paperFormat' => [53.98, 85.60],
+            'paperFormat' => [85.60, 53.98],
             'idCardLayout' => true,
+            'logoProfile' => 'exam_card',
             'bodyClass' => 'tich-exam-card-page',
             'verificationUrl' => $verificationUrl,
             'backUrl' => $includeActions
@@ -130,7 +130,7 @@ class StudentExamCardService
         $issuedStamp = $this->timestampFromDbValue($examCard->issued_at ?? null);
 
         $cacheKey = sprintf(
-            'student.exam_card.pdf.v5.%d.%d.%d.%s.%s',
+            'student.exam_card.pdf.v6.%d.%d.%d.%s.%s',
             $student->id,
             $semesterId,
             (int) ($examCard->id ?? 0),
@@ -138,7 +138,8 @@ class StudentExamCardService
             $scheduleStamp,
         );
 
-        return Cache::remember($cacheKey, now()->addHours(6), function () use ($document) {
+        // Never cache PDF bytes in DB/Redis cache — binary is corrupted in UTF-8 cache columns on production.
+        return $this->readOrBuildExamCardPdfFile($cacheKey, function () use ($document) {
             $data = $this->printViewData($document, includeActions: false);
 
             return $this->printDocuments->pdfBinary(
@@ -147,6 +148,32 @@ class StudentExamCardService
                 'landscape',
             );
         });
+    }
+
+    private function readOrBuildExamCardPdfFile(string $cacheKey, callable $builder): string
+    {
+        $path = $this->examCardPdfPath($cacheKey);
+        if (is_file($path)) {
+            $bytes = file_get_contents($path);
+            if (is_string($bytes) && str_starts_with($bytes, '%PDF')) {
+                return $bytes;
+            }
+        }
+
+        $binary = $builder();
+        if (! is_string($binary) || ! str_starts_with($binary, '%PDF')) {
+            throw new \RuntimeException('Exam card PDF could not be generated. Check storage permissions and server logs.');
+        }
+
+        File::ensureDirectoryExists(dirname($path));
+        file_put_contents($path, $binary);
+
+        return $binary;
+    }
+
+    private function examCardPdfPath(string $cacheKey): string
+    {
+        return storage_path('app/exam-card-pdf/'.hash('sha256', $cacheKey).'.pdf');
     }
 
     public function inlinePdfResponse(Student $student, int $semesterId, string $filename): Response

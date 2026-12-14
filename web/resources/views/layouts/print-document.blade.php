@@ -10,7 +10,9 @@
             <x-asset.script path="js/tich-ui-protection.js" />
         @endif
     @else
-        @include('partials.print.document-styles-inline')
+        @if (empty($idCardLayout))
+            @include('partials.print.document-styles-inline')
+        @endif
         @if (!empty($idCardLayout))
             <style>
                 html, body { width: 85.6mm; height: 53.98mm; margin: 0; padding: 0; background: #fff; color: #10243a; font-family: Arial, sans-serif; }
