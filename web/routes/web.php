@@ -900,6 +900,7 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
             Route::get('/{form}', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'show'])->name('show');
             Route::post('/{form}/publish', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'publish'])->name('publish');
             Route::post('/{form}/close', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'close'])->name('close');
+            Route::post('/{form}/reopen', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'reopen'])->name('reopen');
 
             // Sections
             Route::post('/{form}/sections', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'storeSection'])->name('sections.store');

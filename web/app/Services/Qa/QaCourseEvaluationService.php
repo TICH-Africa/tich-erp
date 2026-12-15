@@ -475,7 +475,7 @@ class QaCourseEvaluationService
             $staffIds = $staffIds->isEmpty() ? collect([null]) : $staffIds;
 
             foreach ($staffIds as $staffId) {
-                $assignment = QaEvaluationAssignment::query()->firstOrCreate(
+                $assignment = QaEvaluationAssignment::query()->updateOrCreate(
                     [
                         'form_id' => $form->id,
                         'unit_id' => $unitId,

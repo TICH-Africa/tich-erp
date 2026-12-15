@@ -14,6 +14,7 @@ use App\Services\Qa\QaCourseEvaluationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class CourseEvaluationController extends Controller
@@ -165,12 +166,37 @@ class CourseEvaluationController extends Controller
             ->with('success', 'Evaluation form closed.');
     }
 
+    public function reopen(Request $request, QaEvaluationForm $form): RedirectResponse
+    {
+        abort_unless(in_array($form->status, [QaEvaluationForm::STATUS_PUBLISHED, QaEvaluationForm::STATUS_CLOSED], true), 422, 'Only published or closed forms can be reopened.');
+
+        if ($form->submissions()->exists()) {
+            return redirect()
+                ->route('qa.course-evaluations.show', $form)
+                ->withErrors(['reopen' => 'This form already has student responses. Create a new form to preserve those responses.']);
+        }
+
+        DB::transaction(function () use ($form) {
+            $form->assignments()->update(['is_active' => false]);
+            $form->update([
+                'status' => QaEvaluationForm::STATUS_DRAFT,
+                'opens_at' => null,
+                'closes_at' => null,
+            ]);
+        });
+
+        return redirect()
+            ->route('qa.course-evaluations.edit', $form)
+            ->with('success', 'Form reopened. Change the target semester, save, then publish it again.');
+    }
+
     public function show(Request $request, QaEvaluationForm $form): View
     {
         $form->load(['semester', 'createdBy', 'publishedBy', 'sections.questions', 'assignments.unit', 'assignments.staff', 'assignments.semester']);
 
         return view('qa.course-evaluations.show', [
             'form' => $form,
+            'hasSubmissions' => $form->submissions()->exists(),
         ]);
     }
 

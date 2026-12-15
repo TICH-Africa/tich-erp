@@ -19,11 +19,20 @@
         <nav class="qa-show-actions" aria-label="Evaluation actions">
             @if ($form->isEditable())
                 <a href="{{ route('qa.course-evaluations.edit', $form) }}" class="tich-btn tich-btn-primary">Edit form</a>
+            @elseif (in_array($form->status, ['published', 'closed'], true) && !$hasSubmissions)
+                <form action="{{ route('qa.course-evaluations.reopen', $form) }}" method="POST" onsubmit="return confirm('Reopen this form for editing? It will stop appearing for students until you publish it again.');">
+                    @csrf
+                    <button type="submit" class="tich-btn tich-btn-primary">Reopen to edit</button>
+                </form>
             @endif
             <a href="{{ route('qa.course-evaluations.respondents', $form) }}" class="tich-btn tich-btn-primary">Respondents</a>
             <a href="{{ route('qa.course-evaluations.reports', $form) }}" class="tich-btn tich-btn-outline">Reports</a>
         </nav>
     </header>
+
+    @if ($errors->has('reopen'))
+        <div class="tich-alert tich-alert-danger" role="alert">{{ $errors->first('reopen') }}</div>
+    @endif
 
     @php
         $submittedCount = $form->submitted_count ?? $form->submissions()->where('status', 'submitted')->count();
