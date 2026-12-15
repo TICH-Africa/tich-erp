@@ -888,6 +888,36 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
         Route::get('/evidence/{attachment}/view', [\App\Http\Controllers\Qa\EvidenceController::class, 'viewer'])->name('qa.evidence.viewer');
         Route::get('/evidence/{attachment}/file', [\App\Http\Controllers\Qa\EvidenceController::class, 'file'])->name('qa.evidence.file');
         Route::get('/evidence/{attachment}/download', [\App\Http\Controllers\Qa\EvidenceController::class, 'download'])->name('qa.evidence.download');
+
+        // Course Evaluations (QA managed)
+        Route::prefix('course-evaluations')->name('qa.course-evaluations.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'store'])->name('store');
+            Route::get('/{form}/edit', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'edit'])->name('edit');
+            Route::put('/{form}', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'update'])->name('update');
+            Route::get('/{form}/respondents', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'respondents'])->name('respondents');
+            Route::get('/{form}', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'show'])->name('show');
+            Route::post('/{form}/publish', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'publish'])->name('publish');
+            Route::post('/{form}/close', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'close'])->name('close');
+
+            // Sections
+            Route::post('/{form}/sections', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'storeSection'])->name('sections.store');
+            Route::put('/{form}/sections/{section}', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'updateSection'])->name('sections.update');
+            Route::delete('/{form}/sections/{section}', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'destroySection'])->name('sections.destroy');
+            Route::post('/{form}/sections/reorder', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'reorderSections'])->name('sections.reorder');
+
+            // Questions
+            Route::post('/{form}/sections/{section}/questions', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'storeQuestion'])->name('questions.store');
+            Route::put('/{form}/questions/{question}', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'updateQuestion'])->name('questions.update');
+            Route::delete('/{form}/questions/{question}', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'destroyQuestion'])->name('questions.destroy');
+            Route::post('/{form}/sections/{section}/questions/reorder', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'reorderQuestions'])->name('questions.reorder');
+
+            // Reports
+            Route::get('/{form}/reports', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'reports'])->name('reports');
+            Route::post('/{form}/reports/generate', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'generateReport'])->name('reports.generate');
+            Route::get('/{form}/reports/{report}', [\App\Http\Controllers\Qa\CourseEvaluationController::class, 'viewReport'])->name('reports.view');
+        });
         $registerModuleMeReports('qa');
     });
 
@@ -1553,6 +1583,24 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
             ->name('portal.evaluations.index');
         Route::post('/evaluations', [\App\Http\Controllers\Portal\PortalEvaluationController::class, 'store'])
             ->name('portal.evaluations.store');
+
+        // QA Course Evaluations (new system)
+        Route::prefix('qa-evaluations')->name('portal.qa-evaluations.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Portal\QaCourseEvaluationPortalController::class, 'index'])
+                ->name('index');
+            Route::get('/{form}/fill', [\App\Http\Controllers\Portal\QaCourseEvaluationPortalController::class, 'showForm'])
+                ->name('fill');
+            Route::post('/{form}/fill', [\App\Http\Controllers\Portal\QaCourseEvaluationPortalController::class, 'submitForm'])
+                ->name('fill.submit');
+            Route::get('/{form}', [\App\Http\Controllers\Portal\QaCourseEvaluationPortalController::class, 'show'])
+                ->name('show');
+            Route::post('/{form}/start', [\App\Http\Controllers\Portal\QaCourseEvaluationPortalController::class, 'start'])
+                ->name('start');
+            Route::post('/{form}/save-response', [\App\Http\Controllers\Portal\QaCourseEvaluationPortalController::class, 'saveResponse'])
+                ->name('save-response');
+            Route::post('/{form}/submit', [\App\Http\Controllers\Portal\QaCourseEvaluationPortalController::class, 'submit'])
+                ->name('submit');
+        });
         Route::post('/notifications/{notification}/read', [\App\Http\Controllers\Portal\PortalNotificationController::class, 'markRead'])
             ->name('portal.notifications.read');
         Route::post('/clearance/ensure', [\App\Http\Controllers\Portal\PortalClearanceController::class, 'ensure'])

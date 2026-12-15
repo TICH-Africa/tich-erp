@@ -17,6 +17,7 @@ use App\Services\StudentClearanceService;
 use App\Services\StudentPortalDashboardService;
 use App\Services\StudentPortalNavigationService;
 use App\Services\StudentPortalService;
+use App\Services\Qa\QaCourseEvaluationService;
 use App\Services\StudentRecordService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -26,6 +27,7 @@ class PortalDashboardController extends Controller
 {
     public function __construct(
         protected StudentPortalService $portalService,
+        protected QaCourseEvaluationService $qaCourseEvaluations,
         protected StudentRecordService $studentRecords,
         protected StudentPortalNavigationService $navigation,
         protected StudentPortalDashboardService $dashboard,
@@ -49,6 +51,7 @@ class PortalDashboardController extends Controller
         $transcriptRequests = collect();
         $documentRequests = collect();
         $evaluationWindows = collect();
+        $qaEvaluationForms = collect();
         $myEvaluations = collect();
         $notifications = collect();
         $clearanceItems = collect();
@@ -106,6 +109,9 @@ class PortalDashboardController extends Controller
                 ->get();
         }
 
+            if (Schema::hasTable('qa_evaluation_forms')) {
+                $qaEvaluationForms = $this->qaCourseEvaluations->getStudentAvailableForms($student);
+            }
         if (Schema::hasTable('course_evaluation_windows') && $section === 'evaluations') {
             $evaluationWindows = CourseEvaluationWindow::query()
                 ->where('is_active', true)
@@ -150,6 +156,7 @@ class PortalDashboardController extends Controller
             'transcriptRequests' => $transcriptRequests,
             'documentRequests' => $documentRequests,
             'evaluationWindows' => $evaluationWindows,
+            'qaEvaluationForms' => $qaEvaluationForms,
             'myEvaluations' => $myEvaluations,
             'notifications' => $notifications,
             'clearanceItems' => $clearanceItems,

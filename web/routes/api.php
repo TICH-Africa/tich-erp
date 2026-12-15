@@ -230,6 +230,15 @@ Route::middleware(['auth:sanctum', 'mobile.verified', 'student.portal'])->prefix
     Route::get('/evaluations', [\App\Http\Controllers\Api\Student\mobile\EvaluationsController::class, 'index']);
     Route::post('/evaluations', [\App\Http\Controllers\Api\Student\mobile\EvaluationsController::class, 'store']);
 
+    // QA Course Evaluations (new system)
+    Route::prefix('qa-evaluations')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Api\Student\mobile\QaCourseEvaluationController::class, 'index']);
+        Route::get('/{form}', [\App\Http\Controllers\Api\Student\mobile\QaCourseEvaluationController::class, 'show']);
+        Route::post('/{form}/start', [\App\Http\Controllers\Api\Student\mobile\QaCourseEvaluationController::class, 'start']);
+        Route::post('/{form}/save-response', [\App\Http\Controllers\Api\Student\mobile\QaCourseEvaluationController::class, 'saveResponse']);
+        Route::post('/{form}/submit', [\App\Http\Controllers\Api\Student\mobile\QaCourseEvaluationController::class, 'submit']);
+    });
+
     Route::get('/requests/lifecycle', [\App\Http\Controllers\Api\Student\mobile\RequestsController::class, 'lifecycleIndex']);
     Route::post('/requests/lifecycle', [\App\Http\Controllers\Api\Student\mobile\RequestsController::class, 'storeLifecycle']);
     Route::post('/requests/suggestions', [\App\Http\Controllers\Api\Student\mobile\RequestsController::class, 'storeSuggestion']);

@@ -5,6 +5,7 @@
         @can('qa.read')
             @include('partials.navigation.sidebar-link', ['href' => route('qa.dashboard'), 'label' => 'Command center', 'icon' => 'dashboard', 'active' => request()->routeIs('qa.dashboard')])
             @include('partials.navigation.sidebar-link', ['href' => route('qa.assessments.index'), 'label' => 'IQA assessments', 'icon' => 'file-text', 'active' => request()->routeIs('qa.assessments.*'), 'badgeKey' => 'assessments'])
+            @include('partials.navigation.sidebar-link', ['href' => route('qa.course-evaluations.index'), 'label' => 'Course evaluations', 'icon' => 'clipboard-check', 'active' => request()->routeIs('qa.course-evaluations.*')])
             @include('partials.navigation.sidebar-link', ['href' => route('qa.lesson-plans.index'), 'label' => 'Lesson plans', 'icon' => 'notebook', 'active' => request()->routeIs('qa.lesson-plans.*')])
             @include('partials.navigation.sidebar-link', ['href' => route('qa.workplans.index'), 'label' => 'Workplans', 'icon' => 'clipboard-list', 'active' => request()->routeIs('qa.workplans.*')])
             @include('partials.navigation.department-budgeting-link', ['module' => 'qa'])

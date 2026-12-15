@@ -1,68 +1,48 @@
 @php
-    $evaluationWindows = $evaluationWindows ?? collect();
-    $myEvaluations = $myEvaluations ?? collect();
+    $qaEvaluationForms = $qaEvaluationForms ?? collect();
 @endphp
 
-<x-page-toolbar title="Course evaluations" meta="Share feedback while evaluation windows are open" />
+<x-page-toolbar title="Course evaluations" meta="Complete the question forms published by Quality Assurance" />
 
-@forelse ($evaluationWindows as $window)
-    <article class="tich-card tich-mt-8">
-        <h2 class="tich-h3">{{ $window->title }}</h2>
-        <p class="tich-caption tich-mt-2">
-            Open {{ $window->opens_at?->format('d M Y H:i') }} - {{ $window->closes_at?->format('d M Y H:i') }}
-        </p>
-        <form method="POST" action="{{ route('portal.evaluations.store') }}" class="tich-form-stack tich-mt-4">
-            @csrf
-            <input type="hidden" name="window_id" value="{{ $window->id }}">
-            <div>
-                <label for="rating-{{ $window->id }}" class="tich-label">Overall rating (1-5)</label>
-                <select id="rating-{{ $window->id }}" name="rating" class="tich-select" required>
-                    @for ($i = 5; $i >= 1; $i--)
-                        <option value="{{ $i }}">{{ $i }}</option>
-                    @endfor
-                </select>
+<div class="tich-mt-6">
+    @forelse ($qaEvaluationForms as $evaluation)
+        @php
+            $submission = $evaluation['existing_submission'] ?? null;
+            $isSubmitted = ($submission['status'] ?? null) === 'submitted';
+            $unit = $evaluation['unit'] ?? [];
+        @endphp
+        <article class="tich-card tich-mb-4">
+            <div class="tich-flex tich-flex--between tich-flex--wrap tich-gap-4">
+                <div>
+                    <h2 class="tich-h4">{{ $evaluation['form_title'] }}</h2>
+                    <p class="tich-caption tich-mt-1">
+                        {{ $unit['code'] ?? '' }}{{ !empty($unit['name']) ? ' · '.$unit['name'] : '' }}
+                        @if (!empty($evaluation['staff']['name'])) · Lecturer: {{ $evaluation['staff']['name'] }} @endif
+                    </p>
+                    @if (!empty($evaluation['form_description']))
+                        <p class="tich-mt-2">{{ $evaluation['form_description'] }}</p>
+                    @endif
+                    <p class="tich-caption tich-mt-2">
+                        {{ $evaluation['total_questions'] }} questions
+                        @if (!empty($evaluation['closes_at'])) · Closes {{ \Illuminate\Support\Carbon::parse($evaluation['closes_at'])->format('d M Y H:i') }} @endif
+                    </p>
+                </div>
+                <div class="tich-flex tich-flex--items-center">
+                    @if ($isSubmitted)
+                        <span class="tich-badge tich-badge--success">Submitted</span>
+                    @else
+                        <a href="{{ route('portal.qa-evaluations.fill', ['form' => $evaluation['form_id'], 'assignment_id' => $evaluation['assignment_id']]) }}" class="tich-btn tich-btn-primary">
+                            {{ ($submission['status'] ?? null) === 'in_progress' ? 'Continue evaluation' : 'Fill evaluation' }}
+                        </a>
+                    @endif
+                </div>
             </div>
-            <div>
-                <label for="comments-{{ $window->id }}" class="tich-label">Comments</label>
-                <textarea id="comments-{{ $window->id }}" name="comments" rows="4" class="tich-input">{{ old('comments') }}</textarea>
-            </div>
-            <button type="submit" class="tich-btn tich-btn-primary">Submit evaluation</button>
-        </form>
-    </article>
-@empty
-    <div class="tich-mt-8">
+        </article>
+    @empty
         @include('partials.states.empty', [
-            'title' => 'No open evaluation windows',
-            'description' => 'When Academics opens a course evaluation period, you will be able to submit feedback here.',
-            'icon' => 'inbox',
+            'title' => 'No QA evaluation forms available',
+            'description' => 'When Quality Assurance assigns an evaluation to one of your registered courses, it will appear here.',
+            'icon' => 'clipboard-check',
         ])
-    </div>
-@endforelse
-
-@if ($myEvaluations->isNotEmpty())
-    <section class="tich-portal-panel tich-mt-8">
-        <div class="tich-portal-panel__head">
-            <h2 class="tich-h3">Your submissions</h2>
-        </div>
-        <div class="tich-card tich-table-panel tich-mt-4">
-            <table class="tich-admin-table">
-                <thead>
-                    <tr>
-                        <th>Window</th>
-                        <th>Rating</th>
-                        <th>Submitted</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($myEvaluations as $evaluation)
-                        <tr>
-                            <td>#{{ $evaluation->window_id }}</td>
-                            <td>{{ $evaluation->rating }}/5</td>
-                            <td class="tich-caption">{{ $evaluation->submitted_at?->format('d M Y H:i') }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </section>
-@endif
+    @endforelse
+</div>

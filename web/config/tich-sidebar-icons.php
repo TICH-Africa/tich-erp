@@ -40,6 +40,7 @@ return [
         'administration.procurement-pay.index' => 'briefcase',
         'administration.ledger-sync.index' => 'link',
         'qa.dashboard' => 'dashboard',
+        'qa.course-evaluations.index' => 'clipboard-check',
         'procurement.dashboard' => 'dashboard',
         'research.dashboard' => 'dashboard',
         'research.budgeting.index' => 'wallet',
