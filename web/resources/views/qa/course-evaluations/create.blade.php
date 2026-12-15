@@ -25,7 +25,8 @@
                     <select id="semester_id" name="semester_id" class="tich-select" required>
                         <option value="">— Select Semester —</option>
                         @foreach ($semesters as $semester)
-                            <option value="{{ $semester->id }}">Semester {{ $semester->semester_number }}@if ($semester->academicYear) — {{ $semester->academicYear->year_label }}@endif</option>
+                            @php($progressionSemester = max(1, (int) $semester->semester_number))
+                            <option value="{{ $semester->id }}">Year {{ (int) ceil($progressionSemester / 3) }} — Semester {{ (($progressionSemester - 1) % 3) + 1 }}@if ($semester->academicYear) — {{ $semester->academicYear->year_label }}@endif</option>
                         @endforeach
                     </select>
                 </div>

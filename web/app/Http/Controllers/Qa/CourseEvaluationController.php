@@ -43,7 +43,7 @@ class CourseEvaluationController extends Controller
     {
         $semesters = Semester::query()
             ->with('academicYear')
-            ->whereBetween('semester_number', [1, 3])
+            ->whereBetween('semester_number', [1, 10])
             ->orderByDesc('academic_year_id')
             ->orderBy('semester_number')
             ->get();
@@ -86,7 +86,7 @@ class CourseEvaluationController extends Controller
         $form->load(['sections.questions']);
         $semesters = Semester::query()
             ->with('academicYear')
-            ->whereBetween('semester_number', [1, 3])
+            ->whereBetween('semester_number', [1, 10])
             ->orderByDesc('academic_year_id')
             ->orderBy('semester_number')
             ->get();
