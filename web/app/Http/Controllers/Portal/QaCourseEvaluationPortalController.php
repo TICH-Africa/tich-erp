@@ -170,6 +170,11 @@ class QaCourseEvaluationPortalController extends Controller
 
         $assignment = $assignmentQuery->firstOrFail();
         $form = $assignment->form;
+        if ($this->evaluationService->studentHasSubmittedForm($student, $form)) {
+            return redirect()->route('portal.dashboard', ['section' => 'evaluations'])
+                ->with('status', 'You have already submitted this evaluation.');
+        }
+
         $submission = QaEvaluationSubmission::query()->firstOrCreate(
             ['assignment_id' => $assignment->id, 'student_id' => $student->id],
             [
@@ -210,6 +215,7 @@ class QaCourseEvaluationPortalController extends Controller
             ->with(['form.sections.questions'])
             ->firstOrFail();
         $form = $assignment->form;
+        abort_if($this->evaluationService->studentHasSubmittedForm($student, $form), 403, 'You have already submitted this evaluation.');
         abort_unless($form->isOpen(), 403, 'This evaluation is not currently open.');
 
         $submission = QaEvaluationSubmission::query()->firstOrCreate(

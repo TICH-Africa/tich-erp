@@ -349,7 +349,10 @@ class QaCourseEvaluationService
         // automatic unit assignment was introduced.
         $semesterIds = $registeredPairs->pluck('semester_id')->unique()->values();
         QaEvaluationForm::query()
-            ->whereIn('semester_id', $semesterIds)
+            ->where(function ($query) use ($semesterIds) {
+                $query->whereIn('semester_id', $semesterIds)
+                    ->orWhereHas('semesters', fn ($semesterQuery) => $semesterQuery->whereIn('semesters.id', $semesterIds));
+            })
             ->where('status', QaEvaluationForm::STATUS_PUBLISHED)
             ->get()
             ->each(fn (QaEvaluationForm $form) => $this->ensureAutomaticAssignments($form));
@@ -377,6 +380,18 @@ class QaCourseEvaluationService
             })
             ->with(['form.sections.questions', 'unit', 'staff'])
             ->get();
+
+        $submittedFormIds = QaEvaluationSubmission::query()
+            ->where('student_id', $student->id)
+            ->where('status', 'submitted')
+            ->pluck('form_id')
+            ->map(fn ($id) => (int) $id)
+            ->flip();
+
+        $assignments = $assignments->reject(fn ($assignment) =>
+            !$assignment->form->allow_multiple_submissions
+            && $submittedFormIds->has((int) $assignment->form_id)
+        )->values();
 
         return $assignments->map(function ($assignment) use ($student) {
                 $existingSubmission = QaEvaluationSubmission::query()
@@ -442,63 +457,80 @@ class QaCourseEvaluationService
         });
     }
 
-    /** Create an assignment for every unit registered in the form semester. */
+    public function studentHasSubmittedForm(Student $student, QaEvaluationForm $form): bool
+    {
+        return !$form->allow_multiple_submissions
+            && QaEvaluationSubmission::query()
+                ->where('form_id', $form->id)
+                ->where('student_id', $student->id)
+                ->where('status', 'submitted')
+                ->exists();
+    }
+
+    /** Create assignments for every selected semester and its registered units. */
     public function ensureAutomaticAssignments(QaEvaluationForm $form): int
     {
-        if (!$form->semester_id) {
-            return 0;
+        $semesterIds = $form->semesters()->pluck('semesters.id')->map(fn ($id) => (int) $id);
+        if ($semesterIds->isEmpty() && $form->semester_id) {
+            $semesterIds->push((int) $form->semester_id);
         }
 
-        $unitIds = DB::table('registered_units as ru')
-            ->join('student_semester_registrations as ssr', 'ssr.id', '=', 'ru.semester_registration_id')
-            ->where('ssr.semester_id', $form->semester_id)
-            ->whereNotIn('ssr.status', ['cancelled', 'withdrawn', 'dropped', 'rejected', 'inactive'])
-            ->distinct()
-            ->pluck('ru.unit_id');
-
-        if ($unitIds->isEmpty()) {
+        if ($semesterIds->isEmpty()) {
             return 0;
         }
-
-        $lecturersByUnit = UnitAllocation::query()
-            ->where('semester_id', $form->semester_id)
-            ->whereIn('unit_id', $unitIds)
-            ->where('is_active', true)
-            ->where('status', UnitAllocation::STATUS_APPROVED)
-            ->get(['unit_id', 'staff_id'])
-            ->groupBy('unit_id');
 
         $created = 0;
-        foreach ($unitIds as $unitId) {
-            $staffIds = $lecturersByUnit->get($unitId, collect())
-                ->pluck('staff_id')->filter()->unique()->values();
-            $staffIds = $staffIds->isEmpty() ? collect([null]) : $staffIds;
+        foreach ($semesterIds->unique() as $semesterId) {
+            $unitIds = DB::table('registered_units as ru')
+                ->join('student_semester_registrations as ssr', 'ssr.id', '=', 'ru.semester_registration_id')
+                ->where('ssr.semester_id', $semesterId)
+                ->whereNotIn('ssr.status', ['cancelled', 'withdrawn', 'dropped', 'rejected', 'inactive'])
+                ->distinct()
+                ->pluck('ru.unit_id');
 
-            foreach ($staffIds as $staffId) {
-                $assignment = QaEvaluationAssignment::query()->updateOrCreate(
-                    [
-                        'form_id' => $form->id,
-                        'unit_id' => $unitId,
-                        'staff_id' => $staffId,
-                        'semester_id' => $form->semester_id,
-                    ],
-                    ['is_active' => true]
-                );
-                if ($assignment->wasRecentlyCreated) {
-                    $created++;
-                }
+            if ($unitIds->isEmpty()) {
+                continue;
             }
 
-            // Retire an older generic assignment if lecturer-specific ones now
-            // exist. Keep it inactive so existing submissions remain intact.
-            if ($lecturersByUnit->has($unitId) && $lecturersByUnit->get($unitId)->isNotEmpty()) {
-                QaEvaluationAssignment::query()
-                    ->where('form_id', $form->id)
-                    ->where('unit_id', $unitId)
-                    ->where('semester_id', $form->semester_id)
-                    ->whereNull('staff_id')
-                    ->where('is_active', true)
-                    ->update(['is_active' => false]);
+            $lecturersByUnit = UnitAllocation::query()
+                ->where('semester_id', $semesterId)
+                ->whereIn('unit_id', $unitIds)
+                ->where('is_active', true)
+                ->where('status', UnitAllocation::STATUS_APPROVED)
+                ->get(['unit_id', 'staff_id'])
+                ->groupBy('unit_id');
+
+            foreach ($unitIds as $unitId) {
+                $staffIds = $lecturersByUnit->get($unitId, collect())
+                    ->pluck('staff_id')->filter()->unique()->values();
+                $staffIds = $staffIds->isEmpty() ? collect([null]) : $staffIds;
+
+                foreach ($staffIds as $staffId) {
+                    $assignment = QaEvaluationAssignment::query()->updateOrCreate(
+                        [
+                            'form_id' => $form->id,
+                            'unit_id' => $unitId,
+                            'staff_id' => $staffId,
+                            'semester_id' => $semesterId,
+                        ],
+                        ['is_active' => true]
+                    );
+                    if ($assignment->wasRecentlyCreated) {
+                        $created++;
+                    }
+                }
+
+                // Retire an older generic assignment when lecturer-specific ones
+                // exist, preserving any existing submission history.
+                if ($lecturersByUnit->has($unitId) && $lecturersByUnit->get($unitId)->isNotEmpty()) {
+                    QaEvaluationAssignment::query()
+                        ->where('form_id', $form->id)
+                        ->where('unit_id', $unitId)
+                        ->where('semester_id', $semesterId)
+                        ->whereNull('staff_id')
+                        ->where('is_active', true)
+                        ->update(['is_active' => false]);
+                }
             }
         }
 

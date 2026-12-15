@@ -2,6 +2,18 @@
 
 @section('title', 'Create Evaluation Form')
 
+@push('styles')
+<style>
+.qa-semester-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;max-height:18rem;overflow-y:auto;padding:.25rem}
+.qa-semester-option{display:flex;align-items:flex-start;gap:.65rem;padding:.7rem .8rem;border:1px solid #d9e1e8;border-radius:8px;background:#fff;cursor:pointer}
+.qa-semester-option:hover{border-color:#6ba932;background:#f8fbf5}
+.qa-semester-option input{flex:0 0 auto;margin:.2rem 0 0;accent-color:#68a82f}
+.qa-semester-option span{color:#263b50;font-weight:600;line-height:1.35}
+.qa-semester-option small{display:block;margin-top:.2rem;color:#66768a;font-weight:400}
+@media(max-width:640px){.qa-semester-options{grid-template-columns:1fr}}
+</style>
+@endpush
+
 @section('qa-content')
 <div class="tich-container">
     <div class="tich-page-header">
@@ -21,14 +33,19 @@
                 </div>
 
                 <div class="tich-form-group">
-                    <label for="semester_id" class="tich-label">Semester <span class="tich-text-danger">*</span></label>
-                    <select id="semester_id" name="semester_id" class="tich-select" required>
-                        <option value="">— Select Semester —</option>
+                    <span class="tich-label">Semesters <span class="tich-text-danger">*</span></span>
+                    <div class="qa-semester-options" role="group" aria-label="Select one or more semesters">
                         @foreach ($semesters as $semester)
                             @php($progressionSemester = max(1, (int) $semester->semester_number))
-                            <option value="{{ $semester->id }}">Year {{ (int) ceil($progressionSemester / 3) }} — Semester {{ (($progressionSemester - 1) % 3) + 1 }}@if ($semester->academicYear) — {{ $semester->academicYear->year_label }}@endif</option>
+                            <label class="qa-semester-option" for="semester-{{ $semester->id }}">
+                                <input id="semester-{{ $semester->id }}" type="checkbox" name="semester_ids[]" value="{{ $semester->id }}" @checked(in_array((int) $semester->id, array_map('intval', old('semester_ids', [])), true))>
+                                <span>Year {{ (int) ceil($progressionSemester / 3) }} — Semester {{ (($progressionSemester - 1) % 3) + 1 }}
+                                    @if ($semester->academicYear)<small>{{ $semester->academicYear->year_label }}</small>@endif
+                                </span>
+                            </label>
                         @endforeach
-                    </select>
+                    </div>
+                    @error('semester_ids')<small class="tich-text-danger">{{ $message }}</small>@enderror
                 </div>
             </div>
 

@@ -52,7 +52,14 @@
                                         <span class="tich-caption tich-text-muted" style="display:block;">{{ Str::limit($form->description, 80) }}</span>
                                     @endif
                                 </td>
-                                <td>{{ $form->semester?->semester_label ?? '—' }}</td>
+                                <td>
+                                    @forelse ($form->semesters as $semester)
+                                        @php($progressionSemester = max(1, (int) $semester->semester_number))
+                                        Year {{ (int) ceil($progressionSemester / 3) }} — Semester {{ (($progressionSemester - 1) % 3) + 1 }}@if ($semester->academicYear) · {{ $semester->academicYear->year_label }}@endif{{ !$loop->last ? ', ' : '' }}
+                                    @empty
+                                        {{ $form->semester?->semester_label ?? '—' }}
+                                    @endforelse
+                                </td>
                                 <td>
                                     <span class="tich-badge tich-badge--{{ $form->status === 'published' ? 'success' : ($form->status === 'closed' ? 'danger' : 'info') }}">
                                         {{ ucfirst($form->status) }}

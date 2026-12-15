@@ -150,10 +150,12 @@
 
     // Initialize on load
     document.addEventListener('DOMContentLoaded', function() {
+        @if ($canEditQuestions)
         enableSectionDragDrop();
         document.querySelectorAll('.section-card').forEach(card => {
             enableQuestionDragDrop(card.dataset.sectionId);
         });
+        @endif
     });
 
     // Add section form handling
@@ -231,6 +233,13 @@
     #addSectionModal .btn-close::before, [id^="addQuestionModal"] .btn-close::before { content: "x"; }
     body.modal-open { overflow: hidden; }
     #addSectionModal .tich-textarea, [id^="addQuestionModal"] .tich-textarea { min-height: 5rem; background: #fff; color: #374151; border: 1px solid #d1d5db; border-radius: 4px; padding: .625rem .75rem; }
+    .qa-semester-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; max-height:18rem; overflow-y:auto; padding:.25rem; }
+    .qa-semester-option { display:flex; align-items:flex-start; gap:.65rem; padding:.7rem .8rem; border:1px solid #d9e1e8; border-radius:8px; background:#fff; cursor:pointer; }
+    .qa-semester-option:hover { border-color:#6ba932; background:#f8fbf5; }
+    .qa-semester-option input { flex:0 0 auto; margin:.2rem 0 0; accent-color:#68a82f; }
+    .qa-semester-option span { color:#263b50; font-weight:600; line-height:1.35; }
+    .qa-semester-option small { display:block; margin-top:.2rem; color:#66768a; font-weight:400; }
+    @media(max-width:640px) { .qa-semester-options { grid-template-columns:1fr; } }
     @media (max-width: 640px) { #addSectionModal, [id^="addQuestionModal"] { padding: .75rem; } }
 </style>
 @endpush
@@ -257,6 +266,12 @@
         </div>
     </div>
 
+    @if ($form->isEditable() && !$canEditQuestions)
+        <div class="tich-alert tich-alert-info tich-mt-4" role="status">
+            Existing student responses are preserved. You can change form settings and semester targets, but question content is locked so saved answers remain valid.
+        </div>
+    @endif
+
     <!-- Form Settings -->
     <div class="tich-card tich-mt-4">
         <h3 class="tich-h4 tich-mb-4">Form Settings</h3>
@@ -270,14 +285,20 @@
             </div>
 
             <div class="tich-form-group">
-                <label for="semester_id" class="tich-label">Semester <span class="tich-text-danger">*</span></label>
-                <select id="semester_id" name="semester_id" class="tich-select" required>
-                    <option value="">— Select Semester —</option>
+                <span class="tich-label">Semesters <span class="tich-text-danger">*</span></span>
+                <div class="qa-semester-options" role="group" aria-label="Select one or more semesters">
                     @foreach ($semesters as $semester)
                         @php($progressionSemester = max(1, (int) $semester->semester_number))
-                        <option value="{{ $semester->id }}" {{ $form->semester_id == $semester->id ? 'selected' : '' }}>Year {{ (int) ceil($progressionSemester / 3) }} — Semester {{ (($progressionSemester - 1) % 3) + 1 }}@if ($semester->academicYear) — {{ $semester->academicYear->year_label }}@endif</option>
+                        @php($oldSemesterIds = array_map('intval', old('semester_ids', $selectedSemesterIds)))
+                        <label class="qa-semester-option" for="semester-{{ $semester->id }}">
+                            <input id="semester-{{ $semester->id }}" type="checkbox" name="semester_ids[]" value="{{ $semester->id }}" @checked(in_array((int) $semester->id, $oldSemesterIds, true))>
+                            <span>Year {{ (int) ceil($progressionSemester / 3) }} — Semester {{ (($progressionSemester - 1) % 3) + 1 }}
+                                @if ($semester->academicYear)<small>{{ $semester->academicYear->year_label }}</small>@endif
+                            </span>
+                        </label>
                     @endforeach
-                </select>
+                </div>
+                @error('semester_ids')<small class="tich-text-danger">{{ $message }}</small>@enderror
             </div>
 
             <div class="tich-form-group tich-col-span-2">
@@ -322,7 +343,7 @@
     <div class="tich-mt-6">
         <div class="tich-flex tich-flex--between tich-mb-4">
             <h3 class="tich-h4">Sections & Questions</h3>
-            @if ($form->isEditable())
+            @if ($canEditQuestions)
                 <button type="button" class="tich-btn tich-btn-primary tich-btn--sm" data-bs-toggle="modal" data-bs-target="#addSectionModal">Add Section</button>
             @endif
         </div>
@@ -367,10 +388,10 @@
                                     </td>
                                     <td>
                                         <div class="tich-flex tich-flex--gap-2">
-                                            <button type="button" class="tich-btn tich-btn-secondary tich-btn--sm" data-bs-toggle="modal" data-bs-target="#addQuestionModal{{ $section->id }}">
-                                                Add Question
-                                            </button>
-                                            @if ($form->isEditable())
+                                            @if ($canEditQuestions)
+                                                <button type="button" class="tich-btn tich-btn-secondary tich-btn--sm" data-bs-toggle="modal" data-bs-target="#addQuestionModal{{ $section->id }}">
+                                                    Add Question
+                                                </button>
                                                 <form action="{{ route('qa.course-evaluations.sections.destroy', [$form, $section]) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this section and all its questions?')">
                                                     @csrf
                                                     @method('DELETE')
@@ -402,7 +423,7 @@
                                                             @endif
                                                         </div>
                                                         <div class="tich-flex tich-flex--gap-2">
-                                                            @if ($form->isEditable())
+                                                            @if ($canEditQuestions)
                                                                 <button type="button" class="tich-btn tich-btn-outline tich-btn--sm" onclick="editQuestion({{ $question->id }})">Edit</button>
                                                                 <form action="{{ route('qa.course-evaluations.questions.destroy', [$form, $question]) }}" method="POST" style="display:inline;" onsubmit="return confirm('Delete this question?')">
                                                                     @csrf

@@ -6,6 +6,7 @@ use App\Models\Semester;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
@@ -45,6 +46,16 @@ class QaEvaluationForm extends Model
     public function semester(): BelongsTo
     {
         return $this->belongsTo(Semester::class);
+    }
+
+    public function semesters(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Semester::class,
+            'qa_evaluation_form_semesters',
+            'form_id',
+            'semester_id'
+        );
     }
 
     public function createdBy(): BelongsTo
@@ -105,6 +116,11 @@ class QaEvaluationForm extends Model
     public function isEditable(): bool
     {
         return $this->status === self::STATUS_DRAFT;
+    }
+
+    public function canEditQuestions(): bool
+    {
+        return $this->isEditable() && !$this->submissions()->exists();
     }
 
     public function getTotalQuestionsCount(): int

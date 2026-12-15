@@ -27,7 +27,7 @@ class CourseEvaluationController extends Controller
     public function index(Request $request): View
     {
         $forms = QaEvaluationForm::query()
-            ->with(['semester', 'createdBy', 'publishedBy', 'sections.questions'])
+            ->with(['semester', 'semesters.academicYear', 'createdBy', 'publishedBy', 'sections.questions'])
             ->withCount(['submissions as submitted_count' => function ($q) {
                 $q->where('status', 'submitted');
             }])
@@ -58,24 +58,31 @@ class CourseEvaluationController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:200',
             'description' => 'nullable|string',
-            'semester_id' => 'required|exists:semesters,id',
+            'semester_ids' => 'required|array|min:1',
+            'semester_ids.*' => 'required|integer|distinct|exists:semesters,id',
             'opens_at' => 'nullable|date',
             'closes_at' => 'nullable|date|after:opens_at',
             'is_anonymous' => 'nullable|boolean',
             'allow_multiple_submissions' => 'nullable|boolean',
         ]);
 
-        $form = QaEvaluationForm::query()->create([
-            'title' => $validated['title'],
-            'description' => $validated['description'] ?? null,
-            'semester_id' => $validated['semester_id'] ?? null,
-            'opens_at' => $validated['opens_at'] ?? null,
-            'closes_at' => $validated['closes_at'] ?? null,
-            'is_anonymous' => $request->boolean('is_anonymous', true),
-            'allow_multiple_submissions' => $request->boolean('allow_multiple_submissions', false),
-            'created_by_user_id' => $request->user()->id,
-            'status' => 'draft',
-        ]);
+        $semesterIds = array_map('intval', $validated['semester_ids']);
+        $form = DB::transaction(function () use ($validated, $semesterIds, $request) {
+            $form = QaEvaluationForm::query()->create([
+                'title' => $validated['title'],
+                'description' => $validated['description'] ?? null,
+                'semester_id' => $semesterIds[0],
+                'opens_at' => $validated['opens_at'] ?? null,
+                'closes_at' => $validated['closes_at'] ?? null,
+                'is_anonymous' => $request->boolean('is_anonymous', true),
+                'allow_multiple_submissions' => $request->boolean('allow_multiple_submissions', false),
+                'created_by_user_id' => $request->user()->id,
+                'status' => QaEvaluationForm::STATUS_DRAFT,
+            ]);
+            $form->semesters()->sync($semesterIds);
+
+            return $form;
+        });
 
         return redirect()
             ->route('qa.course-evaluations.edit', $form)
@@ -84,7 +91,7 @@ class CourseEvaluationController extends Controller
 
     public function edit(Request $request, QaEvaluationForm $form): View
     {
-        $form->load(['sections.questions']);
+        $form->load(['sections.questions', 'semesters']);
         $semesters = Semester::query()
             ->with('academicYear')
             ->whereBetween('semester_number', [1, 10])
@@ -95,6 +102,10 @@ class CourseEvaluationController extends Controller
         return view('qa.course-evaluations.edit', [
             'form' => $form,
             'semesters' => $semesters,
+            'selectedSemesterIds' => $form->semesters->isNotEmpty()
+                ? $form->semesters->pluck('id')->map(fn ($id) => (int) $id)->all()
+                : ($form->semester_id ? [(int) $form->semester_id] : []),
+            'canEditQuestions' => $form->canEditQuestions(),
             'questionTypes' => $this->getQuestionTypes(),
         ]);
     }
@@ -106,22 +117,27 @@ class CourseEvaluationController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:200',
             'description' => 'nullable|string',
-            'semester_id' => 'required|exists:semesters,id',
+            'semester_ids' => 'required|array|min:1',
+            'semester_ids.*' => 'required|integer|distinct|exists:semesters,id',
             'opens_at' => 'nullable|date',
             'closes_at' => 'nullable|date|after:opens_at',
             'is_anonymous' => 'nullable|boolean',
             'allow_multiple_submissions' => 'nullable|boolean',
         ]);
 
-        $form->update([
-            'title' => $validated['title'],
-            'description' => $validated['description'] ?? null,
-            'semester_id' => $validated['semester_id'] ?? null,
-            'opens_at' => $validated['opens_at'] ?? null,
-            'closes_at' => $validated['closes_at'] ?? null,
-            'is_anonymous' => $request->boolean('is_anonymous', true),
-            'allow_multiple_submissions' => $request->boolean('allow_multiple_submissions', false),
-        ]);
+        $semesterIds = array_map('intval', $validated['semester_ids']);
+        DB::transaction(function () use ($form, $validated, $semesterIds, $request) {
+            $form->update([
+                'title' => $validated['title'],
+                'description' => $validated['description'] ?? null,
+                'semester_id' => $semesterIds[0],
+                'opens_at' => $validated['opens_at'] ?? null,
+                'closes_at' => $validated['closes_at'] ?? null,
+                'is_anonymous' => $request->boolean('is_anonymous', true),
+                'allow_multiple_submissions' => $request->boolean('allow_multiple_submissions', false),
+            ]);
+            $form->semesters()->sync($semesterIds);
+        });
 
         return redirect()
             ->route('qa.course-evaluations.edit', $form)
@@ -170,12 +186,6 @@ class CourseEvaluationController extends Controller
     {
         abort_unless(in_array($form->status, [QaEvaluationForm::STATUS_PUBLISHED, QaEvaluationForm::STATUS_CLOSED], true), 422, 'Only published or closed forms can be reopened.');
 
-        if ($form->submissions()->exists()) {
-            return redirect()
-                ->route('qa.course-evaluations.show', $form)
-                ->withErrors(['reopen' => 'This form already has student responses. Create a new form to preserve those responses.']);
-        }
-
         DB::transaction(function () use ($form) {
             $form->assignments()->update(['is_active' => false]);
             $form->update([
@@ -187,23 +197,24 @@ class CourseEvaluationController extends Controller
 
         return redirect()
             ->route('qa.course-evaluations.edit', $form)
-            ->with('success', 'Form reopened. Change the target semester, save, then publish it again.');
+            ->with('success', 'Form reopened. Existing student responses are preserved. Change the target semesters, save, then publish it again.');
     }
 
     public function show(Request $request, QaEvaluationForm $form): View
     {
         $form->load(['semester', 'createdBy', 'publishedBy', 'sections.questions', 'assignments.unit', 'assignments.staff', 'assignments.semester']);
 
+        $form->loadMissing('semesters.academicYear');
+
         return view('qa.course-evaluations.show', [
             'form' => $form,
-            'hasSubmissions' => $form->submissions()->exists(),
         ]);
     }
 
     // Section Management
     public function storeSection(Request $request, QaEvaluationForm $form): RedirectResponse
     {
-        abort_unless($form->isEditable(), 422, 'Cannot modify a published form.');
+        abort_unless($form->canEditQuestions(), 422, 'Questions cannot be changed after responses have been recorded. Existing responses are preserved.');
 
         $validated = $request->validate([
             'title' => 'required|string|max:200',
@@ -228,7 +239,7 @@ class CourseEvaluationController extends Controller
 
     public function updateSection(Request $request, QaEvaluationForm $form, QaEvaluationSection $section): RedirectResponse
     {
-        abort_unless($form->isEditable(), 422, 'Cannot modify a published form.');
+        abort_unless($form->canEditQuestions(), 422, 'Questions cannot be changed after responses have been recorded. Existing responses are preserved.');
 
         $validated = $request->validate([
             'title' => 'required|string|max:200',
@@ -251,7 +262,7 @@ class CourseEvaluationController extends Controller
 
     public function destroySection(QaEvaluationForm $form, QaEvaluationSection $section): RedirectResponse
     {
-        abort_unless($form->isEditable(), 422, 'Cannot modify a published form.');
+        abort_unless($form->canEditQuestions(), 422, 'Questions cannot be changed after responses have been recorded. Existing responses are preserved.');
 
         $section->delete();
 
@@ -263,7 +274,7 @@ class CourseEvaluationController extends Controller
     // Question Management
     public function storeQuestion(Request $request, QaEvaluationForm $form, QaEvaluationSection $section): RedirectResponse
     {
-        abort_unless($form->isEditable(), 422, 'Cannot modify a published form.');
+        abort_unless($form->canEditQuestions(), 422, 'Questions cannot be changed after responses have been recorded. Existing responses are preserved.');
         abort_unless((int) $section->form_id === (int) $form->id, 404);
 
         $validated = $request->validate([
@@ -376,7 +387,7 @@ class CourseEvaluationController extends Controller
     }
     public function updateQuestion(Request $request, QaEvaluationForm $form, QaEvaluationQuestion $question): RedirectResponse
     {
-        abort_unless($form->isEditable(), 422, 'Cannot modify a published form.');
+        abort_unless($form->canEditQuestions(), 422, 'Questions cannot be changed after responses have been recorded. Existing responses are preserved.');
 
         $validated = $request->validate([
             'type' => 'required|string|in:picker,dropdown,short_answer,long_answer,grid,scale,yes_no,checkbox,file_upload',
@@ -407,7 +418,7 @@ class CourseEvaluationController extends Controller
 
     public function destroyQuestion(QaEvaluationForm $form, QaEvaluationQuestion $question): RedirectResponse
     {
-        abort_unless($form->isEditable(), 422, 'Cannot modify a published form.');
+        abort_unless($form->canEditQuestions(), 422, 'Questions cannot be changed after responses have been recorded. Existing responses are preserved.');
 
         $question->delete();
 
@@ -528,7 +539,10 @@ class CourseEvaluationController extends Controller
             ->orderBy('surname')
             ->get();
 
-        $semesters = Semester::query()->whereKey($form->semester_id)->get();
+        $semesters = $form->semesters()->with('academicYear')->get();
+        if ($semesters->isEmpty() && $form->semester_id) {
+            $semesters = Semester::query()->with('academicYear')->whereKey($form->semester_id)->get();
+        }
         $savedReports = QaEvaluationReport::query()
             ->where('form_id', $form->id)
             ->with(['unit', 'staff', 'semester', 'generatedBy'])
@@ -596,7 +610,7 @@ class CourseEvaluationController extends Controller
     // API endpoints for drag-drop reordering
     public function reorderSections(Request $request, QaEvaluationForm $form): JsonResponse
     {
-        abort_unless($form->isEditable(), 422, 'Cannot modify a published form.');
+        abort_unless($form->canEditQuestions(), 422, 'Questions cannot be changed after responses have been recorded. Existing responses are preserved.');
 
         $validated = $request->validate([
             'section_ids' => 'required|array',
@@ -614,7 +628,7 @@ class CourseEvaluationController extends Controller
 
     public function reorderQuestions(Request $request, QaEvaluationForm $form, QaEvaluationSection $section): JsonResponse
     {
-        abort_unless($form->isEditable(), 422, 'Cannot modify a published form.');
+        abort_unless($form->canEditQuestions(), 422, 'Questions cannot be changed after responses have been recorded. Existing responses are preserved.');
 
         $validated = $request->validate([
             'question_ids' => 'required|array',

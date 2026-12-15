@@ -19,7 +19,7 @@
         <nav class="qa-show-actions" aria-label="Evaluation actions">
             @if ($form->isEditable())
                 <a href="{{ route('qa.course-evaluations.edit', $form) }}" class="tich-btn tich-btn-primary">Edit form</a>
-            @elseif (in_array($form->status, ['published', 'closed'], true) && !$hasSubmissions)
+            @elseif (in_array($form->status, ['published', 'closed'], true))
                 <form action="{{ route('qa.course-evaluations.reopen', $form) }}" method="POST" onsubmit="return confirm('Reopen this form for editing? It will stop appearing for students until you publish it again.');">
                     @csrf
                     <button type="submit" class="tich-btn tich-btn-primary">Reopen to edit</button>
@@ -43,8 +43,15 @@
             <span class="tich-badge tich-badge--{{ $form->status === 'published' ? 'success' : ($form->status === 'closed' ? 'danger' : 'info') }}">{{ ucfirst($form->status) }}</span>
         </article>
         <article class="qa-show-stat">
-            <span class="qa-show-stat-label">Academic semester</span>
-            <strong>{{ $form->semester?->semester_label ?? 'Not set' }}</strong>
+            <span class="qa-show-stat-label">Target semesters</span>
+            <strong>
+                @forelse ($form->semesters as $semester)
+                    @php($progressionSemester = max(1, (int) $semester->semester_number))
+                    Year {{ (int) ceil($progressionSemester / 3) }} — Semester {{ (($progressionSemester - 1) % 3) + 1 }}@if ($semester->academicYear) · {{ $semester->academicYear->year_label }}@endif{{ !$loop->last ? ', ' : '' }}
+                @empty
+                    {{ $form->semester?->semester_label ?? 'Not set' }}
+                @endforelse
+            </strong>
         </article>
         <article class="qa-show-stat">
             <span class="qa-show-stat-label">Evaluation window</span>

@@ -77,6 +77,8 @@ class QaCourseEvaluationController extends Controller
 
         $form = $assignment->form;
 
+        abort_if($this->evaluationService->studentHasSubmittedForm($student, $form), 403, 'You have already submitted this evaluation.');
+
         if (!$form->isOpen()) {
             return response()->json([
                 'message' => 'This evaluation is not currently open.',
@@ -158,6 +160,7 @@ class QaCourseEvaluationController extends Controller
         abort_if(!$assignment, 404, 'Evaluation not found or not available to you.');
 
         $form = $assignment->form;
+        abort_if($this->evaluationService->studentHasSubmittedForm($student, $form), 403, 'You have already submitted this evaluation.');
         abort_unless($form->isOpen(), 422, 'This evaluation is not currently open.');
 
         $submission = QaEvaluationSubmission::query()->firstOrCreate(
@@ -199,6 +202,7 @@ class QaCourseEvaluationController extends Controller
             ->first();
 
         abort_if(!$submission, 404, 'Submission not found. Start the evaluation first.');
+        abort_if($this->evaluationService->studentHasSubmittedForm($student, $submission->form), 403, 'You have already submitted this evaluation.');
         abort_unless($submission->status === 'in_progress', 422, 'This submission has already been submitted.');
 
         QaEvaluationQuestionResponse::query()->updateOrCreate(
@@ -246,6 +250,7 @@ class QaCourseEvaluationController extends Controller
         abort_unless($submission->status === 'in_progress', 422, 'This submission has already been submitted.');
 
         $form = $submission->form;
+        abort_if($this->evaluationService->studentHasSubmittedForm($student, $form), 403, 'You have already submitted this evaluation.');
         $requiredQuestions = $form->questions()->where('is_required', true)->pluck('id')->toArray();
         $answeredQuestions = array_keys($submission->responses ?? []);
 

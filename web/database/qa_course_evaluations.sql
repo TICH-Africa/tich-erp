@@ -27,6 +27,19 @@ CREATE TABLE IF NOT EXISTS `qa_evaluation_forms` (
   CONSTRAINT `qa_evaluation_forms_published_by_user_id_foreign` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- A form can target multiple study semesters. Copy current targets for existing forms.
+CREATE TABLE IF NOT EXISTS `qa_evaluation_form_semesters` (
+  `form_id` BIGINT UNSIGNED NOT NULL,
+  `semester_id` BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (`form_id`, `semester_id`),
+  KEY `qa_eval_form_semester_semester_index` (`semester_id`),
+  CONSTRAINT `qa_eval_form_semester_form_foreign` FOREIGN KEY (`form_id`) REFERENCES `qa_evaluation_forms` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `qa_eval_form_semester_semester_foreign` FOREIGN KEY (`semester_id`) REFERENCES `semesters` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `qa_evaluation_form_semesters` (`form_id`, `semester_id`)
+SELECT `id`, `semester_id` FROM `qa_evaluation_forms` WHERE `semester_id` IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS `qa_evaluation_sections` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `form_id` BIGINT UNSIGNED NOT NULL,
