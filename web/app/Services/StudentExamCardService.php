@@ -36,8 +36,19 @@ class StudentExamCardService
     {
         $student->loadMissing(['applicant', 'program', 'campus']);
 
+        // Find the best semester: one with fee clearance, or latest registration
         $semester = $this->resolveSemester($student);
         $semesterId = $semester?->id;
+
+        // Also check if student has ANY fee-cleared registration (for canView fallback)
+        $hasAnyClearedRegistration = DB::table('student_semester_registrations')
+            ->where('student_id', $student->id)
+            ->where('is_fee_cleared', true)
+            ->exists();
+
+        $overallFeeCleared = $hasAnyClearedRegistration
+            || strtolower((string) $student->fee_clearance_status) === 'cleared'
+            || (bool) ($this->feeBalances->position($student)['is_cleared'] ?? false);
 
         $upcomingExams = $semesterId
             ? $this->upcomingExams($student, (int) $semesterId)
@@ -47,8 +58,9 @@ class StudentExamCardService
             ? $this->findExamCard($student->id, (int) $semesterId)
             : null;
 
+        // Can view if: specific semester is cleared OR student is cleared overall
         $canView = $semesterId
-            && $this->financeClearedForSemester($student, (int) $semesterId);
+            && ($this->financeClearedForSemester($student, (int) $semesterId) || $overallFeeCleared);
 
         if ($canView && ! $examCard) {
             $examCard = $this->issueExamCardIfEligible($student, (int) $semesterId);
