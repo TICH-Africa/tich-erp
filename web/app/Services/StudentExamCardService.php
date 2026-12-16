@@ -10,6 +10,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -27,6 +28,7 @@ class StudentExamCardService
      *     semester_label: ?string,
      *     upcoming_exams: Collection<int, object>,
      *     exam_card: ?object,
+     *     fee_cleared: bool,
      *     can_view_exam_card: bool
      * }
      */
@@ -57,7 +59,8 @@ class StudentExamCardService
             'semester_label' => $semester?->semester_label,
             'upcoming_exams' => $upcomingExams,
             'exam_card' => $examCard,
-            'can_view_exam_card' => $canView,
+            'fee_cleared' => (bool) $canView,
+            'can_view_exam_card' => (bool) $canView,
         ];
     }
 
@@ -117,6 +120,7 @@ class StudentExamCardService
             'logoProfile' => 'exam_card',
             'bodyClass' => 'tich-exam-card-page',
             'verificationUrl' => $verificationUrl,
+            'profilePhoto' => $this->profilePhotoDataUri($student),
             'backUrl' => $includeActions
                 ? route('portal.dashboard', ['section' => 'academics', 'tab' => 'exams'])
                 : null,
@@ -134,7 +138,7 @@ class StudentExamCardService
         $issuedStamp = $this->timestampFromDbValue($examCard->issued_at ?? null);
 
         $cacheKey = sprintf(
-            'student.exam_card.pdf.v6.%d.%d.%d.%s.%s',
+            'student.exam_card.pdf.v7.%d.%d.%d.%s.%s',
             $student->id,
             $semesterId,
             (int) ($examCard->id ?? 0),
@@ -178,6 +182,28 @@ class StudentExamCardService
     private function examCardPdfPath(string $cacheKey): string
     {
         return storage_path('app/exam-card-pdf/'.hash('sha256', $cacheKey).'.pdf');
+    }
+
+    private function profilePhotoDataUri(Student $student): ?string
+    {
+        $path = trim(str_replace('\\', '/', (string) $student->photo_path));
+        if ($path === '' || str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $student->photoUrl();
+        }
+
+        $path = preg_replace('#^(public/|storage/)#', '', ltrim($path, '/')) ?? $path;
+        $absolutePath = Storage::disk('public')->path($path);
+        if (! is_file($absolutePath)) {
+            return $student->photoUrl();
+        }
+
+        $mime = mime_content_type($absolutePath) ?: '';
+        if (! in_array($mime, ['image/jpeg', 'image/png', 'image/gif'], true)) {
+            return $student->photoUrl();
+        }
+
+        $contents = file_get_contents($absolutePath);
+        return is_string($contents) ? 'data:'.$mime.';base64,'.base64_encode($contents) : $student->photoUrl();
     }
 
     public function inlinePdfResponse(Student $student, int $semesterId, string $filename): Response
@@ -355,10 +381,6 @@ class StudentExamCardService
 
     private function resolveSemester(Student $student): ?Semester
     {
-        if ($student->current_semester_id) {
-            return Semester::query()->with('academicYear')->find($student->current_semester_id);
-        }
-
         $registeredSemesterId = DB::table('student_semester_registrations')
             ->where('student_id', $student->id)
             ->orderByDesc('registration_date')
@@ -366,7 +388,17 @@ class StudentExamCardService
             ->value('semester_id');
 
         if ($registeredSemesterId) {
-            return Semester::query()->with('academicYear')->find($registeredSemesterId);
+            $registeredSemester = Semester::query()->with('academicYear')->find($registeredSemesterId);
+            if ($registeredSemester) {
+                return $registeredSemester;
+            }
+        }
+
+        if ($student->current_semester_id) {
+            $currentSemester = Semester::query()->with('academicYear')->find($student->current_semester_id);
+            if ($currentSemester) {
+                return $currentSemester;
+            }
         }
 
         $current = Semester::query()->with('academicYear')->where('is_current', 1)->first();
@@ -413,9 +445,19 @@ class StudentExamCardService
             ->where('semester_id', $semesterId)
             ->first(['is_fee_cleared']);
 
-        return (bool) ($registration?->is_fee_cleared)
-            || strtolower((string) $student->fee_clearance_status) === 'cleared'
-            || (bool) ($this->feeBalances->position($student)['is_cleared'] ?? false);
+        // If the specific semester registration is fee cleared, allow exam card
+        if ((bool) ($registration?->is_fee_cleared)) {
+            return true;
+        }
+
+        // If student's overall fee clearance status is cleared, allow
+        if (strtolower((string) $student->fee_clearance_status) === 'cleared') {
+            return true;
+        }
+
+        // Check overall position - only block if NOT cleared overall
+        $position = $this->feeBalances->position($student);
+        return (bool) ($position['is_cleared'] ?? false);
     }
 
     private function findExamCard(int $studentId, int $semesterId): ?object

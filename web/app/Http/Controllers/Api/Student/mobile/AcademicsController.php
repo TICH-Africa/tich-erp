@@ -30,8 +30,12 @@ class AcademicsController extends Controller
         $student = $this->portalStudent($request);
         $biodata = $this->mobileBiodata($student);
 
+        // Include fee clearance status in cache key so exam card appears when student clears fees
+        $feeCleared = strtolower((string) ($student->fee_clearance_status ?? '')) === 'cleared'
+            || (bool) ($this->feeBalances->position($student)['is_cleared'] ?? false);
+
         $cached = Cache::remember(
-            'student.mobile.academics.hub.'.$student->id.'.v6',
+            'student.mobile.academics.hub.'.$student->id.'.v6.'.($feeCleared ? 'cleared' : 'pending'),
             90,
             function () use ($student) {
                 $portalData = $this->dashboard->academicsForMobile($student);
