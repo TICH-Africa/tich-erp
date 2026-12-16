@@ -48,6 +48,10 @@ class StudentExamCardService
         $canView = $semesterId
             && $this->financeClearedForSemester($student, (int) $semesterId);
 
+        if ($canView && ! $examCard) {
+            $examCard = $this->issueExamCardIfEligible($student, (int) $semesterId);
+        }
+
         return [
             'semester_id' => $semesterId,
             'semester_label' => $semester?->semester_label,
