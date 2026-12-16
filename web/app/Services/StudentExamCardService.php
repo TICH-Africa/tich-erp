@@ -381,6 +381,22 @@ class StudentExamCardService
 
     private function resolveSemester(Student $student): ?Semester
     {
+        // First, try to find a semester where the student has fee clearance
+        $clearedSemesterId = DB::table('student_semester_registrations')
+            ->where('student_id', $student->id)
+            ->where('is_fee_cleared', true)
+            ->orderByDesc('registration_date')
+            ->orderByDesc('id')
+            ->value('semester_id');
+
+        if ($clearedSemesterId) {
+            $clearedSemester = Semester::query()->with('academicYear')->find($clearedSemesterId);
+            if ($clearedSemester) {
+                return $clearedSemester;
+            }
+        }
+
+        // Fallback to latest registration
         $registeredSemesterId = DB::table('student_semester_registrations')
             ->where('student_id', $student->id)
             ->orderByDesc('registration_date')
