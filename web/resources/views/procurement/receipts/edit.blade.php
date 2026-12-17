@@ -92,10 +92,6 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="uf-field">
-                            <label for="reference_number">Reference / M-Pesa code</label>
-                            <input type="text" id="reference_number" name="reference_number" value="{{ old('reference_number', $receipt->reference_number) }}">
-                        </div>
                     </div>
                     <div class="uf-field" style="grid-column: 1 / -1;">
                         <label for="notes">Notes</label>

@@ -54,8 +54,7 @@
             </td>
         </tr>
         <tr><td>Payment</td><td>{{ $receipt->payment_method ? ucfirst($receipt->payment_method) : '—' }}</td></tr>
-        <tr><td>Reference</td><td>{{ $receipt->reference_number ?? '—' }}</td></tr>
-        <tr><td>Captured via</td><td>{{ ucfirst($receipt->capture_method) }}</td></tr>
+        <tr><td>Captured via</td><td>{{ in_array($receipt->capture_method, ['capture', 'camera', 'scan'], true) ? 'Capture' : 'Upload' }}</td></tr>
         <tr><td>Recorded by</td><td>{{ $receipt->recordedByStaff?->first_name }} {{ $receipt->recordedByStaff?->surname }}</td></tr>
         <tr><td>Notes</td><td>{{ $receipt->notes ?? '—' }}</td></tr>
     </x-procurement.show-kv-table>

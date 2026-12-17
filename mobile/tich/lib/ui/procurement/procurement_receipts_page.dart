@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,6 +16,14 @@ import 'procurement_helpers.dart';
 import 'procurement_prefetch.dart';
 
 final _money = NumberFormat('#,##0.00');
+
+String _receiptCaptureLabel(Object? method) {
+  final value = (method ?? '').toString().toLowerCase();
+  if (value == 'capture' || value == 'camera' || value == 'scan') {
+    return 'Capture';
+  }
+  return 'Upload';
+}
 
 class ProcurementReceiptsPage extends StatefulWidget {
   const ProcurementReceiptsPage({super.key, required this.api});
@@ -99,7 +106,7 @@ class _ProcurementReceiptsPageState extends State<ProcurementReceiptsPage> {
                     padding: const EdgeInsets.all(24),
                     children: [
                       Text(
-                        'No receipts yet. Tap Add receipt to scan, photograph, or upload a slip.',
+                        'No receipts yet. Tap Add receipt to capture or upload a slip.',
                         style: tichUi(color: TichColors.neutralMuted, height: 1.4),
                       ),
                     ],
@@ -239,9 +246,11 @@ class _ProcurementReceiptDetailPageState extends State<ProcurementReceiptDetailP
               procurementDetailSection('Details', [
                 procurementDetailField('Date', r['receipt_date']),
                 procurementDetailField('Payment', r['payment_method']),
-                procurementDetailField('Reference', r['reference_number']),
                 procurementDetailField('Supplier', r['supplier_name']),
-                procurementDetailField('Captured via', r['capture_method']),
+                procurementDetailField(
+                  'Captured via',
+                  _receiptCaptureLabel(r['capture_method']),
+                ),
                 procurementDetailField('Recorded by', r['recorded_by']),
                 procurementDetailNote((r['notes'] ?? '').toString()),
               ]),
@@ -270,7 +279,6 @@ class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptP
   late Future<Map<String, dynamic>> _optionsFuture;
 
   final _vendor = TextEditingController();
-  final _reference = TextEditingController();
   final _notes = TextEditingController();
   final _amount = TextEditingController();
 
@@ -300,41 +308,21 @@ class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptP
   @override
   void dispose() {
     _vendor.dispose();
-    _reference.dispose();
     _notes.dispose();
     _amount.dispose();
     super.dispose();
   }
 
-  Future<void> _scan() async {
+  Future<void> _captureReceipt() async {
     if (_files.length >= _maxFiles) return;
     final path = await captureScannedDocument(context);
     if (path == null || !mounted) return;
     setState(() {
-      _captureMethod = 'scan';
+      _captureMethod = 'capture';
       _files.add(PlatformFile(
-        name: 'scan_${_files.length + 1}.jpg',
+        name: 'receipt_${_files.length + 1}.jpg',
         path: path,
         size: File(path).lengthSync(),
-      ));
-    });
-  }
-
-  Future<void> _camera() async {
-    if (_files.length >= _maxFiles) return;
-    final file = await ImagePicker().pickImage(
-      source: ImageSource.camera,
-      imageQuality: 88,
-    );
-    if (file == null || !mounted) return;
-    final size = await file.length();
-    if (!mounted) return;
-    setState(() {
-      _captureMethod = 'camera';
-      _files.add(PlatformFile(
-        name: file.name,
-        path: file.path,
-        size: size,
       ));
     });
   }
@@ -372,8 +360,6 @@ class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptP
         'currency': 'KES',
         if (_paymentMethod != null && _paymentMethod!.isNotEmpty)
           'payment_method': _paymentMethod!,
-        if (_reference.text.trim().isNotEmpty)
-          'reference_number': _reference.text.trim(),
         if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
         'capture_method': _captureMethod,
       };
@@ -422,14 +408,9 @@ class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptP
                       runSpacing: 8,
                       children: [
                         OutlinedButton.icon(
-                          onPressed: _busy ? null : _scan,
-                          icon: const Icon(Icons.document_scanner_outlined),
-                          label: const Text('Scan'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: _busy ? null : _camera,
+                          onPressed: _busy ? null : _captureReceipt,
                           icon: const Icon(Icons.photo_camera_outlined),
-                          label: const Text('Camera'),
+                          label: const Text('Capture'),
                         ),
                         OutlinedButton.icon(
                           onPressed: _busy ? null : _pickFiles,
@@ -552,11 +533,6 @@ class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptP
                         ),
                       ],
                       onChanged: (v) => setState(() => _paymentMethod = v),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _reference,
-                      decoration: const InputDecoration(labelText: 'M-Pesa / reference'),
                     ),
                     const SizedBox(height: 8),
                     TextField(

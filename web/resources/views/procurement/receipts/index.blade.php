@@ -3,7 +3,7 @@
 @section('title', 'Receipts')
 
 @section('procurement-content')
-    <x-page-toolbar title="Receipts" meta="Upload, capture, or scan purchase receipts">
+    <x-page-toolbar title="Receipts" meta="Upload or capture purchase receipts">
         <x-slot:actions>
             <a href="{{ route('procurement.receipts.create') }}" class="tich-btn tich-btn-primary">+ Add receipt</a>
         </x-slot:actions>
@@ -11,7 +11,7 @@
 
     <form method="GET" action="{{ route('procurement.receipts.index') }}" class="tich-mt-4" style="max-width:24rem;">
         <label class="tich-caption" for="search">Search</label>
-        <input type="search" id="search" name="search" class="tich-input" value="{{ request('search') }}" placeholder="Receipt no., vendor, reference">
+        <input type="search" id="search" name="search" class="tich-input" value="{{ request('search') }}" placeholder="Receipt no. or vendor">
     </form>
 
     <div class="tich-card tich-table-panel tich-mt-6">

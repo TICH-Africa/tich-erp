@@ -41,10 +41,9 @@ class ProcurementReceiptService
             'amount' => ['nullable', 'numeric', 'min:0'],
             'currency' => ['nullable', 'string', 'size:3'],
             'payment_method' => ['nullable', 'string', 'in:cash,mpesa,card,bank,other'],
-            'reference_number' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'supplier_id' => ['nullable', 'exists:suppliers,id'],
-            'capture_method' => ['nullable', 'string', 'in:upload,camera,scan'],
+            'capture_method' => ['nullable', 'string', 'in:upload,capture,camera,scan'],
         ];
     }
 
@@ -58,7 +57,7 @@ class ProcurementReceiptService
         $attributes['receipt_number'] = (new ProcurementReceipt)->generateReceiptNumber();
         $attributes['file_paths'] = $paths;
         $attributes['currency'] = $attributes['currency'] ?? 'KES';
-        $attributes['capture_method'] = $attributes['capture_method'] ?? 'upload';
+        $attributes['capture_method'] = $this->normalizeCaptureMethod($attributes['capture_method'] ?? 'upload');
         $attributes['recorded_by_user_id'] = Auth::id();
         $attributes['recorded_by_staff_id'] = Auth::user()?->staff_id;
 
@@ -68,6 +67,10 @@ class ProcurementReceiptService
     public function updateFromRequest(Request $request, ProcurementReceipt $receipt, array $attributes): ProcurementReceipt
     {
         $paths = $this->mergeFilesFromRequest($request, $receipt->file_paths);
+
+        if (array_key_exists('capture_method', $attributes)) {
+            $attributes['capture_method'] = $this->normalizeCaptureMethod($attributes['capture_method']);
+        }
 
         $receipt->fill($attributes);
         $receipt->file_paths = $paths;
@@ -175,5 +178,16 @@ class ProcurementReceiptService
         }
 
         return array_values(array_filter($paths, fn ($path) => is_string($path) && $path !== ''));
+    }
+
+    private function normalizeCaptureMethod(?string $method): string
+    {
+        $method = $method ?? 'upload';
+
+        if (in_array($method, ['camera', 'scan', 'capture'], true)) {
+            return 'capture';
+        }
+
+        return 'upload';
     }
 }
