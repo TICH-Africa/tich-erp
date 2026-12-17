@@ -25,6 +25,29 @@ String _receiptCaptureLabel(Object? method) {
   return 'Upload';
 }
 
+String? _receiptMimeFor(String name) {
+  final lower = name.toLowerCase();
+  if (lower.endsWith('.pdf')) return 'application/pdf';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  return 'image/jpeg';
+}
+
+String? _formatPaymentMethod(dynamic value) {
+  final raw = (value ?? '').toString().trim().toLowerCase();
+  if (raw.isEmpty) return null;
+  return switch (raw) {
+    'cash' => 'Cash',
+    'mpesa' => 'M-Pesa',
+    'card' => 'Card',
+    'bank' => 'Bank transfer',
+    'other' => 'Other',
+    _ => raw[0].toUpperCase() + raw.substring(1),
+  };
+}
+
 class ProcurementReceiptsPage extends StatefulWidget {
   const ProcurementReceiptsPage({super.key, required this.api});
 
@@ -236,7 +259,12 @@ class _ProcurementReceiptDetailPageState extends State<ProcurementReceiptDetailP
                       child: TextButton.icon(
                         onPressed: () {
                           final url = (a['url'] ?? '').toString();
-                          if (url.isNotEmpty) launchUrl(Uri.parse(url));
+                          if (url.isNotEmpty) {
+                            launchUrl(
+                              Uri.parse(url),
+                              mode: LaunchMode.externalApplication,
+                            );
+                          }
                         },
                         icon: const Icon(Icons.picture_as_pdf_outlined),
                         label: const Text('Open PDF attachment'),
@@ -245,7 +273,10 @@ class _ProcurementReceiptDetailPageState extends State<ProcurementReceiptDetailP
                 ]),
               procurementDetailSection('Details', [
                 procurementDetailField('Date', r['receipt_date']),
-                procurementDetailField('Payment', r['payment_method']),
+                procurementDetailField(
+                  'Payment',
+                  _formatPaymentMethod(r['payment_method']),
+                ),
                 procurementDetailField('Supplier', r['supplier_name']),
                 procurementDetailField(
                   'Captured via',
@@ -273,9 +304,10 @@ class ProcurementCreateReceiptPage extends StatefulWidget {
 }
 
 class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptPage> {
-  static const _maxFiles = 8;
+  int _maxFiles = 8;
 
   bool _busy = false;
+  bool _usedCapture = false;
   late Future<Map<String, dynamic>> _optionsFuture;
 
   final _vendor = TextEditingController();
@@ -295,6 +327,7 @@ class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptP
   void initState() {
     super.initState();
     _optionsFuture = widget.api.receiptFormOptions().then((data) {
+      _maxFiles = (data['max_files'] as num?)?.toInt() ?? _maxFiles;
       _suppliers = (data['suppliers'] as List? ?? [])
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();
@@ -313,11 +346,22 @@ class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptP
     super.dispose();
   }
 
+  void _warnMaxFiles() {
+    procurementShowError(
+      context,
+      'You can attach up to $_maxFiles file${_maxFiles == 1 ? '' : 's'} per receipt.',
+    );
+  }
+
   Future<void> _captureReceipt() async {
-    if (_files.length >= _maxFiles) return;
+    if (_files.length >= _maxFiles) {
+      _warnMaxFiles();
+      return;
+    }
     final path = await captureScannedDocument(context);
     if (path == null || !mounted) return;
     setState(() {
+      _usedCapture = true;
       _captureMethod = 'capture';
       _files.add(PlatformFile(
         name: 'receipt_${_files.length + 1}.jpg',
@@ -328,6 +372,10 @@ class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptP
   }
 
   Future<void> _pickFiles() async {
+    if (_files.length >= _maxFiles) {
+      _warnMaxFiles();
+      return;
+    }
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'],
@@ -335,13 +383,23 @@ class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptP
     );
     if (result == null) return;
     setState(() {
-      _captureMethod = 'upload';
+      if (!_usedCapture) {
+        _captureMethod = 'upload';
+      }
       for (final f in result.files) {
-        if (f.path == null) continue;
         if (_files.length >= _maxFiles) break;
-        _files.add(f);
+        if (f.path != null) {
+          _files.add(f);
+        }
       }
     });
+    if (!mounted) return;
+    if (result.files.any((f) => f.path == null)) {
+      procurementShowError(
+        context,
+        'One of the selected files could not be read. Try again or use Capture.',
+      );
+    }
   }
 
   Future<void> _submit() async {
@@ -367,12 +425,18 @@ class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptP
       for (final f in _files) {
         final path = f.path;
         if (path == null) continue;
-        final ext = f.extension?.toLowerCase();
         uploadFiles.add((
           path: path,
           name: f.name,
-          mimeType: ext == 'pdf' ? 'application/pdf' : 'image/jpeg',
+          mimeType: _receiptMimeFor(f.name),
         ));
+      }
+      if (uploadFiles.isEmpty) {
+        procurementShowError(
+          context,
+          'Attach at least one receipt image or PDF.',
+        );
+        return;
       }
       final res = await widget.api.createReceipt(fields: fields, files: uploadFiles);
       if (!mounted) return;
@@ -393,6 +457,36 @@ class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptP
         builder: (context, snap) {
           if (snap.connectionState == ConnectionState.waiting) {
             return procurementLoadingBody();
+          }
+          if (snap.hasError) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(tichDescribeError(snap.error)),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _optionsFuture = widget.api.receiptFormOptions().then((data) {
+                          _maxFiles = (data['max_files'] as num?)?.toInt() ?? _maxFiles;
+                          _suppliers = (data['suppliers'] as List? ?? [])
+                              .map((e) => Map<String, dynamic>.from(e as Map))
+                              .toList();
+                          _paymentMethods = (data['payment_methods'] as List? ?? [])
+                              .map((e) => Map<String, dynamic>.from(e as Map))
+                              .toList();
+                          return data;
+                        });
+                      });
+                    },
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
           }
           return ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
@@ -431,7 +525,7 @@ class _ProcurementCreateReceiptPageState extends State<ProcurementCreateReceiptP
                               children: [
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
-                                  child: f.extension?.toLowerCase() == 'pdf'
+                                  child: _receiptMimeFor(f.name) == 'application/pdf'
                                       ? Container(
                                           width: 72,
                                           height: 72,

@@ -57,7 +57,11 @@ Map<String, dynamic>? _decodeJsonMap(String body) {
 /// and a message the backend wrote on purpose is passed through as written.
 String tichDescribeError(Object? error) {
   if (error is ApiException) {
-    return tichDescribeHttpStatus(error.statusCode) ?? error.message;
+    final message = error.message.trim();
+    if (error.statusCode == 422 && message.isNotEmpty) {
+      return message;
+    }
+    return tichDescribeHttpStatus(error.statusCode) ?? message;
   }
 
   final text = (error ?? '').toString().trim();
@@ -472,8 +476,29 @@ class ApiClient {
       return body;
     }
 
+    var message =
+        body['message']?.toString() ?? 'Request failed (${response.statusCode})';
+    final errors = body['errors'];
+    if (errors is Map) {
+      final parts = <String>[];
+      for (final entry in errors.entries) {
+        final value = entry.value;
+        if (value is List) {
+          for (final item in value) {
+            final text = item?.toString().trim() ?? '';
+            if (text.isNotEmpty) {
+              parts.add(text);
+            }
+          }
+        }
+      }
+      if (parts.isNotEmpty) {
+        message = parts.join(' ');
+      }
+    }
+
     final exception = ApiException(
-      body['message']?.toString() ?? 'Request failed (${response.statusCode})',
+      message,
       statusCode: response.statusCode,
       errorCode: body['code']?.toString(),
     );

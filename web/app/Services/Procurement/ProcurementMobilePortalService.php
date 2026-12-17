@@ -19,6 +19,7 @@ use App\Models\StockIssue;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\RBACService;
+use App\Services\StoredFileService;
 use Illuminate\Support\Facades\Schema;
 
 class ProcurementMobilePortalService
@@ -598,14 +599,16 @@ class ProcurementMobilePortalService
     public function serializeReceipt(ProcurementReceipt $receipt): array
     {
         $receipt->loadMissing(['supplier', 'recordedByStaff']);
-        $files = app(ProcurementReceiptService::class);
+        $storedFiles = app(StoredFileService::class);
         $paths = array_values($receipt->file_paths ?? []);
-        $urls = $files->fileUrlList($paths);
         $attachments = [];
-        foreach ($paths as $i => $path) {
+        $urls = [];
+        foreach ($paths as $path) {
+            $url = $storedFiles->url($path);
+            $urls[] = $url;
             $attachments[] = [
                 'path' => $path,
-                'url' => $urls[$i] ?? null,
+                'url' => $url,
                 'is_pdf' => str_ends_with(strtolower($path), '.pdf'),
             ];
         }

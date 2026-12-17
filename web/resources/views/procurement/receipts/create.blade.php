@@ -160,7 +160,6 @@
             var canvas = document.getElementById('receipt-camera-canvas');
             var cameraError = document.getElementById('receipt-camera-error');
             var stream = null;
-            var fileBag = new DataTransfer();
 
             if (!uploadInput || !method || !list || !form) {
                 return;
@@ -177,35 +176,47 @@
                     : 'Upload at least one image or PDF (max ' + maxFiles + ' files, 10 MB each).';
             }
 
-            function syncInputFiles() {
-                uploadInput.files = fileBag.files;
-            }
-
             function renderFileList() {
                 list.innerHTML = '';
-                for (var i = 0; i < fileBag.files.length; i++) {
+                var files = uploadInput.files;
+                if (!files) {
+                    return;
+                }
+                for (var i = 0; i < files.length; i++) {
                     var li = document.createElement('li');
-                    li.textContent = fileBag.files[i].name;
+                    li.textContent = files[i].name;
                     list.appendChild(li);
                 }
             }
 
             function atFileLimit() {
-                return fileBag.files.length >= maxFiles;
+                return uploadInput.files && uploadInput.files.length >= maxFiles;
             }
 
-            function addFiles(fileList) {
-                if (!fileList) {
+            /** Keep existing attachments and append more (camera / extra picks). */
+            function appendFiles(fileList) {
+                if (!fileList || fileList.length === 0) {
                     return;
                 }
-                for (var i = 0; i < fileList.length; i++) {
-                    if (atFileLimit()) {
+                if (typeof DataTransfer === 'undefined') {
+                    alert('Your browser could not attach the files. Try uploading again.');
+                    return;
+                }
+                var dt = new DataTransfer();
+                var existing = uploadInput.files;
+                if (existing) {
+                    for (var i = 0; i < existing.length; i++) {
+                        dt.items.add(existing[i]);
+                    }
+                }
+                for (var j = 0; j < fileList.length; j++) {
+                    if (dt.files.length >= maxFiles) {
                         alert('You can attach up to ' + maxFiles + ' files per receipt.');
                         break;
                     }
-                    fileBag.items.add(fileList[i]);
+                    dt.items.add(fileList[j]);
                 }
-                syncInputFiles();
+                uploadInput.files = dt.files;
                 renderFileList();
             }
 
@@ -282,14 +293,14 @@
             });
 
             uploadInput.addEventListener('change', function () {
-                addFiles(uploadInput.files);
-                uploadInput.value = '';
+                method.value = 'upload';
+                renderFileList();
             });
 
             if (fallbackCapture) {
                 fallbackCapture.addEventListener('change', function () {
                     method.value = 'capture';
-                    addFiles(fallbackCapture.files);
+                    appendFiles(fallbackCapture.files);
                     fallbackCapture.value = '';
                 });
             }
@@ -307,7 +318,7 @@
                         return;
                     }
                     var name = 'receipt-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.jpg';
-                    addFiles([new File([blob], name, { type: 'image/jpeg' })]);
+                    appendFiles([new File([blob], name, { type: 'image/jpeg' })]);
                     closeCameraModal();
                 }, 'image/jpeg', 0.9);
             });
@@ -317,8 +328,7 @@
             document.getElementById('receipt-camera-modal-backdrop').addEventListener('click', closeCameraModal);
 
             form.addEventListener('submit', function (e) {
-                syncInputFiles();
-                if (fileBag.files.length === 0) {
+                if (!uploadInput.files || uploadInput.files.length === 0) {
                     e.preventDefault();
                     alert('Attach at least one receipt image or PDF.');
                 }
