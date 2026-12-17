@@ -316,6 +316,13 @@ Route::middleware(['auth:sanctum', 'mobile.verified', 'permission:procurement.re
 
     Route::get('/assets', [\App\Http\Controllers\Api\Procurement\mobile\AssetsController::class, 'index']);
     Route::get('/assets/{asset}', [\App\Http\Controllers\Api\Procurement\mobile\AssetsController::class, 'show']);
+    Route::post('/assets/{asset}/images', [\App\Http\Controllers\Api\Procurement\mobile\AssetsController::class, 'syncImages']);
+
+    Route::get('/receipts/form-options', [\App\Http\Controllers\Api\Procurement\mobile\ReceiptsController::class, 'formOptions']);
+    Route::get('/receipts', [\App\Http\Controllers\Api\Procurement\mobile\ReceiptsController::class, 'index']);
+    Route::post('/receipts', [\App\Http\Controllers\Api\Procurement\mobile\ReceiptsController::class, 'store']);
+    Route::get('/receipts/{receipt}', [\App\Http\Controllers\Api\Procurement\mobile\ReceiptsController::class, 'show']);
+    Route::post('/receipts/{receipt}', [\App\Http\Controllers\Api\Procurement\mobile\ReceiptsController::class, 'update']);
 
     Route::get('/suppliers', [\App\Http\Controllers\Api\Procurement\mobile\SuppliersController::class, 'index']);
     Route::post('/suppliers', [\App\Http\Controllers\Api\Procurement\mobile\SuppliersController::class, 'store']);
@@ -329,6 +336,7 @@ Route::middleware(['auth:sanctum', 'mobile.verified', 'permission:procurement.re
 
     Route::get('/inventory-items', [\App\Http\Controllers\Api\Procurement\mobile\InventoryItemsController::class, 'index']);
     Route::get('/inventory-items/{inventoryItem}', [\App\Http\Controllers\Api\Procurement\mobile\InventoryItemsController::class, 'show']);
+    Route::post('/inventory-items/{inventoryItem}/images', [\App\Http\Controllers\Api\Procurement\mobile\InventoryItemsController::class, 'syncImages']);
 
     Route::get('/asset-disposals/form-options', [\App\Http\Controllers\Api\Procurement\mobile\AssetDisposalsController::class, 'formOptions']);
     Route::post('/asset-disposals', [\App\Http\Controllers\Api\Procurement\mobile\AssetDisposalsController::class, 'store']);

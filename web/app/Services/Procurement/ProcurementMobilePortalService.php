@@ -10,6 +10,7 @@ use App\Models\GoodsReceivedNote;
 use App\Models\InventoryItem;
 use App\Models\ProcurementInvoice;
 use App\Models\ProcurementPayment;
+use App\Models\ProcurementReceipt;
 use App\Models\ProcurementRequisition;
 use App\Models\Rfq;
 use App\Models\Staff;
@@ -442,6 +443,8 @@ class ProcurementMobilePortalService
             'tag_number' => $asset->tag_number,
             'serial_number' => $asset->serial_number,
             'condition' => $asset->condition,
+            'image_paths' => array_values($asset->image_paths ?? []),
+            'image_urls' => app(ProcurementItemImageService::class)->urlList($asset->image_paths),
             'web_path' => '/procurement/assets/'.$asset->id,
         ];
     }
@@ -564,6 +567,68 @@ class ProcurementMobilePortalService
             'supplier' => $item->supplier?->supplier_name,
             'is_active' => (bool) $item->is_active,
             'low_stock' => $lowStock,
+            'image_paths' => array_values($item->image_paths ?? []),
+            'image_urls' => app(ProcurementItemImageService::class)->urlList($item->image_paths),
+            'web_path' => '/procurement/inventory-items/'.$item->id,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function serializeReceiptListItem(ProcurementReceipt $receipt): array
+    {
+        $receipt->loadMissing('supplier:id,supplier_name');
+
+        return [
+            'id' => $receipt->id,
+            'receipt_number' => $receipt->receipt_number,
+            'vendor_name' => $receipt->vendor_name ?? $receipt->supplier?->supplier_name,
+            'receipt_date' => optional($receipt->receipt_date)?->format('Y-m-d'),
+            'amount' => $receipt->amount !== null ? (float) $receipt->amount : null,
+            'currency' => $receipt->currency,
+            'payment_method' => $receipt->payment_method,
+            'created_at' => optional($receipt->created_at)?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function serializeReceipt(ProcurementReceipt $receipt): array
+    {
+        $receipt->loadMissing(['supplier', 'recordedByStaff']);
+        $files = app(ProcurementReceiptService::class);
+        $paths = array_values($receipt->file_paths ?? []);
+        $urls = $files->fileUrlList($paths);
+        $attachments = [];
+        foreach ($paths as $i => $path) {
+            $attachments[] = [
+                'path' => $path,
+                'url' => $urls[$i] ?? null,
+                'is_pdf' => str_ends_with(strtolower($path), '.pdf'),
+            ];
+        }
+
+        return [
+            'id' => $receipt->id,
+            'receipt_number' => $receipt->receipt_number,
+            'vendor_name' => $receipt->vendor_name,
+            'supplier_id' => $receipt->supplier_id,
+            'supplier_name' => $receipt->supplier?->supplier_name,
+            'receipt_date' => optional($receipt->receipt_date)?->format('Y-m-d'),
+            'amount' => $receipt->amount !== null ? (float) $receipt->amount : null,
+            'currency' => $receipt->currency,
+            'payment_method' => $receipt->payment_method,
+            'reference_number' => $receipt->reference_number,
+            'notes' => $receipt->notes,
+            'capture_method' => $receipt->capture_method,
+            'file_paths' => $paths,
+            'file_urls' => $urls,
+            'attachments' => $attachments,
+            'recorded_by' => $receipt->recordedByStaff?->fullName(),
+            'created_at' => optional($receipt->created_at)?->toIso8601String(),
+            'web_path' => '/procurement/receipts/'.$receipt->id,
         ];
     }
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/procurement_api.dart';
 import 'procurement_extra_pages.dart';
 import 'procurement_pages.dart';
+import 'procurement_receipts_page.dart';
 import 'procurement_prefetch.dart';
 
 void openProcurementModule(
@@ -23,6 +24,8 @@ void openProcurementModule(
       page = ProcurementGrnsPage(api: api);
     case 'stock_issues':
       page = ProcurementStockIssuesPage(api: api);
+    case 'receipts':
+      page = ProcurementReceiptsPage(api: api);
     case 'stock_alerts':
       page = ProcurementStockAlertsPage(api: api);
     case 'assets':

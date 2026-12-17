@@ -12,7 +12,7 @@ import 'procurement_modules.dart';
 /// Primary modules on the procurement bottom bar - omitted from More.
 const procurementBottomNavModuleKeys = {
   'requisitions',
-  'stock_issues',
+  'receipts',
   'suppliers',
 };
 

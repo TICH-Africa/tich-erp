@@ -740,6 +740,13 @@ class _ProcurementInventoryItemDetailPageState
     );
   }
 
+  void _applyRecord(Map<String, dynamic> updated) {
+    setState(() {
+      _cache = updated;
+      _future = Future.value(updated);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
@@ -767,6 +774,30 @@ class _ProcurementInventoryItemDetailPageState
                 statusLabel: r['low_stock'] == true ? 'Low stock' : 'In stock',
                 metricLabel: 'On hand',
                 metricValue: '${r['current_stock']}',
+              ),
+              ProcurementRecordPhotosSection(
+                imagePaths: procurementStringList(r['image_paths']),
+                imageUrls: procurementStringList(r['image_urls']),
+                onSync: ({required removePaths, required newImages}) {
+                  final images = <({String path, String name, String? mimeType})>[];
+                  for (final file in newImages) {
+                    final path = file.path;
+                    if (path == null) continue;
+                    images.add((
+                      path: path,
+                      name: file.name,
+                      mimeType: file.extension != null
+                          ? 'image/${file.extension}'
+                          : 'image/jpeg',
+                    ));
+                  }
+                  return widget.api.syncInventoryItemImages(
+                    widget.id,
+                    removePaths: removePaths,
+                    images: images,
+                  );
+                },
+                onRecordUpdated: _applyRecord,
               ),
               procurementDetailSection('Inventory', [
                 procurementDetailField('Category', r['category']),

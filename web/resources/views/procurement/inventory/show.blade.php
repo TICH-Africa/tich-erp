@@ -17,6 +17,11 @@
         <article class="tich-card tich-stat"><p class="tich-caption">Alerts</p><p class="tich-stat__value">{{ $item->alerts->where('status', 'active')->count() }}</p></article>
     </div>
 
+    @include('procurement.partials.item-images-gallery', [
+        'imagePaths' => $item->image_paths ?? [],
+        'extraClass' => 'tich-mt-6',
+    ])
+
     <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
         <article class="tich-card">
             <h2 class="tich-h3" style="margin-top:0;">Details</h2>

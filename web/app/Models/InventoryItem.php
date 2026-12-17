@@ -2,19 +2,28 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PrunesStoredFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class InventoryItem extends Model
 {
+    use PrunesStoredFiles;
+
     protected $table = 'inventory_items';
 
     public $timestamps = false;
 
+    /** @var array<string, string> */
+    protected array $storedFileArrays = [
+        'image_paths' => 'public',
+    ];
+
     protected $fillable = [
         'item_code',
         'item_name',
+        'image_paths',
         'category',
         'unit_of_measure',
         'current_stock',
@@ -34,6 +43,7 @@ class InventoryItem extends Model
         'reorder_level' => 'integer',
         'unit_cost' => 'decimal:2',
         'is_active' => 'boolean',
+        'image_paths' => 'array',
         'created_at' => 'datetime',
     ];
 

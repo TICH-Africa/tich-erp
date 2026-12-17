@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Procurement\mobile;
 
 use App\Http\Controllers\Api\Procurement\mobile\Concerns\PaginatesMobileProcurementLists;
+use App\Http\Controllers\Api\Procurement\mobile\Concerns\SyncsProcurementItemImages;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Services\Procurement\ProcurementMobilePortalService;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 class AssetsController extends Controller
 {
     use PaginatesMobileProcurementLists;
+    use SyncsProcurementItemImages;
 
     public function __construct(
         protected ProcurementMobilePortalService $portal,
@@ -42,5 +44,14 @@ class AssetsController extends Controller
     public function show(Asset $asset): JsonResponse
     {
         return response()->json($this->portal->serializeAsset($asset));
+    }
+
+    public function syncImages(Request $request, Asset $asset): JsonResponse
+    {
+        return $this->syncProcurementItemImages(
+            $request,
+            $asset,
+            fn (Asset $fresh) => $this->portal->serializeAsset($fresh),
+        );
     }
 }

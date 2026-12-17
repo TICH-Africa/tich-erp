@@ -1017,6 +1017,15 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
         ]);
         Route::post('stock-issues/{stockIssue}/approve', [\App\Http\Controllers\Procurement\StockIssueController::class, 'approve'])->name('procurement.stock-issues.approve');
 
+        Route::resource('receipts', \App\Http\Controllers\Procurement\ProcurementReceiptController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update'])->names([
+            'index' => 'procurement.receipts.index',
+            'create' => 'procurement.receipts.create',
+            'store' => 'procurement.receipts.store',
+            'show' => 'procurement.receipts.show',
+            'edit' => 'procurement.receipts.edit',
+            'update' => 'procurement.receipts.update',
+        ]);
+
         Route::prefix('payment-verification')->name('procurement.payment-verification.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Procurement\PaymentVerificationController::class, 'index'])->name('index');
             Route::get('/matching', [\App\Http\Controllers\Procurement\PaymentVerificationController::class, 'matching'])->name('matching');

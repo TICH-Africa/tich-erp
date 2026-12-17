@@ -5,12 +5,17 @@ namespace App\Http\Controllers\Procurement;
 use App\Http\Controllers\Controller;
 use App\Models\InventoryItem;
 use App\Models\Supplier;
+use App\Services\Procurement\ProcurementItemImageService;
 use App\Support\Pagination;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class InventoryItemController extends Controller
 {
+    public function __construct(
+        protected ProcurementItemImageService $itemImages,
+    ) {}
+
     public function index(Request $request): View
     {
         $query = InventoryItem::query();
@@ -46,7 +51,7 @@ class InventoryItemController extends Controller
 
     public function store(Request $request): \Illuminate\Http\RedirectResponse
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'item_code' => ['required', 'string', 'max:50', 'unique:inventory_items,item_code'],
             'item_name' => ['required', 'string', 'max:300'],
             'category' => ['nullable', 'string', 'max:100'],
@@ -58,12 +63,14 @@ class InventoryItemController extends Controller
             'unit_cost' => ['required', 'numeric', 'min:0'],
             'supplier_id' => ['required', 'exists:suppliers,id'],
             'store_location' => ['nullable', 'string', 'max:100'],
-        ]);
+        ], $this->itemImages->validationRules()));
 
-        InventoryItem::query()->create($validated);
+        $validated['image_paths'] = $this->itemImages->mergeFromRequest($request, null);
+
+        $item = InventoryItem::query()->create($validated);
 
         return redirect()
-            ->route('procurement.inventory-items.show', InventoryItem::latest('id')->first())
+            ->route('procurement.inventory-items.show', $item)
             ->with('status', 'Inventory item created successfully.');
     }
 
@@ -83,7 +90,7 @@ class InventoryItemController extends Controller
 
     public function update(Request $request, InventoryItem $item): \Illuminate\Http\RedirectResponse
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'item_code' => ['required', 'string', 'max:50', 'unique:inventory_items,item_code,' . $item->id],
             'item_name' => ['required', 'string', 'max:300'],
             'category' => ['nullable', 'string', 'max:100'],
@@ -95,7 +102,9 @@ class InventoryItemController extends Controller
             'unit_cost' => ['required', 'numeric', 'min:0'],
             'supplier_id' => ['required', 'exists:suppliers,id'],
             'store_location' => ['nullable', 'string', 'max:100'],
-        ]);
+        ], $this->itemImages->validationRules()));
+
+        $validated['image_paths'] = $this->itemImages->mergeFromRequest($request, $item->image_paths);
 
         $item->update($validated);
 

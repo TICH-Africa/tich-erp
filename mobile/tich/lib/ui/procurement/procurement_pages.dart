@@ -1215,6 +1215,13 @@ class _ProcurementAssetDetailPageState
     );
   }
 
+  void _applyRecord(Map<String, dynamic> updated) {
+    setState(() {
+      _cache = updated;
+      _future = Future.value(updated);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return AdaptiveScaffold(
@@ -1240,6 +1247,30 @@ class _ProcurementAssetDetailPageState
                 title: (r['asset_number'] ?? '').toString(),
                 eyebrow: (r['asset_name'] ?? '').toString(),
                 statusLabel: (r['status'] ?? '').toString(),
+              ),
+              ProcurementRecordPhotosSection(
+                imagePaths: procurementStringList(r['image_paths']),
+                imageUrls: procurementStringList(r['image_urls']),
+                onSync: ({required removePaths, required newImages}) {
+                  final images = <({String path, String name, String? mimeType})>[];
+                  for (final file in newImages) {
+                    final path = file.path;
+                    if (path == null) continue;
+                    images.add((
+                      path: path,
+                      name: file.name,
+                      mimeType: file.extension != null
+                          ? 'image/${file.extension}'
+                          : 'image/jpeg',
+                    ));
+                  }
+                  return widget.api.syncAssetImages(
+                    widget.id,
+                    removePaths: removePaths,
+                    images: images,
+                  );
+                },
+                onRecordUpdated: _applyRecord,
               ),
               procurementDetailSection('Asset record', [
                 procurementDetailField('Category', r['category']),

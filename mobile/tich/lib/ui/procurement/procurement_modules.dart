@@ -75,6 +75,13 @@ const kProcurementModules = [
     icon: Icons.archive_outlined,
   ),
   ProcurementModuleEntry(
+    key: 'receipts',
+    label: 'Receipts',
+    webPath: '/procurement/receipts',
+    mobile: true,
+    icon: Icons.receipt_long_outlined,
+  ),
+  ProcurementModuleEntry(
     key: 'disposals',
     label: 'Disposals',
     webPath: '/procurement/asset-disposals',

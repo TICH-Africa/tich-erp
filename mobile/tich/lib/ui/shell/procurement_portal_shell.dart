@@ -11,6 +11,7 @@ import '../procurement/procurement_home_page.dart';
 import '../procurement/procurement_modules.dart';
 import '../procurement/procurement_more_page.dart';
 import '../procurement/procurement_pages.dart';
+import '../procurement/procurement_receipts_page.dart';
 import '../../notifications/tich_notification_router.dart';
 import '../../permissions/tich_permission_disclosures.dart';
 import '../widgets/tich_global_more_footer.dart';
@@ -60,7 +61,7 @@ class _ProcurementPortalShellState extends State<ProcurementPortalShell>
     _pages = [
       ProcurementHomePage(api: api),
       ProcurementRequisitionsPage(api: api),
-      ProcurementStockIssuesPage(api: api),
+      ProcurementReceiptsPage(api: api),
       ProcurementSuppliersPage(api: api),
       ProcurementMorePage(api: api),
     ];
@@ -124,12 +125,11 @@ class _ProcurementPortalShellState extends State<ProcurementPortalShell>
         badgeCount: counts['requisitions.pending'] ?? 0,
       ),
       AdaptiveTabItem(
-        label: 'Stock issues',
-        materialIcon: Icons.output_outlined,
-        materialActiveIcon: Icons.output,
-        cupertinoIcon: CupertinoIcons.arrow_up_doc,
-        cupertinoActiveIcon: CupertinoIcons.arrow_up_doc_fill,
-        badgeCount: counts['stock-issues.pending'] ?? 0,
+        label: 'Receipts',
+        materialIcon: Icons.receipt_long_outlined,
+        materialActiveIcon: Icons.receipt_long,
+        cupertinoIcon: CupertinoIcons.doc_text,
+        cupertinoActiveIcon: CupertinoIcons.doc_text_fill,
       ),
       AdaptiveTabItem(
         label: 'Suppliers',

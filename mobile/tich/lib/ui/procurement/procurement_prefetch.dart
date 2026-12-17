@@ -93,6 +93,13 @@ abstract final class ProcurementPrefetch {
     );
   }
 
+  static void receipt(ProcurementApi api, int id) {
+    procurementWarm(
+      procurementDetailCacheKey('procurement.receipt', id),
+      () => api.receipt(id),
+    );
+  }
+
   /// List payloads for More-menu modules (same keys as each list page's [persistKey]).
   static void warmListForModule(ProcurementApi api, String moduleKey) {
     switch (moduleKey) {
@@ -116,6 +123,8 @@ abstract final class ProcurementPrefetch {
           'procurement.payment_verification',
           () => api.paymentVerification(),
         );
+      case 'receipts':
+        procurementWarm('procurement.receipts', () => api.receipts());
       case 'requisitions':
         procurementWarm('procurement.requisitions', () => api.requisitions());
         requisitionFormOptions(api);

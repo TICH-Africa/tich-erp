@@ -7,8 +7,9 @@ use App\Models\Asset;
 use App\Models\PurchaseOrder;
 use App\Models\Staff;
 use App\Models\Supplier;
-use App\Services\Procurement\AssetService;
 use App\Services\Procurement\AssetMovementService;
+use App\Services\Procurement\AssetService;
+use App\Services\Procurement\ProcurementItemImageService;
 use App\Support\Pagination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ class AssetController extends Controller
     public function __construct(
         protected AssetMovementService $movements,
         protected AssetService $assets,
+        protected ProcurementItemImageService $itemImages,
     ) {}
     public function index(Request $request): View
     {
@@ -77,7 +79,9 @@ class AssetController extends Controller
 
     public function store(Request $request): \Illuminate\Http\RedirectResponse
     {
-        $asset = $this->assets->registerAsset($this->validatedAssetData($request));
+        $data = $this->validatedAssetData($request);
+        $data['image_paths'] = $this->itemImages->mergeFromRequest($request, null);
+        $asset = $this->assets->registerAsset($data);
 
         return redirect()
             ->route('procurement.assets.show', $asset)
@@ -87,6 +91,7 @@ class AssetController extends Controller
     public function update(Request $request, Asset $asset): RedirectResponse
     {
         $asset->fill($this->validatedAssetData($request));
+        $asset->image_paths = $this->itemImages->mergeFromRequest($request, $asset->image_paths);
         $asset->depreciation_per_year = $asset->calculateDepreciation();
         $asset->current_value = round(max(
             $asset->acquisition_cost - $asset->accumulated_depreciation,
@@ -103,7 +108,7 @@ class AssetController extends Controller
     {
         $presetCategories = ['furniture', 'ict_hardware', 'equipment', 'vehicle', 'building', 'other'];
 
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'asset_name' => ['required', 'string', 'max:300'],
             'asset_category' => ['required', 'string', 'in:'.implode(',', $presetCategories)],
             'asset_category_other' => ['nullable', 'required_if:asset_category,other', 'string', 'max:50'],
@@ -123,7 +128,7 @@ class AssetController extends Controller
             'custodian_id' => ['required', 'exists:staff,id'],
             'tag_number' => ['nullable', 'string', 'max:50'],
             'procurement_requisition_id' => ['nullable', 'exists:procurement_requisitions,id'],
-        ]);
+        ], $this->itemImages->validationRules()));
 
         if ($validated['asset_category'] === 'other') {
             $validated['asset_category'] = trim((string) ($validated['asset_category_other'] ?? ''));

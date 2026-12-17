@@ -65,6 +65,12 @@
             'badgeKey' => 'asset-audits.pending',
         ])
         @include('partials.navigation.sidebar-link', [
+            'href' => route('procurement.receipts.index'),
+            'label' => 'Receipts',
+            'icon' => 'receipt',
+            'active' => request()->routeIs('procurement.receipts.*'),
+        ])
+        @include('partials.navigation.sidebar-link', [
             'href' => route('procurement.stock-issues.index'),
             'label' => 'Stock issues',
             'icon' => 'shopping-cart',

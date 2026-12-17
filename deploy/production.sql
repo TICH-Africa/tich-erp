@@ -1,7 +1,7 @@
 -- =============================================================================
 -- TICH ERP - production schema sync (idempotent, non-destructive)
 -- =============================================================================
--- Generated: 2026-12-01 08:11:45 EAT
+-- Generated: 2026-12-17 15:23:32 EAT
 -- Source DB: tich_erp
 -- Time zone: Africa/Nairobi (GMT+3)
 --
@@ -1312,6 +1312,7 @@ CREATE TABLE IF NOT EXISTS `assets` (
   `asset_category` varchar(50) NOT NULL,
   `serial_number` varchar(100) DEFAULT NULL,
   `description` varchar(500) DEFAULT NULL,
+  `image_paths` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`image_paths`)),
   `acquisition_date` date NOT NULL,
   `acquisition_cost` decimal(12,2) NOT NULL,
   `supplier_id` bigint(20) unsigned DEFAULT NULL,
@@ -1361,6 +1362,7 @@ CALL `tich_ensure_column`('assets', 'asset_name', 'varchar(300) NOT NULL');
 CALL `tich_ensure_column`('assets', 'asset_category', 'varchar(50) NOT NULL');
 CALL `tich_ensure_column`('assets', 'serial_number', 'varchar(100) NULL DEFAULT NULL');
 CALL `tich_ensure_column`('assets', 'description', 'varchar(500) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('assets', 'image_paths', 'longtext NULL DEFAULT NULL');
 CALL `tich_ensure_column`('assets', 'acquisition_date', 'date NOT NULL');
 CALL `tich_ensure_column`('assets', 'acquisition_cost', 'decimal(12,2) NOT NULL');
 CALL `tich_ensure_column`('assets', 'supplier_id', 'bigint(20) unsigned NULL DEFAULT NULL');
@@ -3978,12 +3980,13 @@ CREATE TABLE IF NOT EXISTS `events` (
   `event_type` varchar(50) NOT NULL,
   `description` longtext DEFAULT NULL,
   `cover_image_path` varchar(500) DEFAULT NULL,
-  `start_datetime` datetime NOT NULL,
-  `end_datetime` datetime NOT NULL,
+  `start_datetime` datetime DEFAULT NULL,
+  `end_datetime` datetime DEFAULT NULL,
   `venue` varchar(300) DEFAULT NULL,
   `registration_url_or_form` varchar(500) DEFAULT NULL,
   `is_public` tinyint(4) NOT NULL DEFAULT 1,
   `is_featured` tinyint(4) NOT NULL DEFAULT 0,
+  `is_important` tinyint(4) NOT NULL DEFAULT 0,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `created_by` bigint(20) unsigned DEFAULT NULL,
   `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
@@ -4004,12 +4007,13 @@ CALL `tich_ensure_column`('events', 'subtitle', 'varchar(500) NULL DEFAULT NULL'
 CALL `tich_ensure_column`('events', 'event_type', 'varchar(50) NOT NULL');
 CALL `tich_ensure_column`('events', 'description', 'longtext NULL DEFAULT NULL');
 CALL `tich_ensure_column`('events', 'cover_image_path', 'varchar(500) NULL DEFAULT NULL');
-CALL `tich_ensure_column`('events', 'start_datetime', 'datetime NOT NULL');
-CALL `tich_ensure_column`('events', 'end_datetime', 'datetime NOT NULL');
+CALL `tich_ensure_column`('events', 'start_datetime', 'datetime NULL DEFAULT NULL');
+CALL `tich_ensure_column`('events', 'end_datetime', 'datetime NULL DEFAULT NULL');
 CALL `tich_ensure_column`('events', 'venue', 'varchar(300) NULL DEFAULT NULL');
 CALL `tich_ensure_column`('events', 'registration_url_or_form', 'varchar(500) NULL DEFAULT NULL');
 CALL `tich_ensure_column`('events', 'is_public', 'tinyint(4) NOT NULL DEFAULT \'1\'');
 CALL `tich_ensure_column`('events', 'is_featured', 'tinyint(4) NOT NULL DEFAULT \'0\'');
+CALL `tich_ensure_column`('events', 'is_important', 'tinyint(4) NOT NULL DEFAULT \'0\'');
 CALL `tich_ensure_column`('events', 'created_at', 'datetime NOT NULL DEFAULT current_timestamp()');
 CALL `tich_ensure_column`('events', 'created_by', 'bigint(20) unsigned NULL DEFAULT NULL');
 CALL `tich_ensure_column`('events', 'updated_at', 'datetime NULL DEFAULT NULL');
@@ -5729,6 +5733,7 @@ CREATE TABLE IF NOT EXISTS `inventory_items` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `item_code` varchar(50) NOT NULL,
   `item_name` varchar(300) NOT NULL,
+  `image_paths` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`image_paths`)),
   `category` varchar(100) DEFAULT NULL,
   `unit_of_measure` varchar(30) NOT NULL DEFAULT 'unit',
   `current_stock` int(11) NOT NULL DEFAULT 0,
@@ -5750,6 +5755,7 @@ CREATE TABLE IF NOT EXISTS `inventory_items` (
 CALL `tich_ensure_column`('inventory_items', 'id', 'bigint(20) unsigned NOT NULL AUTO_INCREMENT');
 CALL `tich_ensure_column`('inventory_items', 'item_code', 'varchar(50) NOT NULL');
 CALL `tich_ensure_column`('inventory_items', 'item_name', 'varchar(300) NOT NULL');
+CALL `tich_ensure_column`('inventory_items', 'image_paths', 'longtext NULL DEFAULT NULL');
 CALL `tich_ensure_column`('inventory_items', 'category', 'varchar(100) NULL DEFAULT NULL');
 CALL `tich_ensure_column`('inventory_items', 'unit_of_measure', 'varchar(30) NOT NULL DEFAULT \'\\\'unit\\\'\'');
 CALL `tich_ensure_column`('inventory_items', 'current_stock', 'int(11) NOT NULL DEFAULT \'0\'');
@@ -7271,6 +7277,65 @@ CALL `tich_ensure_unique`('mobile_web_handoffs', 'mobile_web_handoffs_token_hash
 CALL `tich_ensure_index`('mobile_web_handoffs', 'mobile_web_handoffs_user_id_expires_at_index', '`user_id`, `expires_at`');
 
 -- -----------------------------------------------------------------------------
+-- Table: `mpesa_c2b_transactions`
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `mpesa_c2b_transactions` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `kind` varchar(20) NOT NULL,
+  `transaction_id` varchar(50) DEFAULT NULL,
+  `receipt_number` varchar(50) DEFAULT NULL,
+  `local_trxn_id` varchar(50) DEFAULT NULL,
+  `bill_ref_number` varchar(60) DEFAULT NULL,
+  `invoice_number` varchar(60) DEFAULT NULL,
+  `msisdn` varchar(20) DEFAULT NULL,
+  `amount` decimal(12,2) DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'received',
+  `result_code` varchar(20) DEFAULT NULL,
+  `result_desc` varchar(500) DEFAULT NULL,
+  `student_id` bigint(20) unsigned DEFAULT NULL,
+  `payment_id` bigint(20) unsigned DEFAULT NULL,
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`payload`)),
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mpesa_c2b_transactions_kind_receipt_number_unique` (`kind`,`receipt_number`),
+  UNIQUE KEY `mpesa_c2b_transactions_kind_local_trxn_id_unique` (`kind`,`local_trxn_id`),
+  KEY `mpesa_c2b_transactions_payment_id_foreign` (`payment_id`),
+  KEY `mpesa_c2b_transactions_kind_status_index` (`kind`,`status`),
+  KEY `mpesa_c2b_transactions_student_id_created_at_index` (`student_id`,`created_at`),
+  KEY `mpesa_c2b_transactions_bill_ref_number_kind_index` (`bill_ref_number`,`kind`),
+  CONSTRAINT `mpesa_c2b_transactions_payment_id_foreign` FOREIGN KEY (`payment_id`) REFERENCES `payments` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mpesa_c2b_transactions_student_id_foreign` FOREIGN KEY (`student_id`) REFERENCES `students` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Columns for `mpesa_c2b_transactions` (add only if missing)
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'id', 'bigint(20) unsigned NOT NULL AUTO_INCREMENT');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'kind', 'varchar(20) NOT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'transaction_id', 'varchar(50) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'receipt_number', 'varchar(50) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'local_trxn_id', 'varchar(50) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'bill_ref_number', 'varchar(60) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'invoice_number', 'varchar(60) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'msisdn', 'varchar(20) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'amount', 'decimal(12,2) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'status', 'varchar(20) NOT NULL DEFAULT \'\\\'received\\\'\'');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'result_code', 'varchar(20) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'result_desc', 'varchar(500) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'student_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'payment_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'payload', 'longtext NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'created_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('mpesa_c2b_transactions', 'updated_at', 'timestamp NULL DEFAULT NULL');
+
+-- Indexes for `mpesa_c2b_transactions` (add only if missing)
+CALL `tich_ensure_index`('mpesa_c2b_transactions', 'mpesa_c2b_transactions_bill_ref_number_kind_index', '`bill_ref_number`, `kind`');
+CALL `tich_ensure_unique`('mpesa_c2b_transactions', 'mpesa_c2b_transactions_kind_local_trxn_id_unique', '`kind`, `local_trxn_id`');
+CALL `tich_ensure_unique`('mpesa_c2b_transactions', 'mpesa_c2b_transactions_kind_receipt_number_unique', '`kind`, `receipt_number`');
+CALL `tich_ensure_index`('mpesa_c2b_transactions', 'mpesa_c2b_transactions_kind_status_index', '`kind`, `status`');
+CALL `tich_ensure_index`('mpesa_c2b_transactions', 'mpesa_c2b_transactions_payment_id_foreign', '`payment_id`');
+CALL `tich_ensure_index`('mpesa_c2b_transactions', 'mpesa_c2b_transactions_student_id_created_at_index', '`student_id`, `created_at`');
+
+-- -----------------------------------------------------------------------------
 -- Table: `mpesa_stk_requests`
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `mpesa_stk_requests` (
@@ -7785,7 +7850,7 @@ CREATE TABLE IF NOT EXISTS `objective_questions` (
   `question_text` text NOT NULL,
   `question_type` varchar(50) NOT NULL DEFAULT 'mcq',
   `options` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`options`)),
-  `correct_answer` varchar(500) NOT NULL,
+  `correct_answer` text NOT NULL,
   `points` decimal(5,2) NOT NULL DEFAULT 1.00,
   PRIMARY KEY (`id`),
   KEY `objective_questions_objective_assessment_id_foreign` (`objective_assessment_id`),
@@ -7799,7 +7864,7 @@ CALL `tich_ensure_column`('objective_questions', 'sort_order', 'smallint(5) unsi
 CALL `tich_ensure_column`('objective_questions', 'question_text', 'text NOT NULL');
 CALL `tich_ensure_column`('objective_questions', 'question_type', 'varchar(50) NOT NULL DEFAULT \'\\\'mcq\\\'\'');
 CALL `tich_ensure_column`('objective_questions', 'options', 'longtext NULL DEFAULT NULL');
-CALL `tich_ensure_column`('objective_questions', 'correct_answer', 'varchar(500) NOT NULL');
+CALL `tich_ensure_column`('objective_questions', 'correct_answer', 'text NOT NULL');
 CALL `tich_ensure_column`('objective_questions', 'points', 'decimal(5,2) NOT NULL DEFAULT \'1.00\'');
 
 -- Indexes for `objective_questions` (add only if missing)
@@ -7827,6 +7892,7 @@ CREATE TABLE IF NOT EXISTS `objective_submissions` (
   `open_from` datetime DEFAULT NULL,
   `open_until` datetime DEFAULT NULL,
   `shuffle_seed` varchar(32) DEFAULT NULL,
+  `manual_question_marks` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`manual_question_marks`)),
   PRIMARY KEY (`id`),
   UNIQUE KEY `obj_sub_unique` (`objective_assessment_id`,`student_id`),
   KEY `objective_submissions_student_id_foreign` (`student_id`),
@@ -7853,6 +7919,7 @@ CALL `tich_ensure_column`('objective_submissions', 'attempt_number', 'smallint(5
 CALL `tich_ensure_column`('objective_submissions', 'open_from', 'datetime NULL DEFAULT NULL');
 CALL `tich_ensure_column`('objective_submissions', 'open_until', 'datetime NULL DEFAULT NULL');
 CALL `tich_ensure_column`('objective_submissions', 'shuffle_seed', 'varchar(32) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('objective_submissions', 'manual_question_marks', 'longtext NULL DEFAULT NULL');
 
 -- Indexes for `objective_submissions` (add only if missing)
 CALL `tich_ensure_index`('objective_submissions', 'objective_submissions_student_id_foreign', '`student_id`');
@@ -7908,6 +7975,10 @@ CREATE TABLE IF NOT EXISTS `offboarding_questionnaire_invitations` (
   `paper_uploaded_by_user_id` bigint(20) unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `response_source` varchar(32) NOT NULL DEFAULT 'employee_portal',
+  `offline_document_path` varchar(255) DEFAULT NULL,
+  `offline_document_name` varchar(255) DEFAULT NULL,
+  `offline_document_mime` varchar(120) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `offboarding_questionnaire_invitations_template_id_foreign` (`template_id`),
   KEY `offboarding_questionnaire_invitations_staff_contract_id_foreign` (`staff_contract_id`),
@@ -7940,6 +8011,10 @@ CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'paper_upload
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'paper_uploaded_by_user_id', 'bigint(20) unsigned NULL DEFAULT NULL');
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'created_at', 'timestamp NULL DEFAULT NULL');
 CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'updated_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'response_source', 'varchar(32) NOT NULL DEFAULT \'\\\'employee_portal\\\'\'');
+CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'offline_document_path', 'varchar(255) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'offline_document_name', 'varchar(255) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('offboarding_questionnaire_invitations', 'offline_document_mime', 'varchar(120) NULL DEFAULT NULL');
 
 -- Indexes for `offboarding_questionnaire_invitations` (add only if missing)
 CALL `tich_ensure_index`('offboarding_questionnaire_invitations', 'ob_q_inv_paper_uploader_fk', '`paper_uploaded_by_user_id`');
@@ -9238,6 +9313,60 @@ CALL `tich_ensure_index`('procurement_payments', 'procurement_payments_recorded_
 CALL `tich_ensure_index`('procurement_payments', 'procurement_payments_supplier_id_payment_date_index', '`supplier_id`, `payment_date`');
 
 -- -----------------------------------------------------------------------------
+-- Table: `procurement_receipts`
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `procurement_receipts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `receipt_number` varchar(30) NOT NULL,
+  `vendor_name` varchar(255) DEFAULT NULL,
+  `receipt_date` date DEFAULT NULL,
+  `amount` decimal(14,2) DEFAULT NULL,
+  `currency` varchar(3) NOT NULL DEFAULT 'KES',
+  `payment_method` varchar(30) DEFAULT NULL,
+  `reference_number` varchar(100) DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `file_paths` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`file_paths`)),
+  `capture_method` varchar(20) NOT NULL DEFAULT 'upload',
+  `supplier_id` bigint(20) unsigned DEFAULT NULL,
+  `recorded_by_staff_id` bigint(20) unsigned DEFAULT NULL,
+  `recorded_by_user_id` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `procurement_receipts_receipt_number_unique` (`receipt_number`),
+  KEY `procurement_receipts_supplier_id_foreign` (`supplier_id`),
+  KEY `procurement_receipts_recorded_by_staff_id_foreign` (`recorded_by_staff_id`),
+  KEY `procurement_receipts_recorded_by_user_id_foreign` (`recorded_by_user_id`),
+  CONSTRAINT `procurement_receipts_recorded_by_staff_id_foreign` FOREIGN KEY (`recorded_by_staff_id`) REFERENCES `staff` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `procurement_receipts_recorded_by_user_id_foreign` FOREIGN KEY (`recorded_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `procurement_receipts_supplier_id_foreign` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Columns for `procurement_receipts` (add only if missing)
+CALL `tich_ensure_column`('procurement_receipts', 'id', 'bigint(20) unsigned NOT NULL AUTO_INCREMENT');
+CALL `tich_ensure_column`('procurement_receipts', 'receipt_number', 'varchar(30) NOT NULL');
+CALL `tich_ensure_column`('procurement_receipts', 'vendor_name', 'varchar(255) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('procurement_receipts', 'receipt_date', 'date NULL DEFAULT NULL');
+CALL `tich_ensure_column`('procurement_receipts', 'amount', 'decimal(14,2) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('procurement_receipts', 'currency', 'varchar(3) NOT NULL DEFAULT \'\\\'KES\\\'\'');
+CALL `tich_ensure_column`('procurement_receipts', 'payment_method', 'varchar(30) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('procurement_receipts', 'reference_number', 'varchar(100) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('procurement_receipts', 'notes', 'text NULL DEFAULT NULL');
+CALL `tich_ensure_column`('procurement_receipts', 'file_paths', 'longtext NULL DEFAULT NULL');
+CALL `tich_ensure_column`('procurement_receipts', 'capture_method', 'varchar(20) NOT NULL DEFAULT \'\\\'upload\\\'\'');
+CALL `tich_ensure_column`('procurement_receipts', 'supplier_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('procurement_receipts', 'recorded_by_staff_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('procurement_receipts', 'recorded_by_user_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('procurement_receipts', 'created_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('procurement_receipts', 'updated_at', 'timestamp NULL DEFAULT NULL');
+
+-- Indexes for `procurement_receipts` (add only if missing)
+CALL `tich_ensure_unique`('procurement_receipts', 'procurement_receipts_receipt_number_unique', '`receipt_number`');
+CALL `tich_ensure_index`('procurement_receipts', 'procurement_receipts_recorded_by_staff_id_foreign', '`recorded_by_staff_id`');
+CALL `tich_ensure_index`('procurement_receipts', 'procurement_receipts_recorded_by_user_id_foreign', '`recorded_by_user_id`');
+CALL `tich_ensure_index`('procurement_receipts', 'procurement_receipts_supplier_id_foreign', '`supplier_id`');
+
+-- -----------------------------------------------------------------------------
 -- Table: `procurement_requisitions`
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `procurement_requisitions` (
@@ -9997,6 +10126,328 @@ CALL `tich_ensure_index`('qa_department_submissions', 'qa_department_submissions
 CALL `tich_ensure_index`('qa_department_submissions', 'qa_department_submissions_submitted_by_foreign', '`submitted_by`');
 CALL `tich_ensure_index`('qa_department_submissions', 'qa_department_submissions_verified_by_foreign', '`verified_by`');
 CALL `tich_ensure_unique`('qa_department_submissions', 'qa_dept_sub_unique', '`checklist_item_id`, `department_id`, `qa_plan_id`');
+
+-- -----------------------------------------------------------------------------
+-- Table: `qa_evaluation_assignments`
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `qa_evaluation_assignments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `form_id` bigint(20) unsigned NOT NULL,
+  `unit_id` bigint(20) unsigned NOT NULL,
+  `staff_id` bigint(20) unsigned DEFAULT NULL,
+  `semester_id` bigint(20) unsigned NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `qa_eval_assignment_unique` (`form_id`,`unit_id`,`staff_id`,`semester_id`),
+  KEY `qa_evaluation_assignments_staff_id_foreign` (`staff_id`),
+  KEY `qa_evaluation_assignments_semester_id_foreign` (`semester_id`),
+  KEY `qa_evaluation_assignments_unit_id_semester_id_is_active_index` (`unit_id`,`semester_id`,`is_active`),
+  CONSTRAINT `qa_evaluation_assignments_form_id_foreign` FOREIGN KEY (`form_id`) REFERENCES `qa_evaluation_forms` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `qa_evaluation_assignments_semester_id_foreign` FOREIGN KEY (`semester_id`) REFERENCES `semesters` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `qa_evaluation_assignments_staff_id_foreign` FOREIGN KEY (`staff_id`) REFERENCES `staff` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `qa_evaluation_assignments_unit_id_foreign` FOREIGN KEY (`unit_id`) REFERENCES `units` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Columns for `qa_evaluation_assignments` (add only if missing)
+CALL `tich_ensure_column`('qa_evaluation_assignments', 'id', 'bigint(20) unsigned NOT NULL AUTO_INCREMENT');
+CALL `tich_ensure_column`('qa_evaluation_assignments', 'form_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_assignments', 'unit_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_assignments', 'staff_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_assignments', 'semester_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_assignments', 'is_active', 'tinyint(1) NOT NULL DEFAULT \'1\'');
+CALL `tich_ensure_column`('qa_evaluation_assignments', 'created_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_assignments', 'updated_at', 'timestamp NULL DEFAULT NULL');
+
+-- Indexes for `qa_evaluation_assignments` (add only if missing)
+CALL `tich_ensure_index`('qa_evaluation_assignments', 'qa_evaluation_assignments_semester_id_foreign', '`semester_id`');
+CALL `tich_ensure_index`('qa_evaluation_assignments', 'qa_evaluation_assignments_staff_id_foreign', '`staff_id`');
+CALL `tich_ensure_index`('qa_evaluation_assignments', 'qa_evaluation_assignments_unit_id_semester_id_is_active_index', '`unit_id`, `semester_id`, `is_active`');
+CALL `tich_ensure_unique`('qa_evaluation_assignments', 'qa_eval_assignment_unique', '`form_id`, `unit_id`, `staff_id`, `semester_id`');
+
+-- -----------------------------------------------------------------------------
+-- Table: `qa_evaluation_forms`
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `qa_evaluation_forms` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(200) NOT NULL,
+  `description` text DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'draft',
+  `semester_id` bigint(20) unsigned DEFAULT NULL,
+  `created_by_user_id` bigint(20) unsigned DEFAULT NULL,
+  `published_by_user_id` bigint(20) unsigned DEFAULT NULL,
+  `publisher_name` varchar(200) DEFAULT NULL,
+  `published_at` timestamp NULL DEFAULT NULL,
+  `opens_at` datetime DEFAULT NULL,
+  `closes_at` datetime DEFAULT NULL,
+  `is_anonymous` tinyint(1) NOT NULL DEFAULT 1,
+  `allow_multiple_submissions` tinyint(1) NOT NULL DEFAULT 0,
+  `settings` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`settings`)),
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `qa_evaluation_forms_created_by_user_id_foreign` (`created_by_user_id`),
+  KEY `qa_evaluation_forms_published_by_user_id_foreign` (`published_by_user_id`),
+  KEY `qa_evaluation_forms_status_semester_id_index` (`status`,`semester_id`),
+  KEY `qa_evaluation_forms_semester_id_index` (`semester_id`),
+  CONSTRAINT `qa_evaluation_forms_created_by_user_id_foreign` FOREIGN KEY (`created_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `qa_evaluation_forms_published_by_user_id_foreign` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `qa_evaluation_forms_semester_id_foreign` FOREIGN KEY (`semester_id`) REFERENCES `semesters` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Columns for `qa_evaluation_forms` (add only if missing)
+CALL `tich_ensure_column`('qa_evaluation_forms', 'id', 'bigint(20) unsigned NOT NULL AUTO_INCREMENT');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'title', 'varchar(200) NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'description', 'text NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'status', 'varchar(20) NOT NULL DEFAULT \'\\\'draft\\\'\'');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'semester_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'created_by_user_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'published_by_user_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'publisher_name', 'varchar(200) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'published_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'opens_at', 'datetime NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'closes_at', 'datetime NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'is_anonymous', 'tinyint(1) NOT NULL DEFAULT \'1\'');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'allow_multiple_submissions', 'tinyint(1) NOT NULL DEFAULT \'0\'');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'settings', 'longtext NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'created_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_forms', 'updated_at', 'timestamp NULL DEFAULT NULL');
+
+-- Indexes for `qa_evaluation_forms` (add only if missing)
+CALL `tich_ensure_index`('qa_evaluation_forms', 'qa_evaluation_forms_created_by_user_id_foreign', '`created_by_user_id`');
+CALL `tich_ensure_index`('qa_evaluation_forms', 'qa_evaluation_forms_published_by_user_id_foreign', '`published_by_user_id`');
+CALL `tich_ensure_index`('qa_evaluation_forms', 'qa_evaluation_forms_semester_id_index', '`semester_id`');
+CALL `tich_ensure_index`('qa_evaluation_forms', 'qa_evaluation_forms_status_semester_id_index', '`status`, `semester_id`');
+
+-- -----------------------------------------------------------------------------
+-- Table: `qa_evaluation_form_semesters`
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `qa_evaluation_form_semesters` (
+  `form_id` bigint(20) unsigned NOT NULL,
+  `semester_id` bigint(20) unsigned NOT NULL,
+  PRIMARY KEY (`form_id`,`semester_id`),
+  KEY `qa_eval_form_semester_semester_index` (`semester_id`),
+  CONSTRAINT `qa_eval_form_semester_form_foreign` FOREIGN KEY (`form_id`) REFERENCES `qa_evaluation_forms` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `qa_eval_form_semester_semester_foreign` FOREIGN KEY (`semester_id`) REFERENCES `semesters` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Columns for `qa_evaluation_form_semesters` (add only if missing)
+CALL `tich_ensure_column`('qa_evaluation_form_semesters', 'form_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_form_semesters', 'semester_id', 'bigint(20) unsigned NOT NULL');
+
+-- Indexes for `qa_evaluation_form_semesters` (add only if missing)
+CALL `tich_ensure_index`('qa_evaluation_form_semesters', 'qa_eval_form_semester_semester_index', '`semester_id`');
+
+-- -----------------------------------------------------------------------------
+-- Table: `qa_evaluation_questions`
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `qa_evaluation_questions` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `section_id` bigint(20) unsigned NOT NULL,
+  `type` varchar(50) NOT NULL,
+  `question_text` text NOT NULL,
+  `help_text` text DEFAULT NULL,
+  `options` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`options`)),
+  `validation` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`validation`)),
+  `sort_order` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  `is_required` tinyint(1) NOT NULL DEFAULT 0,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `qa_evaluation_questions_section_id_sort_order_index` (`section_id`,`sort_order`),
+  CONSTRAINT `qa_evaluation_questions_section_id_foreign` FOREIGN KEY (`section_id`) REFERENCES `qa_evaluation_sections` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Columns for `qa_evaluation_questions` (add only if missing)
+CALL `tich_ensure_column`('qa_evaluation_questions', 'id', 'bigint(20) unsigned NOT NULL AUTO_INCREMENT');
+CALL `tich_ensure_column`('qa_evaluation_questions', 'section_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_questions', 'type', 'varchar(50) NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_questions', 'question_text', 'text NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_questions', 'help_text', 'text NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_questions', 'options', 'longtext NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_questions', 'validation', 'longtext NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_questions', 'sort_order', 'tinyint(3) unsigned NOT NULL DEFAULT \'0\'');
+CALL `tich_ensure_column`('qa_evaluation_questions', 'is_required', 'tinyint(1) NOT NULL DEFAULT \'0\'');
+CALL `tich_ensure_column`('qa_evaluation_questions', 'is_active', 'tinyint(1) NOT NULL DEFAULT \'1\'');
+CALL `tich_ensure_column`('qa_evaluation_questions', 'created_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_questions', 'updated_at', 'timestamp NULL DEFAULT NULL');
+
+-- Indexes for `qa_evaluation_questions` (add only if missing)
+CALL `tich_ensure_index`('qa_evaluation_questions', 'qa_evaluation_questions_section_id_sort_order_index', '`section_id`, `sort_order`');
+
+-- -----------------------------------------------------------------------------
+-- Table: `qa_evaluation_question_responses`
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `qa_evaluation_question_responses` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `submission_id` bigint(20) unsigned NOT NULL,
+  `question_id` bigint(20) unsigned NOT NULL,
+  `answer_text` text DEFAULT NULL,
+  `answer_value` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`answer_value`)),
+  `score` decimal(6,2) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `qa_eval_question_response_unique` (`submission_id`,`question_id`),
+  KEY `qa_evaluation_question_responses_question_id_foreign` (`question_id`),
+  CONSTRAINT `qa_evaluation_question_responses_question_id_foreign` FOREIGN KEY (`question_id`) REFERENCES `qa_evaluation_questions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `qa_evaluation_question_responses_submission_id_foreign` FOREIGN KEY (`submission_id`) REFERENCES `qa_evaluation_submissions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Columns for `qa_evaluation_question_responses` (add only if missing)
+CALL `tich_ensure_column`('qa_evaluation_question_responses', 'id', 'bigint(20) unsigned NOT NULL AUTO_INCREMENT');
+CALL `tich_ensure_column`('qa_evaluation_question_responses', 'submission_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_question_responses', 'question_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_question_responses', 'answer_text', 'text NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_question_responses', 'answer_value', 'longtext NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_question_responses', 'score', 'decimal(6,2) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_question_responses', 'created_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_question_responses', 'updated_at', 'timestamp NULL DEFAULT NULL');
+
+-- Indexes for `qa_evaluation_question_responses` (add only if missing)
+CALL `tich_ensure_index`('qa_evaluation_question_responses', 'qa_evaluation_question_responses_question_id_foreign', '`question_id`');
+CALL `tich_ensure_unique`('qa_evaluation_question_responses', 'qa_eval_question_response_unique', '`submission_id`, `question_id`');
+
+-- -----------------------------------------------------------------------------
+-- Table: `qa_evaluation_reports`
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `qa_evaluation_reports` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `form_id` bigint(20) unsigned NOT NULL,
+  `unit_id` bigint(20) unsigned DEFAULT NULL,
+  `staff_id` bigint(20) unsigned DEFAULT NULL,
+  `semester_id` bigint(20) unsigned NOT NULL,
+  `report_type` varchar(50) NOT NULL,
+  `report_data` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`report_data`)),
+  `charts_data` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`charts_data`)),
+  `generated_by_user_id` bigint(20) unsigned DEFAULT NULL,
+  `generated_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `qa_evaluation_reports_unit_id_foreign` (`unit_id`),
+  KEY `qa_evaluation_reports_staff_id_foreign` (`staff_id`),
+  KEY `qa_evaluation_reports_semester_id_foreign` (`semester_id`),
+  KEY `qa_evaluation_reports_generated_by_user_id_foreign` (`generated_by_user_id`),
+  KEY `qa_evaluation_reports_form_id_report_type_semester_id_index` (`form_id`,`report_type`,`semester_id`),
+  CONSTRAINT `qa_evaluation_reports_form_id_foreign` FOREIGN KEY (`form_id`) REFERENCES `qa_evaluation_forms` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `qa_evaluation_reports_generated_by_user_id_foreign` FOREIGN KEY (`generated_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `qa_evaluation_reports_semester_id_foreign` FOREIGN KEY (`semester_id`) REFERENCES `semesters` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `qa_evaluation_reports_staff_id_foreign` FOREIGN KEY (`staff_id`) REFERENCES `staff` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `qa_evaluation_reports_unit_id_foreign` FOREIGN KEY (`unit_id`) REFERENCES `units` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Columns for `qa_evaluation_reports` (add only if missing)
+CALL `tich_ensure_column`('qa_evaluation_reports', 'id', 'bigint(20) unsigned NOT NULL AUTO_INCREMENT');
+CALL `tich_ensure_column`('qa_evaluation_reports', 'form_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_reports', 'unit_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_reports', 'staff_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_reports', 'semester_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_reports', 'report_type', 'varchar(50) NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_reports', 'report_data', 'longtext NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_reports', 'charts_data', 'longtext NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_reports', 'generated_by_user_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_reports', 'generated_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_reports', 'created_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_reports', 'updated_at', 'timestamp NULL DEFAULT NULL');
+
+-- Indexes for `qa_evaluation_reports` (add only if missing)
+CALL `tich_ensure_index`('qa_evaluation_reports', 'qa_evaluation_reports_form_id_report_type_semester_id_index', '`form_id`, `report_type`, `semester_id`');
+CALL `tich_ensure_index`('qa_evaluation_reports', 'qa_evaluation_reports_generated_by_user_id_foreign', '`generated_by_user_id`');
+CALL `tich_ensure_index`('qa_evaluation_reports', 'qa_evaluation_reports_semester_id_foreign', '`semester_id`');
+CALL `tich_ensure_index`('qa_evaluation_reports', 'qa_evaluation_reports_staff_id_foreign', '`staff_id`');
+CALL `tich_ensure_index`('qa_evaluation_reports', 'qa_evaluation_reports_unit_id_foreign', '`unit_id`');
+
+-- -----------------------------------------------------------------------------
+-- Table: `qa_evaluation_sections`
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `qa_evaluation_sections` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `form_id` bigint(20) unsigned NOT NULL,
+  `title` varchar(200) NOT NULL,
+  `description` text DEFAULT NULL,
+  `sort_order` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  `is_required` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `qa_evaluation_sections_form_id_sort_order_index` (`form_id`,`sort_order`),
+  CONSTRAINT `qa_evaluation_sections_form_id_foreign` FOREIGN KEY (`form_id`) REFERENCES `qa_evaluation_forms` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Columns for `qa_evaluation_sections` (add only if missing)
+CALL `tich_ensure_column`('qa_evaluation_sections', 'id', 'bigint(20) unsigned NOT NULL AUTO_INCREMENT');
+CALL `tich_ensure_column`('qa_evaluation_sections', 'form_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_sections', 'title', 'varchar(200) NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_sections', 'description', 'text NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_sections', 'sort_order', 'tinyint(3) unsigned NOT NULL DEFAULT \'0\'');
+CALL `tich_ensure_column`('qa_evaluation_sections', 'is_required', 'tinyint(1) NOT NULL DEFAULT \'0\'');
+CALL `tich_ensure_column`('qa_evaluation_sections', 'created_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_sections', 'updated_at', 'timestamp NULL DEFAULT NULL');
+
+-- Indexes for `qa_evaluation_sections` (add only if missing)
+CALL `tich_ensure_index`('qa_evaluation_sections', 'qa_evaluation_sections_form_id_sort_order_index', '`form_id`, `sort_order`');
+
+-- -----------------------------------------------------------------------------
+-- Table: `qa_evaluation_submissions`
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `qa_evaluation_submissions` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `form_id` bigint(20) unsigned NOT NULL,
+  `assignment_id` bigint(20) unsigned NOT NULL,
+  `student_id` bigint(20) unsigned NOT NULL,
+  `unit_id` bigint(20) unsigned NOT NULL,
+  `semester_id` bigint(20) unsigned DEFAULT NULL,
+  `staff_id` bigint(20) unsigned DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'in_progress',
+  `responses` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`responses`)),
+  `computed_scores` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`computed_scores`)),
+  `overall_rating` decimal(4,2) DEFAULT NULL,
+  `started_at` timestamp NULL DEFAULT NULL,
+  `submitted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `qa_eval_submission_unique` (`assignment_id`,`student_id`),
+  KEY `qa_evaluation_submissions_student_id_foreign` (`student_id`),
+  KEY `qa_evaluation_submissions_semester_id_foreign` (`semester_id`),
+  KEY `qa_evaluation_submissions_staff_id_foreign` (`staff_id`),
+  KEY `qa_evaluation_submissions_form_id_student_id_index` (`form_id`,`student_id`),
+  KEY `qa_evaluation_submissions_unit_id_semester_id_index` (`unit_id`,`semester_id`),
+  CONSTRAINT `qa_evaluation_submissions_assignment_id_foreign` FOREIGN KEY (`assignment_id`) REFERENCES `qa_evaluation_assignments` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `qa_evaluation_submissions_form_id_foreign` FOREIGN KEY (`form_id`) REFERENCES `qa_evaluation_forms` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `qa_evaluation_submissions_semester_id_foreign` FOREIGN KEY (`semester_id`) REFERENCES `semesters` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `qa_evaluation_submissions_staff_id_foreign` FOREIGN KEY (`staff_id`) REFERENCES `staff` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `qa_evaluation_submissions_student_id_foreign` FOREIGN KEY (`student_id`) REFERENCES `students` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `qa_evaluation_submissions_unit_id_foreign` FOREIGN KEY (`unit_id`) REFERENCES `units` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Columns for `qa_evaluation_submissions` (add only if missing)
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'id', 'bigint(20) unsigned NOT NULL AUTO_INCREMENT');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'form_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'assignment_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'student_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'unit_id', 'bigint(20) unsigned NOT NULL');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'semester_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'staff_id', 'bigint(20) unsigned NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'status', 'varchar(20) NOT NULL DEFAULT \'\\\'in_progress\\\'\'');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'responses', 'longtext NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'computed_scores', 'longtext NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'overall_rating', 'decimal(4,2) NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'started_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'submitted_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'created_at', 'timestamp NULL DEFAULT NULL');
+CALL `tich_ensure_column`('qa_evaluation_submissions', 'updated_at', 'timestamp NULL DEFAULT NULL');
+
+-- Indexes for `qa_evaluation_submissions` (add only if missing)
+CALL `tich_ensure_index`('qa_evaluation_submissions', 'qa_evaluation_submissions_form_id_student_id_index', '`form_id`, `student_id`');
+CALL `tich_ensure_index`('qa_evaluation_submissions', 'qa_evaluation_submissions_semester_id_foreign', '`semester_id`');
+CALL `tich_ensure_index`('qa_evaluation_submissions', 'qa_evaluation_submissions_staff_id_foreign', '`staff_id`');
+CALL `tich_ensure_index`('qa_evaluation_submissions', 'qa_evaluation_submissions_student_id_foreign', '`student_id`');
+CALL `tich_ensure_index`('qa_evaluation_submissions', 'qa_evaluation_submissions_unit_id_semester_id_index', '`unit_id`, `semester_id`');
+CALL `tich_ensure_unique`('qa_evaluation_submissions', 'qa_eval_submission_unique', '`assignment_id`, `student_id`');
 
 -- -----------------------------------------------------------------------------
 -- Table: `qa_evidence_attachments`
@@ -15070,6 +15521,10 @@ CALL `tich_ensure_fk`('mobile_app_releases', 'mobile_app_releases_uploaded_by_us
 -- Foreign keys for `mobile_web_handoffs`
 CALL `tich_ensure_fk`('mobile_web_handoffs', 'mobile_web_handoffs_user_id_foreign', '`user_id`', 'users', '`id`', 'RESTRICT', 'CASCADE');
 
+-- Foreign keys for `mpesa_c2b_transactions`
+CALL `tich_ensure_fk`('mpesa_c2b_transactions', 'mpesa_c2b_transactions_payment_id_foreign', '`payment_id`', 'payments', '`id`', 'RESTRICT', 'SET NULL');
+CALL `tich_ensure_fk`('mpesa_c2b_transactions', 'mpesa_c2b_transactions_student_id_foreign', '`student_id`', 'students', '`id`', 'RESTRICT', 'SET NULL');
+
 -- Foreign keys for `mpesa_stk_requests`
 CALL `tich_ensure_fk`('mpesa_stk_requests', 'mpesa_stk_requests_applicant_id_foreign', '`applicant_id`', 'applicants', '`id`', 'RESTRICT', 'SET NULL');
 CALL `tich_ensure_fk`('mpesa_stk_requests', 'mpesa_stk_requests_invoice_id_foreign', '`invoice_id`', 'invoices', '`id`', 'RESTRICT', 'CASCADE');
@@ -15216,6 +15671,11 @@ CALL `tich_ensure_fk`('procurement_payments', 'procurement_payments_mpesa_stk_re
 CALL `tich_ensure_fk`('procurement_payments', 'procurement_payments_recorded_by_foreign', '`recorded_by`', 'staff', '`id`', 'RESTRICT', 'RESTRICT');
 CALL `tich_ensure_fk`('procurement_payments', 'procurement_payments_supplier_id_foreign', '`supplier_id`', 'suppliers', '`id`', 'RESTRICT', 'RESTRICT');
 
+-- Foreign keys for `procurement_receipts`
+CALL `tich_ensure_fk`('procurement_receipts', 'procurement_receipts_recorded_by_staff_id_foreign', '`recorded_by_staff_id`', 'staff', '`id`', 'RESTRICT', 'SET NULL');
+CALL `tich_ensure_fk`('procurement_receipts', 'procurement_receipts_recorded_by_user_id_foreign', '`recorded_by_user_id`', 'users', '`id`', 'RESTRICT', 'SET NULL');
+CALL `tich_ensure_fk`('procurement_receipts', 'procurement_receipts_supplier_id_foreign', '`supplier_id`', 'suppliers', '`id`', 'RESTRICT', 'SET NULL');
+
 -- Foreign keys for `procurement_requisitions`
 CALL `tich_ensure_fk`('procurement_requisitions', 'procurement_requisitions_ceo_approved_by_foreign', '`ceo_approved_by`', 'staff', '`id`', 'RESTRICT', 'SET NULL');
 CALL `tich_ensure_fk`('procurement_requisitions', 'procurement_requisitions_finance_approved_by_foreign', '`finance_approved_by`', 'staff', '`id`', 'RESTRICT', 'SET NULL');
@@ -15283,6 +15743,46 @@ CALL `tich_ensure_fk`('qa_department_submissions', 'qa_department_submissions_de
 CALL `tich_ensure_fk`('qa_department_submissions', 'qa_department_submissions_qa_plan_id_foreign', '`qa_plan_id`', 'qa_plans', '`id`', 'RESTRICT', 'RESTRICT');
 CALL `tich_ensure_fk`('qa_department_submissions', 'qa_department_submissions_submitted_by_foreign', '`submitted_by`', 'staff', '`id`', 'RESTRICT', 'RESTRICT');
 CALL `tich_ensure_fk`('qa_department_submissions', 'qa_department_submissions_verified_by_foreign', '`verified_by`', 'staff', '`id`', 'RESTRICT', 'SET NULL');
+
+-- Foreign keys for `qa_evaluation_assignments`
+CALL `tich_ensure_fk`('qa_evaluation_assignments', 'qa_evaluation_assignments_form_id_foreign', '`form_id`', 'qa_evaluation_forms', '`id`', 'RESTRICT', 'CASCADE');
+CALL `tich_ensure_fk`('qa_evaluation_assignments', 'qa_evaluation_assignments_semester_id_foreign', '`semester_id`', 'semesters', '`id`', 'RESTRICT', 'CASCADE');
+CALL `tich_ensure_fk`('qa_evaluation_assignments', 'qa_evaluation_assignments_staff_id_foreign', '`staff_id`', 'staff', '`id`', 'RESTRICT', 'SET NULL');
+CALL `tich_ensure_fk`('qa_evaluation_assignments', 'qa_evaluation_assignments_unit_id_foreign', '`unit_id`', 'units', '`id`', 'RESTRICT', 'CASCADE');
+
+-- Foreign keys for `qa_evaluation_forms`
+CALL `tich_ensure_fk`('qa_evaluation_forms', 'qa_evaluation_forms_created_by_user_id_foreign', '`created_by_user_id`', 'users', '`id`', 'RESTRICT', 'SET NULL');
+CALL `tich_ensure_fk`('qa_evaluation_forms', 'qa_evaluation_forms_published_by_user_id_foreign', '`published_by_user_id`', 'users', '`id`', 'RESTRICT', 'SET NULL');
+CALL `tich_ensure_fk`('qa_evaluation_forms', 'qa_evaluation_forms_semester_id_foreign', '`semester_id`', 'semesters', '`id`', 'RESTRICT', 'SET NULL');
+
+-- Foreign keys for `qa_evaluation_form_semesters`
+CALL `tich_ensure_fk`('qa_evaluation_form_semesters', 'qa_eval_form_semester_form_foreign', '`form_id`', 'qa_evaluation_forms', '`id`', 'RESTRICT', 'CASCADE');
+CALL `tich_ensure_fk`('qa_evaluation_form_semesters', 'qa_eval_form_semester_semester_foreign', '`semester_id`', 'semesters', '`id`', 'RESTRICT', 'CASCADE');
+
+-- Foreign keys for `qa_evaluation_questions`
+CALL `tich_ensure_fk`('qa_evaluation_questions', 'qa_evaluation_questions_section_id_foreign', '`section_id`', 'qa_evaluation_sections', '`id`', 'RESTRICT', 'CASCADE');
+
+-- Foreign keys for `qa_evaluation_question_responses`
+CALL `tich_ensure_fk`('qa_evaluation_question_responses', 'qa_evaluation_question_responses_question_id_foreign', '`question_id`', 'qa_evaluation_questions', '`id`', 'RESTRICT', 'CASCADE');
+CALL `tich_ensure_fk`('qa_evaluation_question_responses', 'qa_evaluation_question_responses_submission_id_foreign', '`submission_id`', 'qa_evaluation_submissions', '`id`', 'RESTRICT', 'CASCADE');
+
+-- Foreign keys for `qa_evaluation_reports`
+CALL `tich_ensure_fk`('qa_evaluation_reports', 'qa_evaluation_reports_form_id_foreign', '`form_id`', 'qa_evaluation_forms', '`id`', 'RESTRICT', 'CASCADE');
+CALL `tich_ensure_fk`('qa_evaluation_reports', 'qa_evaluation_reports_generated_by_user_id_foreign', '`generated_by_user_id`', 'users', '`id`', 'RESTRICT', 'SET NULL');
+CALL `tich_ensure_fk`('qa_evaluation_reports', 'qa_evaluation_reports_semester_id_foreign', '`semester_id`', 'semesters', '`id`', 'RESTRICT', 'CASCADE');
+CALL `tich_ensure_fk`('qa_evaluation_reports', 'qa_evaluation_reports_staff_id_foreign', '`staff_id`', 'staff', '`id`', 'RESTRICT', 'SET NULL');
+CALL `tich_ensure_fk`('qa_evaluation_reports', 'qa_evaluation_reports_unit_id_foreign', '`unit_id`', 'units', '`id`', 'RESTRICT', 'SET NULL');
+
+-- Foreign keys for `qa_evaluation_sections`
+CALL `tich_ensure_fk`('qa_evaluation_sections', 'qa_evaluation_sections_form_id_foreign', '`form_id`', 'qa_evaluation_forms', '`id`', 'RESTRICT', 'CASCADE');
+
+-- Foreign keys for `qa_evaluation_submissions`
+CALL `tich_ensure_fk`('qa_evaluation_submissions', 'qa_evaluation_submissions_assignment_id_foreign', '`assignment_id`', 'qa_evaluation_assignments', '`id`', 'RESTRICT', 'CASCADE');
+CALL `tich_ensure_fk`('qa_evaluation_submissions', 'qa_evaluation_submissions_form_id_foreign', '`form_id`', 'qa_evaluation_forms', '`id`', 'RESTRICT', 'CASCADE');
+CALL `tich_ensure_fk`('qa_evaluation_submissions', 'qa_evaluation_submissions_semester_id_foreign', '`semester_id`', 'semesters', '`id`', 'RESTRICT', 'SET NULL');
+CALL `tich_ensure_fk`('qa_evaluation_submissions', 'qa_evaluation_submissions_staff_id_foreign', '`staff_id`', 'staff', '`id`', 'RESTRICT', 'SET NULL');
+CALL `tich_ensure_fk`('qa_evaluation_submissions', 'qa_evaluation_submissions_student_id_foreign', '`student_id`', 'students', '`id`', 'RESTRICT', 'CASCADE');
+CALL `tich_ensure_fk`('qa_evaluation_submissions', 'qa_evaluation_submissions_unit_id_foreign', '`unit_id`', 'units', '`id`', 'RESTRICT', 'CASCADE');
 
 -- Foreign keys for `qa_evidence_attachments`
 CALL `tich_ensure_fk`('qa_evidence_attachments', 'qa_evidence_attachments_uploaded_by_foreign', '`uploaded_by`', 'staff', '`id`', 'RESTRICT', 'RESTRICT');

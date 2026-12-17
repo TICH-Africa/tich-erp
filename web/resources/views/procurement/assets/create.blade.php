@@ -87,6 +87,9 @@
                         <label for="description">Description</label>
                         <textarea id="description" name="description" rows="2">{{ old('description', $asset->description ?? '') }}</textarea>
                     </div>
+                    @include('procurement.partials.item-images-field', [
+                        'existingPaths' => $isEditing ? ($asset->image_paths ?? []) : [],
+                    ])
                 </div>
             </div>
 

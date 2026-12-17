@@ -20,7 +20,7 @@
     @endif
 
     <div class="uf-form">
-        <form method="POST" action="{{ route('procurement.inventory-items.update', $item) }}" data-uf="ready">
+        <form method="POST" action="{{ route('procurement.inventory-items.update', $item) }}" enctype="multipart/form-data" data-uf="ready">
             @csrf
             @method('PUT')
 
@@ -53,6 +53,9 @@
                             <input type="text" id="unit_of_measure" name="unit_of_measure" value="{{ old('unit_of_measure', $item->unit_of_measure) }}" required>
                         </div>
                     </div>
+                    @include('procurement.partials.item-images-field', [
+                        'existingPaths' => $item->image_paths ?? [],
+                    ])
                 </div>
             </div>
 

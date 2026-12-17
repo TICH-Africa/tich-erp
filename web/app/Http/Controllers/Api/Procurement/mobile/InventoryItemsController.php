@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Procurement\mobile;
 
 use App\Http\Controllers\Api\Procurement\mobile\Concerns\PaginatesMobileProcurementLists;
+use App\Http\Controllers\Api\Procurement\mobile\Concerns\SyncsProcurementItemImages;
 use App\Http\Controllers\Controller;
 use App\Models\InventoryItem;
 use App\Services\Procurement\ProcurementMobilePortalService;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 class InventoryItemsController extends Controller
 {
     use PaginatesMobileProcurementLists;
+    use SyncsProcurementItemImages;
 
     public function __construct(
         protected ProcurementMobilePortalService $portal,
@@ -41,5 +43,14 @@ class InventoryItemsController extends Controller
     public function show(InventoryItem $inventoryItem): JsonResponse
     {
         return response()->json($this->portal->serializeInventoryItem($inventoryItem));
+    }
+
+    public function syncImages(Request $request, InventoryItem $inventoryItem): JsonResponse
+    {
+        return $this->syncProcurementItemImages(
+            $request,
+            $inventoryItem,
+            fn (InventoryItem $fresh) => $this->portal->serializeInventoryItem($fresh),
+        );
     }
 }

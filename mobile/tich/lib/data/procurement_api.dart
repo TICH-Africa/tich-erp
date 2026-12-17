@@ -220,6 +220,17 @@ class ProcurementApi {
   Future<Map<String, dynamic>> asset(int id) =>
       _client.get('/procurement/assets/$id');
 
+  Future<Map<String, dynamic>> syncAssetImages(
+    int id, {
+    List<String> removePaths = const [],
+    List<({String path, String name, String? mimeType})> images = const [],
+  }) =>
+      _syncProcurementRecordImages(
+        '/procurement/assets/$id/images',
+        removePaths: removePaths,
+        images: images,
+      );
+
   Future<Map<String, dynamic>> autoReorderStockAlert(int id) =>
       _client.post('/procurement/stock-alerts/$id/auto-reorder');
 
@@ -312,6 +323,41 @@ class ProcurementApi {
   Future<Map<String, dynamic>> inventoryItem(int id) =>
       _client.get('/procurement/inventory-items/$id');
 
+  Future<Map<String, dynamic>> syncInventoryItemImages(
+    int id, {
+    List<String> removePaths = const [],
+    List<({String path, String name, String? mimeType})> images = const [],
+  }) =>
+      _syncProcurementRecordImages(
+        '/procurement/inventory-items/$id/images',
+        removePaths: removePaths,
+        images: images,
+      );
+
+  Future<Map<String, dynamic>> _syncProcurementRecordImages(
+    String path, {
+    required List<String> removePaths,
+    required List<({String path, String name, String? mimeType})> images,
+  }) async {
+    final fields = <String, String>{};
+    for (var i = 0; i < removePaths.length; i++) {
+      fields['remove_image_paths[$i]'] = removePaths[i];
+    }
+
+    final files = <({String field, String path, String name, String? mimeType})>[];
+    for (final image in images) {
+      final optimized = await TichUploadOptimizer.prepareUploadPath(image.path);
+      files.add((
+        field: 'images[]',
+        path: optimized,
+        name: image.name,
+        mimeType: image.mimeType ?? 'image/jpeg',
+      ));
+    }
+
+    return _client.multipartFiles(path, fields: fields, files: files);
+  }
+
   Future<Map<String, dynamic>> assetDisposals({
     String? status,
     String? search,
@@ -387,4 +433,51 @@ class ProcurementApi {
 
   Future<Map<String, dynamic>> paymentVerification() =>
       _client.get('/procurement/payment-verification');
+
+  Future<Map<String, dynamic>> receiptFormOptions() =>
+      _client.get('/procurement/receipts/form-options');
+
+  Future<Map<String, dynamic>> receipts({
+    String? search,
+    int page = 1,
+    int perPage = 25,
+  }) =>
+      _client.get(
+        '/procurement/receipts',
+        query: _listQuery(page: page, perPage: perPage, search: search),
+      );
+
+  Future<Map<String, dynamic>> receipt(int id) =>
+      _client.get('/procurement/receipts/$id');
+
+  Future<Map<String, dynamic>> createReceipt({
+    required Map<String, String> fields,
+    List<({String path, String name, String? mimeType})> files = const [],
+  }) =>
+      _multipartReceipt('/procurement/receipts', fields: fields, files: files);
+
+  Future<Map<String, dynamic>> updateReceipt(
+    int id, {
+    required Map<String, String> fields,
+    List<({String path, String name, String? mimeType})> files = const [],
+  }) =>
+      _multipartReceipt('/procurement/receipts/$id', fields: fields, files: files);
+
+  Future<Map<String, dynamic>> _multipartReceipt(
+    String path, {
+    required Map<String, String> fields,
+    required List<({String path, String name, String? mimeType})> files,
+  }) async {
+    final optimized = <({String field, String path, String name, String? mimeType})>[];
+    for (final file in files) {
+      final uploadPath = await TichUploadOptimizer.prepareUploadPath(file.path);
+      optimized.add((
+        field: 'files[]',
+        path: uploadPath,
+        name: file.name,
+        mimeType: file.mimeType ?? 'image/jpeg',
+      ));
+    }
+    return _client.multipartFiles(path, fields: fields, files: optimized);
+  }
 }

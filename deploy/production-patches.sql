@@ -7,7 +7,7 @@
 -- production.sql is non-destructive (add-only). This file applies the deltas.
 -- Safe to re-run: uses IF EXISTS / checks where possible.
 --
--- Last updated: 2026-12-01
+-- Last updated: 2026-12-17
 -- =============================================================================
 
 SET NAMES utf8mb4;
@@ -2981,6 +2981,45 @@ SET @tich_fk_sql := (
     )
 );
 PREPARE tich_fk_stmt FROM @tich_fk_sql; EXECUTE tich_fk_stmt; DEALLOCATE PREPARE tich_fk_stmt;
+
+-- -----------------------------------------------------------------------------
+-- 56. Procurement: asset/inventory item photos + receipt capture store
+--     (2026_12_07_120000_add_image_paths_to_assets_and_inventory_items)
+--     (2026_12_17_150000_create_procurement_receipts_table)
+--     Hosts that only run this patches file (not a full production.sql refresh).
+-- -----------------------------------------------------------------------------
+ALTER TABLE `assets`
+    ADD COLUMN IF NOT EXISTS `image_paths` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`image_paths`)) AFTER `description`;
+
+ALTER TABLE `inventory_items`
+    ADD COLUMN IF NOT EXISTS `image_paths` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`image_paths`)) AFTER `item_name`;
+
+CREATE TABLE IF NOT EXISTS `procurement_receipts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `receipt_number` varchar(30) NOT NULL,
+  `vendor_name` varchar(255) DEFAULT NULL,
+  `receipt_date` date DEFAULT NULL,
+  `amount` decimal(14,2) DEFAULT NULL,
+  `currency` varchar(3) NOT NULL DEFAULT 'KES',
+  `payment_method` varchar(30) DEFAULT NULL,
+  `reference_number` varchar(100) DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `file_paths` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`file_paths`)),
+  `capture_method` varchar(20) NOT NULL DEFAULT 'upload',
+  `supplier_id` bigint(20) unsigned DEFAULT NULL,
+  `recorded_by_staff_id` bigint(20) unsigned DEFAULT NULL,
+  `recorded_by_user_id` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `procurement_receipts_receipt_number_unique` (`receipt_number`),
+  KEY `procurement_receipts_supplier_id_foreign` (`supplier_id`),
+  KEY `procurement_receipts_recorded_by_staff_id_foreign` (`recorded_by_staff_id`),
+  KEY `procurement_receipts_recorded_by_user_id_foreign` (`recorded_by_user_id`),
+  CONSTRAINT `procurement_receipts_recorded_by_staff_id_foreign` FOREIGN KEY (`recorded_by_staff_id`) REFERENCES `staff` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `procurement_receipts_recorded_by_user_id_foreign` FOREIGN KEY (`recorded_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `procurement_receipts_supplier_id_foreign` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = @OLD_FOREIGN_KEY_CHECKS;
 SET time_zone = '+03:00';

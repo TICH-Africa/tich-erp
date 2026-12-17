@@ -235,13 +235,7 @@ abstract final class TichPortalWarmup {
         }
         break;
       case 2:
-        TichScreenCache.warm('procurement.stock_issues', () => api.stockIssues());
-        if (TichColdStart.allowSecondaryEndpoints) {
-          TichScreenCache.warm(
-            'procurement.stock_issue_form_options',
-            () => api.stockIssueFormOptions(),
-          );
-        }
+        TichScreenCache.warm('procurement.receipts', () => api.receipts());
         break;
       case 3:
         TichScreenCache.warm('procurement.suppliers', () => api.suppliers());
@@ -262,6 +256,7 @@ abstract final class TichPortalWarmup {
       () => TichScreenCache.warm('procurement.assets', () => api.assets()),
       () => TichScreenCache.warm('procurement.rfqs', () => api.rfqs()),
       () => TichScreenCache.warm('procurement.inventory', () => api.inventoryItems()),
+      () => TichScreenCache.warm('procurement.receipts', () => api.receipts()),
       () => TichScreenCache.warm('procurement.disposals', () => api.assetDisposals()),
       () => TichScreenCache.warm('procurement.asset_audits', () => api.assetAudits()),
       () => TichScreenCache.warm(

@@ -20,7 +20,7 @@
     @endif
 
     <div class="uf-form">
-        <form method="POST" action="{{ route('procurement.inventory-items.store') }}" data-uf="ready">
+        <form method="POST" action="{{ route('procurement.inventory-items.store') }}" enctype="multipart/form-data" data-uf="ready">
             @csrf
 
             <div class="uf-amount-bar">
@@ -52,6 +52,7 @@
                             <input type="text" id="unit_of_measure" name="unit_of_measure" value="unit" required>
                         </div>
                     </div>
+                    @include('procurement.partials.item-images-field', ['existingPaths' => []])
                 </div>
             </div>
 

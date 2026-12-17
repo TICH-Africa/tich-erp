@@ -22,6 +22,11 @@
         <article class="tich-card tich-stat"><p class="tich-caption">Status</p><p class="tich-stat__value">{{ ucfirst($asset->asset_status) }}</p></article>
     </div>
 
+    @include('procurement.partials.item-images-gallery', [
+        'imagePaths' => $asset->image_paths ?? [],
+        'extraClass' => 'tich-mt-6',
+    ])
+
     <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
         <article class="tich-card">
             <h2 class="tich-h3" style="margin-top:0;">Details</h2>

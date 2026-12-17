@@ -2,13 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PrunesStoredFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Asset extends Model
 {
+    use PrunesStoredFiles;
+
     protected $table = 'assets';
+
+    /** @var array<string, string> */
+    protected array $storedFileArrays = [
+        'image_paths' => 'public',
+    ];
 
     protected $fillable = [
         'asset_number',
@@ -16,6 +24,7 @@ class Asset extends Model
         'asset_category',
         'serial_number',
         'description',
+        'image_paths',
         'acquisition_date',
         'acquisition_cost',
         'supplier_id',
@@ -54,6 +63,7 @@ class Asset extends Model
         'disposed_value' => 'decimal:2',
         'warranty_expiry_date' => 'date',
         'handover_date' => 'date',
+        'image_paths' => 'array',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
