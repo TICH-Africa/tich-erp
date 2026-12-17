@@ -19,53 +19,36 @@
         <div class="tich-alert tich-alert--error tich-mt-4">@foreach ($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div>
     @endif
 
-    <div class="tich-grid tich-grid--3 tich-mt-6">
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Status</p>
-            <p class="tich-stat__value">{{ $requisition->statusLabel() }}</p>
-        </article>
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Estimated cost</p>
-            <p class="tich-stat__value">{{ $requisition->isPriced() ? 'KES ' . number_format((float) $requisition->estimated_cost, 2) : 'Awaiting prices' }}</p>
-        </article>
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Department</p>
-            <p class="tich-stat__value" style="font-size:1.1rem;">{{ $requisition->department?->dept_name ?? '-' }}</p>
-        </article>
-    </div>
+    <x-procurement.show-metrics-table :metrics="[
+        ['label' => 'Status', 'value' => $requisition->statusLabel()],
+        ['label' => 'Estimated cost', 'value' => $requisition->isPriced() ? 'KES '.number_format((float) $requisition->estimated_cost, 2) : 'Awaiting prices'],
+        ['label' => 'Department', 'value' => $requisition->department?->dept_name ?? '-'],
+    ]" />
 
     <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Details</h2>
-            <dl class="tich-dl">
-                <dt>Item / service</dt>
-                <dd>{{ $requisition->requested_item ?? '-' }}</dd>
-                <dt>Requested by</dt>
-                <dd>{{ $requisition->requester?->fullName() ?? '-' }}</dd>
-                <dt>Request date</dt>
-                <dd>{{ $requisition->request_date?->format('d M Y') ?? '-' }}</dd>
-                <dt>Budget code</dt>
-                <dd>{{ $requisition->budget_code ?? '-' }}</dd>
-                <dt>Justification</dt>
-                <dd>{{ $requisition->justification }}</dd>
-            </dl>
-        </article>
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Approval trail</h2>
+        <x-procurement.show-kv-table title="Details">
+            <tr><td>Item / service</td><td>{{ $requisition->requested_item ?? '-' }}</td></tr>
+            <tr><td>Requested by</td><td>{{ $requisition->requester?->fullName() ?? '-' }}</td></tr>
+            <tr><td>Request date</td><td>{{ $requisition->request_date?->format('d M Y') ?? '-' }}</td></tr>
+            <tr><td>Budget code</td><td>{{ $requisition->budget_code ?? '-' }}</td></tr>
+            <tr><td>Justification</td><td>{{ $requisition->justification }}</td></tr>
+        </x-procurement.show-kv-table>
+
+        <x-procurement.show-kv-table title="Approval trail">
             @if ($requisition->hod_approved_at)
-                <p class="tich-caption">HOD: {{ $requisition->hodApprover?->fullName() ?? '-' }} · {{ $requisition->hod_approved_at->format('d M Y H:i') }}</p>
+                <tr><td>HOD</td><td>{{ $requisition->hodApprover?->fullName() ?? '-' }} · {{ $requisition->hod_approved_at->format('d M Y H:i') }}</td></tr>
             @endif
             @if ($requisition->finance_approved_at)
-                <p class="tich-caption">Finance: {{ $requisition->financeApprover?->fullName() ?? '-' }} · {{ $requisition->finance_approved_at->format('d M Y H:i') }}</p>
+                <tr><td>Finance</td><td>{{ $requisition->financeApprover?->fullName() ?? '-' }} · {{ $requisition->finance_approved_at->format('d M Y H:i') }}</td></tr>
             @endif
             @if ($requisition->ceo_approved_at)
-                <p class="tich-caption">CEO: {{ $requisition->ceoApprover?->fullName() ?? '-' }} · {{ $requisition->ceo_approved_at->format('d M Y H:i') }}</p>
+                <tr><td>CEO</td><td>{{ $requisition->ceoApprover?->fullName() ?? '-' }} · {{ $requisition->ceo_approved_at->format('d M Y H:i') }}</td></tr>
             @endif
-            <div class="tich-mt-4">
-                <h3 class="tich-h4">Budget verification</h3>
-                <p class="tich-text {{ $budgetCheck['passed'] ? 'tich-text--success' : 'tich-text--danger' }}">{{ $budgetCheck['message'] }}</p>
-            </div>
-        </article>
+            <tr>
+                <td>Budget verification</td>
+                <td><span class="{{ $budgetCheck['passed'] ? 'tich-text--success' : 'tich-text--danger' }}">{{ $budgetCheck['message'] }}</span></td>
+            </tr>
+        </x-procurement.show-kv-table>
     </div>
 
     @if ($canDecide && ! ($executiveReadOnly ?? false))

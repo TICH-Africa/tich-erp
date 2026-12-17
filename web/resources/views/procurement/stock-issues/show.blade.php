@@ -16,26 +16,20 @@
     </x-page-toolbar>
 
     <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Issue</h2>
-            <dl class="tich-dl">
-                <dt>Item</dt><dd>{{ $issue->item?->item_name ?? '-' }}</dd>
-                <dt>Quantity</dt><dd>{{ $issue->quantity }}</dd>
-                <dt>Total cost</dt><dd>KES {{ number_format((float) $issue->total_cost, 2) }}</dd>
-                <dt>Department</dt><dd>{{ $issue->department?->dept_name ?? '-' }}</dd>
-                <dt>Requested by</dt><dd>{{ $issue->requestedBy?->full_name ?? '-' }}</dd>
-                <dt>Approval</dt><dd>{{ ucfirst($issue->approval_status) }}</dd>
-                <dt>Status</dt><dd>{{ ucfirst($issue->status) }}</dd>
-            </dl>
-        </article>
+        <x-procurement.show-kv-table title="Issue">
+            <tr><td>Item</td><td>{{ $issue->item?->item_name ?? '-' }}</td></tr>
+            <tr><td>Quantity</td><td>{{ $issue->quantity }}</td></tr>
+            <tr><td>Total cost</td><td>KES {{ number_format((float) $issue->total_cost, 2) }}</td></tr>
+            <tr><td>Department</td><td>{{ $issue->department?->dept_name ?? '-' }}</td></tr>
+            <tr><td>Requested by</td><td>{{ $issue->requestedBy?->full_name ?? '-' }}</td></tr>
+            <tr><td>Approval</td><td>{{ ucfirst($issue->approval_status) }}</td></tr>
+            <tr><td>Status</td><td>{{ ucfirst($issue->status) }}</td></tr>
+        </x-procurement.show-kv-table>
 
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Details</h2>
-            <dl class="tich-dl">
-                <dt>Reason</dt><dd>{{ $issue->reason }}</dd>
-                <dt>Notes</dt><dd>{{ $issue->notes ?? '-' }}</dd>
-                <dt>Approved by</dt><dd>{{ $issue->approvedBy?->full_name ?? '-' }}</dd>
-            </dl>
-        </article>
+        <x-procurement.show-kv-table title="Details">
+            <tr><td>Reason</td><td>{{ $issue->reason }}</td></tr>
+            <tr><td>Notes</td><td>{{ $issue->notes ?? '-' }}</td></tr>
+            <tr><td>Approved by</td><td>{{ $issue->approvedBy?->full_name ?? '-' }}</td></tr>
+        </x-procurement.show-kv-table>
     </div>
 @endsection

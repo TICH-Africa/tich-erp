@@ -31,70 +31,45 @@
         </div>
     @endif
 
-    <div class="tich-grid tich-grid--3 tich-mt-6">
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Status</p>
-            <p class="tich-stat__value">{{ $requisition->statusLabel() }}</p>
-        </article>
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Estimated cost</p>
-            <p class="tich-stat__value">{{ $requisition->isPriced() ? 'KES ' . number_format((float) $requisition->estimated_cost, 2) : 'Awaiting prices' }}</p>
-        </article>
-    </div>
+    <x-procurement.show-metrics-table :metrics="[
+        ['label' => 'Status', 'value' => $requisition->statusLabel()],
+        ['label' => 'Estimated cost', 'value' => $requisition->isPriced() ? 'KES '.number_format((float) $requisition->estimated_cost, 2) : 'Awaiting prices'],
+    ]" />
 
     <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Requisition details</h2>
-            <dl class="tich-dl">
-                <dt>Requisition number</dt>
-                <dd>{{ $requisition->requisition_number }}</dd>
-                <dt>Requested item / service</dt>
-                <dd>{{ $requisition->requested_item ?? '-' }}</dd>
-                <dt>Requesting department</dt>
-                <dd>{{ $requisition->department?->dept_name ?? '-' }}</dd>
-                <dt>Requested by</dt>
-                <dd>{{ $requisition->requester?->full_name ?? '-' }}</dd>
-                <dt>Request date</dt>
-                <dd>{{ $requisition->request_date?->format('d M Y') ?? '-' }}</dd>
-                <dt>Budget code</dt>
-                <dd>{{ $requisition->budget_code ?? '-' }}</dd>
-                <dt>Budget line</dt>
-                <dd>{{ $requisition->budget_line ?? '-' }}</dd>
-                <dt>Unit cost</dt>
-                <dd>{{ $requisition->estimated_unit_cost !== null ? 'KES ' . number_format((float) $requisition->estimated_unit_cost, 2) : 'Awaiting prices' }}</dd>
-                <dt>Quantity</dt>
-                <dd>{{ $requisition->quantity ?? '-' }}</dd>
-                <dt>Estimated total</dt>
-                <dd>{{ $requisition->isPriced() ? 'KES ' . number_format((float) $requisition->estimated_cost, 2) : 'No estimate entered' }}</dd>
-                <dt>Justification</dt>
-                <dd>{{ $requisition->justification }}</dd>
-            </dl>
-        </article>
+        <x-procurement.show-kv-table title="Requisition details">
+            <tr><td>Requisition number</td><td>{{ $requisition->requisition_number }}</td></tr>
+            <tr><td>Requested item / service</td><td>{{ $requisition->requested_item ?? '-' }}</td></tr>
+            <tr><td>Requesting department</td><td>{{ $requisition->department?->dept_name ?? '-' }}</td></tr>
+            <tr><td>Requested by</td><td>{{ $requisition->requester?->full_name ?? '-' }}</td></tr>
+            <tr><td>Request date</td><td>{{ $requisition->request_date?->format('d M Y') ?? '-' }}</td></tr>
+            <tr><td>Budget code</td><td>{{ $requisition->budget_code ?? '-' }}</td></tr>
+            <tr><td>Budget line</td><td>{{ $requisition->budget_line ?? '-' }}</td></tr>
+            <tr><td>Unit cost</td><td>{{ $requisition->estimated_unit_cost !== null ? 'KES '.number_format((float) $requisition->estimated_unit_cost, 2) : 'Awaiting prices' }}</td></tr>
+            <tr><td>Quantity</td><td>{{ $requisition->quantity ?? '-' }}</td></tr>
+            <tr><td>Estimated total</td><td>{{ $requisition->isPriced() ? 'KES '.number_format((float) $requisition->estimated_cost, 2) : 'No estimate entered' }}</td></tr>
+            <tr><td>Justification</td><td>{{ $requisition->justification }}</td></tr>
+        </x-procurement.show-kv-table>
 
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Approval</h2>
-            <p class="tich-text">This requisition is currently at the <strong>{{ ucfirst($requisition->currentApprovalLevel()) }}</strong> approval stage.</p>
-
+        <x-procurement.show-kv-table title="Approval">
+            <tr><td>Current stage</td><td>{{ ucfirst($requisition->currentApprovalLevel()) }}</td></tr>
             @if($requisition->hod_approved_at)
-                <p class="tich-caption">HOD approved on {{ $requisition->hod_approved_at->format('d M Y H:i') }}</p>
+                <tr><td>HOD approved</td><td>{{ $requisition->hod_approved_at->format('d M Y H:i') }}</td></tr>
             @endif
             @if($requisition->finance_approved_at)
-                <p class="tich-caption">Finance approved on {{ $requisition->finance_approved_at->format('d M Y H:i') }}</p>
+                <tr><td>Finance approved</td><td>{{ $requisition->finance_approved_at->format('d M Y H:i') }}</td></tr>
             @endif
             @if($requisition->ceo_approved_at)
-                <p class="tich-caption">CEO approved on {{ $requisition->ceo_approved_at->format('d M Y H:i') }}</p>
+                <tr><td>CEO approved</td><td>{{ $requisition->ceo_approved_at->format('d M Y H:i') }}</td></tr>
             @endif
-
-            <div class="tich-mt-6">
-                <h3 class="tich-h4">Budget verification</h3>
-                <p class="tich-text {{ $budgetCheck['passed'] ? 'tich-text--success' : 'tich-text--danger' }}">
-                    {{ $budgetCheck['message'] }}
-                </p>
-                @if($budgetCheck['budget'])
-                    <p class="tich-caption">Available budget: KES {{ number_format((float) $budgetCheck['available'], 2) }}</p>
-                @endif
-            </div>
-        </article>
+            <tr>
+                <td>Budget verification</td>
+                <td><span class="{{ $budgetCheck['passed'] ? 'tich-text--success' : 'tich-text--danger' }}">{{ $budgetCheck['message'] }}</span></td>
+            </tr>
+            @if($budgetCheck['budget'])
+                <tr><td>Available budget</td><td>KES {{ number_format((float) $budgetCheck['available'], 2) }}</td></tr>
+            @endif
+        </x-procurement.show-kv-table>
     </div>
 
     @if(is_array($requisition->line_items) && count($requisition->line_items) > 0)
@@ -150,45 +125,50 @@
     @endif
 
     @if($requisition->attachments && count($requisition->attachments) > 0)
-        <article class="tich-card tich-mt-6">
-            <h2 class="tich-h3" style="margin-top:0;">Attachments</h2>
-            <ul class="tich-list">
-                @foreach($requisition->attachments as $attachment)
-                    <li>
-                        <a href="{{ asset('storage/' . $attachment) }}" target="_blank" class="tich-link">{{ basename($attachment) }}</a>
-                    </li>
-                @endforeach
-            </ul>
-        </article>
+        <x-procurement.show-data-table title="Attachments">
+            <table class="tich-admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">File</th>
+                        <th scope="col">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($requisition->attachments as $attachment)
+                        <tr>
+                            <td>{{ basename($attachment) }}</td>
+                            <td><a href="{{ asset('storage/'.$attachment) }}" target="_blank" class="tich-link">Open</a></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </x-procurement.show-data-table>
     @endif
 
     @if($requisition->audit_trail && count($requisition->audit_trail) > 0)
-        <article class="tich-card tich-mt-6">
-            <h2 class="tich-h3" style="margin-top:0;">Audit trail</h2>
-            <div class="tich-table-wrap">
-                <table class="tich-admin-table">
-                    <thead>
+        <x-procurement.show-data-table title="Audit trail">
+            <table class="tich-admin-table">
+                <thead>
+                    <tr>
+                        <th>Action</th>
+                        <th>Level</th>
+                        <th>Performed by</th>
+                        <th>Performed at</th>
+                        <th>Comments</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($requisition->audit_trail as $entry)
                         <tr>
-                            <th>Action</th>
-                            <th>Level</th>
-                            <th>Performed by</th>
-                            <th>Performed at</th>
-                            <th>Comments</th>
+                            <td>{{ ucfirst($entry['action'] ?? '-') }}</td>
+                            <td>{{ isset($entry['level']) ? ucfirst($entry['level']) : '-' }}</td>
+                            <td>{{ $entry['performed_by'] ?? '-' }}</td>
+                            <td>{{ $entry['performed_at'] ?? '-' }}</td>
+                            <td>{{ $entry['comments'] ?? '-' }}</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($requisition->audit_trail as $entry)
-                            <tr>
-                                <td>{{ ucfirst($entry['action'] ?? '-') }}</td>
-                                <td>{{ isset($entry['level']) ? ucfirst($entry['level']) : '-' }}</td>
-                                <td>{{ $entry['performed_by'] ?? '-' }}</td>
-                                <td>{{ $entry['performed_at'] ?? '-' }}</td>
-                                <td>{{ $entry['comments'] ?? '-' }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </article>
+                    @endforeach
+                </tbody>
+            </table>
+        </x-procurement.show-data-table>
     @endif
 @endsection

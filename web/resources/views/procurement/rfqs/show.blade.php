@@ -39,66 +39,35 @@
         </div>
     @endif
 
-    <div class="tich-grid tich-grid--4 tich-mt-6">
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Invited suppliers</p>
-            <p class="tich-stat__value">{{ $rfq->suppliers?->count() ?? 0 }}</p>
-        </article>
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Quotations received</p>
-            <p class="tich-stat__value">{{ $rfq->quotations?->count() ?? 0 }}</p>
-        </article>
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Submission deadline</p>
-            <p class="tich-stat__value">{{ $rfq->submission_deadline?->format('d M Y') ?? '-' }}</p>
-        </article>
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Approval</p>
-            <p class="tich-stat__value">{{ ucfirst(str_replace('_', ' ', $rfq->approval_status ?? 'pending')) }}</p>
-        </article>
-    </div>
+    <x-procurement.show-metrics-table :metrics="[
+        ['label' => 'Invited suppliers', 'value' => $rfq->suppliers?->count() ?? 0],
+        ['label' => 'Quotations received', 'value' => $rfq->quotations?->count() ?? 0],
+        ['label' => 'Submission deadline', 'value' => $rfq->submission_deadline?->format('d M Y') ?? '-'],
+        ['label' => 'Approval', 'value' => ucfirst(str_replace('_', ' ', $rfq->approval_status ?? 'pending'))],
+    ]" />
 
     <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">RFQ details</h2>
-            <dl class="tich-dl">
-                <dt>RFQ number</dt>
-                <dd>{{ $rfq->rfq_number }}</dd>
-                <dt>Status</dt>
-                <dd>{{ ucfirst($rfq->status ?? 'draft') }}</dd>
-                <dt>Published</dt>
-                <dd>{{ $rfq->published_at?->format('d M Y H:i') ?? '-' }}</dd>
-                <dt>Closed</dt>
-                <dd>{{ $rfq->closed_at?->format('d M Y H:i') ?? '-' }}</dd>
-                <dt>Quantity</dt>
-                <dd>{{ $rfq->quantity }}</dd>
-                <dt>Category</dt>
-                <dd>{{ $rfq->minimum_categories ? ucfirst(str_replace('_', ' ', $rfq->minimum_categories[0] ?? '-')) : '-' }}</dd>
-                <dt>Delivery timeline</dt>
-                <dd>{{ $rfq->delivery_timeline ?? '-' }}</dd>
-                <dt>Delivery location</dt>
-                <dd>{{ $rfq->delivery_location ?? '-' }}</dd>
-            </dl>
-            <h2 class="tich-h3 tich-mt-6">Item description</h2>
-            <p class="tich-text">{{ $rfq->item_description }}</p>
+        <x-procurement.show-kv-table title="RFQ details">
+            <tr><td>RFQ number</td><td>{{ $rfq->rfq_number }}</td></tr>
+            <tr><td>Status</td><td>{{ ucfirst($rfq->status ?? 'draft') }}</td></tr>
+            <tr><td>Published</td><td>{{ $rfq->published_at?->format('d M Y H:i') ?? '-' }}</td></tr>
+            <tr><td>Closed</td><td>{{ $rfq->closed_at?->format('d M Y H:i') ?? '-' }}</td></tr>
+            <tr><td>Quantity</td><td>{{ $rfq->quantity }}</td></tr>
+            <tr><td>Category</td><td>{{ $rfq->minimum_categories ? ucfirst(str_replace('_', ' ', $rfq->minimum_categories[0] ?? '-')) : '-' }}</td></tr>
+            <tr><td>Delivery timeline</td><td>{{ $rfq->delivery_timeline ?? '-' }}</td></tr>
+            <tr><td>Delivery location</td><td>{{ $rfq->delivery_location ?? '-' }}</td></tr>
+            <tr><td>Item description</td><td>{{ $rfq->item_description }}</td></tr>
             @if($rfq->specifications)
-                <h2 class="tich-h3 tich-mt-6">Specifications</h2>
-                <p class="tich-text">{{ $rfq->specifications }}</p>
+                <tr><td>Specifications</td><td>{{ $rfq->specifications }}</td></tr>
             @endif
-        </article>
+        </x-procurement.show-kv-table>
 
         @if($rfq->requisition)
-            <article class="tich-card">
-                <h2 class="tich-h3" style="margin-top:0;">Source requisition</h2>
-                <dl class="tich-dl">
-                    <dt>Requisition #</dt>
-                    <dd>{{ $rfq->requisition->requisition_number }}</dd>
-                    <dt>Estimated cost</dt>
-                    <dd>KES {{ number_format((float) $rfq->requisition->estimated_cost, 2) }}</dd>
-                    <dt>Request date</dt>
-                    <dd>{{ $rfq->requisition->request_date?->format('d M Y') ?? '-' }}</dd>
-                </dl>
-            </article>
+            <x-procurement.show-kv-table title="Source requisition">
+                <tr><td>Requisition #</td><td>{{ $rfq->requisition->requisition_number }}</td></tr>
+                <tr><td>Estimated cost</td><td>KES {{ number_format((float) $rfq->requisition->estimated_cost, 2) }}</td></tr>
+                <tr><td>Request date</td><td>{{ $rfq->requisition->request_date?->format('d M Y') ?? '-' }}</td></tr>
+            </x-procurement.show-kv-table>
         @endif
     </div>
 
@@ -133,10 +102,8 @@
         </article>
     @endif
 
-    <article class="tich-card tich-mt-6">
-        <h2 class="tich-h3" style="margin-top:0;">Invited suppliers</h2>
-        <div class="tich-table-wrap">
-            <table class="tich-admin-table">
+    <x-procurement.show-data-table title="Invited suppliers" class="tich-mt-6">
+        <table class="tich-admin-table">
                 <thead>
                     <tr>
                         <th>Supplier</th>
@@ -162,14 +129,11 @@
                     @endforelse
                 </tbody>
             </table>
-        </div>
-    </article>
+    </x-procurement.show-data-table>
 
     @if(($rfq->status ?? 'draft') === 'closed' || ($rfq->status ?? 'draft') === 'awarded')
-        <article class="tich-card tich-mt-6">
-            <h2 class="tich-h3" style="margin-top:0;">Submitted quotations</h2>
-            <div class="tich-table-wrap">
-                <table class="tich-admin-table">
+        <x-procurement.show-data-table title="Submitted quotations" class="tich-mt-6">
+            <table class="tich-admin-table">
                     <thead>
                         <tr>
                             <th>Supplier</th>
@@ -193,16 +157,13 @@
                         @endforelse
                     </tbody>
                 </table>
-            </div>
-        </article>
+        </x-procurement.show-data-table>
     @endif
 
     @isset($compiledScores)
         @if($compiledScores)
-            <article class="tich-card tich-mt-6">
-                <h2 class="tich-h3" style="margin-top:0;">Compiled evaluation scores</h2>
-                <div class="tich-table-wrap">
-                    <table class="tich-admin-table">
+            <x-procurement.show-data-table title="Compiled evaluation scores" class="tich-mt-6">
+                <table class="tich-admin-table">
                         <thead>
                             <tr>
                                 <th>Supplier</th>
@@ -230,8 +191,7 @@
                             @endforeach
                         </tbody>
                     </table>
-                </div>
-            </article>
+            </x-procurement.show-data-table>
         @endif
     @endisset
 

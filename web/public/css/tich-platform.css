@@ -1545,6 +1545,133 @@ select.tich-select:focus {
     line-height: 1.25;
 }
 
+/* Procurement item / asset photos — no outer card; frames only on each image */
+.tich-item-media__heading {
+    margin: 0 0 0.85rem;
+}
+
+.tich-item-media__layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-start;
+}
+
+.tich-item-media__frame {
+    display: inline-flex;
+    width: auto;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--tich-neutral-border, var(--tich-border));
+    border-radius: var(--radius-md);
+    background: var(--tich-white, #fff);
+    cursor: zoom-in;
+    line-height: 0;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tich-item-media__frame:hover,
+.tich-item-media__frame:focus-visible {
+    border-color: var(--tich-blue, #1d4ed8);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    outline: none;
+}
+
+.tich-item-media__frame img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: min(100%, 16rem);
+    max-height: 13rem;
+    object-fit: contain;
+    object-position: center;
+    border-radius: calc(var(--radius-md) - 1px);
+}
+
+.tich-item-media-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+}
+
+.tich-item-media-lightbox[hidden] {
+    display: none !important;
+}
+
+.tich-item-media-lightbox__backdrop {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: rgba(15, 23, 42, 0.72);
+    cursor: pointer;
+}
+
+.tich-item-media-lightbox__panel {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
+    max-width: min(92vw, 56rem);
+    width: 100%;
+}
+
+.tich-item-media-lightbox__img {
+    display: block;
+    max-width: 100%;
+    max-height: min(72vh, 40rem);
+    width: auto;
+    height: auto;
+    margin: 0 auto;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: #0f172a;
+    object-fit: contain;
+}
+
+.tich-item-media-lightbox__close {
+    position: absolute;
+    top: -0.35rem;
+    right: -0.35rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: none;
+    border-radius: 50%;
+    background: var(--tich-white, #fff);
+    color: var(--tich-text, #0f172a);
+    font-size: 1.35rem;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.tich-item-media-lightbox__nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem 1rem;
+}
+
+.tich-item-media-lightbox__counter {
+    font-size: 0.875rem;
+    color: #f8fafc;
+    min-width: 4rem;
+    text-align: center;
+}
+
+[data-theme="dark"] .tich-item-media__frame {
+    background: var(--tich-surface, #1e293b);
+}
+
 .tich-staff-table-avatar {
     width: 2.5rem;
     height: 2.5rem;

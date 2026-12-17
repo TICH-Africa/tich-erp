@@ -21,38 +21,36 @@
     </x-page-toolbar>
 
     <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Verification</h2>
-            <dl class="tich-dl">
-                <dt>Asset</dt>
-                <dd>
+        <x-procurement.show-kv-table title="Verification">
+            <tr>
+                <td>Asset</td>
+                <td>
                     @if ($record->asset)
                         <a href="{{ route('procurement.assets.show', $record->asset) }}" class="tich-link">{{ $record->asset->asset_name }}</a>
                     @else
                         <span class="tich-caption">Asset missing (id {{ $record->asset_id ?? '-' }})</span>
                     @endif
-                </dd>
-                <dt>Auditor</dt><dd>{{ $record->auditor?->fullName() ?? '-' }}</dd>
-                <dt>Status</dt><dd>{{ $record->verification_status }}</dd>
-                <dt>Condition</dt><dd>{{ $record->condition }}</dd>
-                <dt>Location verified</dt><dd>{{ $record->location_verified ? 'Yes' : 'No' }}</dd>
-                <dt>Custodian verified</dt><dd>{{ $record->custodian_verified ? 'Yes' : 'No' }}</dd>
-                <dt>Submitted</dt><dd>{{ $record->submitted_at?->format('d M Y') ?? '-' }}</dd>
-                <dt>Notes</dt><dd>{{ $record->notes ?? '-' }}</dd>
-            </dl>
-        </article>
+                </td>
+            </tr>
+            <tr><td>Auditor</td><td>{{ $record->auditor?->fullName() ?? '-' }}</td></tr>
+            <tr><td>Status</td><td>{{ $record->verification_status }}</td></tr>
+            <tr><td>Condition</td><td>{{ $record->condition }}</td></tr>
+            <tr><td>Location verified</td><td>{{ $record->location_verified ? 'Yes' : 'No' }}</td></tr>
+            <tr><td>Custodian verified</td><td>{{ $record->custodian_verified ? 'Yes' : 'No' }}</td></tr>
+            <tr><td>Submitted</td><td>{{ $record->submitted_at?->format('d M Y') ?? '-' }}</td></tr>
+            <tr><td>Notes</td><td>{{ $record->notes ?? '-' }}</td></tr>
+        </x-procurement.show-kv-table>
 
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Review</h2>
-            @if($record->status === 'reviewed')
-                <dl class="tich-dl">
-                    <dt>Reviewed by</dt><dd>{{ $record->reviewer?->fullName() ?? '-' }}</dd>
-                    <dt>Reviewed</dt><dd>{{ $record->reviewed_at?->format('d M Y') ?? '-' }}</dd>
-                    <dt>Notes</dt><dd>{{ $record->review_notes ?? '-' }}</dd>
-                </dl>
-            @else
-                <p class="tich-text">Pending finance/procurement review.</p>
-            @endif
-        </article>
+        @if($record->status === 'reviewed')
+            <x-procurement.show-kv-table title="Review">
+                <tr><td>Reviewed by</td><td>{{ $record->reviewer?->fullName() ?? '-' }}</td></tr>
+                <tr><td>Reviewed</td><td>{{ $record->reviewed_at?->format('d M Y') ?? '-' }}</td></tr>
+                <tr><td>Notes</td><td>{{ $record->review_notes ?? '-' }}</td></tr>
+            </x-procurement.show-kv-table>
+        @else
+            <x-procurement.show-kv-table title="Review">
+                <tr><td>Status</td><td>Pending finance/procurement review.</td></tr>
+            </x-procurement.show-kv-table>
+        @endif
     </div>
 @endsection

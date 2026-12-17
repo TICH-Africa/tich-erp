@@ -36,82 +36,42 @@
         </div>
     @endif
 
-    <div class="tich-grid tich-grid--4 tich-mt-6">
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Performance score</p>
-            <p class="tich-stat__value">{{ number_format((float) $supplier->performance_score, 2) }}</p>
-        </article>
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Risk rating</p>
-            <p class="tich-stat__value">{{ ucfirst($supplier->risk_rating ?? 'medium') }}</p>
-        </article>
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Compliance</p>
-            <p class="tich-stat__value">{{ ucfirst(str_replace('_', ' ', $supplier->compliance_status)) }}</p>
-        </article>
-        <article class="tich-card tich-stat">
-            <p class="tich-caption">Status</p>
-            <p class="tich-stat__value">
-                @if($supplier->isBlacklisted())
-                    Blacklisted
-                @elseif($supplier->isActive())
-                    Active
-                @else
-                    Inactive
-                @endif
-            </p>
-        </article>
-    </div>
+    <x-procurement.show-metrics-table :metrics="[
+        ['label' => 'Performance score', 'value' => number_format((float) $supplier->performance_score, 2)],
+        ['label' => 'Risk rating', 'value' => ucfirst($supplier->risk_rating ?? 'medium')],
+        ['label' => 'Compliance', 'value' => ucfirst(str_replace('_', ' ', $supplier->compliance_status))],
+        ['label' => 'Status', 'value' => $supplier->isBlacklisted() ? 'Blacklisted' : ($supplier->isActive() ? 'Active' : 'Inactive')],
+    ]" />
 
     <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Business details</h2>
-            <dl class="tich-dl">
-                <dt>Supplier code</dt>
-                <dd>{{ $supplier->supplier_code }}</dd>
-                <dt>Company name</dt>
-                <dd>{{ $supplier->supplier_name }}</dd>
-                <dt>Registration number</dt>
-                <dd>{{ $supplier->registration_number ?? '-' }}</dd>
-                <dt>Contact person</dt>
-                <dd>{{ $supplier->contact_person ?? '-' }}</dd>
-                <dt>Email</dt>
-                <dd>{{ $supplier->email }}</dd>
-                <dt>Phone</dt>
-                <dd>{{ $supplier->phone }}</dd>
-                <dt>Postal address</dt>
-                <dd>{{ $supplier->postal_address ?? '-' }}</dd>
-                <dt>Physical address</dt>
-                <dd>{{ $supplier->physical_address ?? '-' }}</dd>
-                <dt>KRA PIN</dt>
-                <dd>{{ $supplier->kra_pin ?? '-' }}</dd>
-                <dt>Category</dt>
-                <dd>{{ ucfirst($supplier->supplier_category ?? '-') }}
-                    @if($supplier->sub_category)
-                        ({{ $supplier->sub_category }})
-                    @endif
-                </dd>
-                <dt>Staff count</dt>
-                <dd>{{ $supplier->staff_count ?? '-' }}</dd>
-                <dt>Notes</dt>
-                <dd>{{ $supplier->notes ?? '-' }}</dd>
-            </dl>
-        </article>
+        <x-procurement.show-kv-table title="Business details">
+            <tr><td>Supplier code</td><td>{{ $supplier->supplier_code }}</td></tr>
+            <tr><td>Company name</td><td>{{ $supplier->supplier_name }}</td></tr>
+            <tr><td>Registration number</td><td>{{ $supplier->registration_number ?? '-' }}</td></tr>
+            <tr><td>Contact person</td><td>{{ $supplier->contact_person ?? '-' }}</td></tr>
+            <tr><td>Email</td><td>{{ $supplier->email }}</td></tr>
+            <tr><td>Phone</td><td>{{ $supplier->phone }}</td></tr>
+            <tr><td>Postal address</td><td>{{ $supplier->postal_address ?? '-' }}</td></tr>
+            <tr><td>Physical address</td><td>{{ $supplier->physical_address ?? '-' }}</td></tr>
+            <tr><td>KRA PIN</td><td>{{ $supplier->kra_pin ?? '-' }}</td></tr>
+            <tr>
+                <td>Category</td>
+                <td>{{ ucfirst($supplier->supplier_category ?? '-') }}@if($supplier->sub_category) ({{ $supplier->sub_category }})@endif</td>
+            </tr>
+            <tr><td>Staff count</td><td>{{ $supplier->staff_count ?? '-' }}</td></tr>
+            <tr><td>Notes</td><td>{{ $supplier->notes ?? '-' }}</td></tr>
+        </x-procurement.show-kv-table>
 
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Bank details</h2>
-            <dl class="tich-dl">
-                <dt>Bank</dt>
-                <dd>{{ $supplier->bank_name ?? '-' }}</dd>
-                <dt>Account name</dt>
-                <dd>{{ $supplier->bank_account_name ?? '-' }}</dd>
-                <dt>Account number</dt>
-                <dd>{{ $supplier->bank_account_number ?? '-' }}</dd>
-                <dt>Branch</dt>
-                <dd>{{ $supplier->bank_branch ?? '-' }}</dd>
-            </dl>
+        <div>
+            <x-procurement.show-kv-table title="Bank details">
+                <tr><td>Bank</td><td>{{ $supplier->bank_name ?? '-' }}</td></tr>
+                <tr><td>Account name</td><td>{{ $supplier->bank_account_name ?? '-' }}</td></tr>
+                <tr><td>Account number</td><td>{{ $supplier->bank_account_number ?? '-' }}</td></tr>
+                <tr><td>Branch</td><td>{{ $supplier->bank_branch ?? '-' }}</td></tr>
+            </x-procurement.show-kv-table>
 
-            <h2 class="tich-h3 tich-mt-6">Verification</h2>
+            <article class="tich-card tich-mt-6">
+            <h2 class="tich-h3" style="margin-top:0;">Verification</h2>
             <form method="POST" action="{{ route('procurement.suppliers.verify', $supplier) }}" class="tich-form-stack tich-mt-4">
                 @csrf
                 <div class="tich-grid tich-grid--2" style="gap:1rem;">
@@ -150,80 +110,83 @@
                 </div>
                 <button type="submit" class="tich-btn tich-btn-primary tich-mt-2">Save verification</button>
             </form>
-        </article>
+            </article>
+        </div>
     </div>
 
     <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Compliance documents</h2>
-            <dl class="tich-dl">
-                <dt>Compliance certificate</dt>
-                <dd>
+        <x-procurement.show-kv-table title="Compliance documents">
+            <tr>
+                <td>Compliance certificate</td>
+                <td>
                     @if ($supplier->compliance_doc_path)
-                        <a href="{{ asset('storage/'.$supplier->compliance_doc_path) }}" class="tich-btn tich-btn-secondary" target="_blank" rel="noopener noreferrer">View</a>
+                        <a href="{{ asset('storage/'.$supplier->compliance_doc_path) }}" class="tich-link" target="_blank" rel="noopener noreferrer">View</a>
                     @else
                         -
                     @endif
-                </dd>
-                <dt>PIN certificate</dt>
-                <dd>
+                </td>
+            </tr>
+            <tr>
+                <td>PIN certificate</td>
+                <td>
                     @if ($supplier->pin_certificate_path)
-                        <a href="{{ asset('storage/'.$supplier->pin_certificate_path) }}" class="tich-btn tich-btn-secondary" target="_blank" rel="noopener noreferrer">View</a>
+                        <a href="{{ asset('storage/'.$supplier->pin_certificate_path) }}" class="tich-link" target="_blank" rel="noopener noreferrer">View</a>
                     @else
                         -
                     @endif
-                </dd>
-                <dt>CR12</dt>
-                <dd>
+                </td>
+            </tr>
+            <tr>
+                <td>CR12</td>
+                <td>
                     @if ($supplier->cr12_path)
-                        <a href="{{ asset('storage/'.$supplier->cr12_path) }}" class="tich-btn tich-btn-secondary" target="_blank" rel="noopener noreferrer">View</a>
+                        <a href="{{ asset('storage/'.$supplier->cr12_path) }}" class="tich-link" target="_blank" rel="noopener noreferrer">View</a>
                     @else
                         -
                     @endif
-                </dd>
-                <dt>Audited financial statements</dt>
-                <dd>
+                </td>
+            </tr>
+            <tr>
+                <td>Audited financial statements</td>
+                <td>
                     @if ($supplier->audited_financial_statements_path)
-                        <a href="{{ asset('storage/'.$supplier->audited_financial_statements_path) }}" class="tich-btn tich-btn-secondary" target="_blank" rel="noopener noreferrer">View</a>
+                        <a href="{{ asset('storage/'.$supplier->audited_financial_statements_path) }}" class="tich-link" target="_blank" rel="noopener noreferrer">View</a>
                     @else
                         -
                     @endif
-                </dd>
-            </dl>
-        </article>
+                </td>
+            </tr>
+        </x-procurement.show-kv-table>
 
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Performance history</h2>
-            @if($supplier->past_contracts && count($supplier->past_contracts) > 0)
-                <div class="tich-table-wrap">
-                    <table class="tich-admin-table">
-                        <thead>
+        @if($supplier->past_contracts && count($supplier->past_contracts) > 0)
+            <x-procurement.show-data-table title="Performance history">
+                <table class="tich-admin-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($supplier->past_contracts as $entry)
                             <tr>
-                                <th>Date</th>
-                                <th>Score</th>
+                                <td>{{ $entry['updated_at'] ?? '-' }}</td>
+                                <td>{{ $entry['score'] ?? '-' }}</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($supplier->past_contracts as $entry)
-                                <tr>
-                                    <td>{{ $entry['updated_at'] ?? '-' }}</td>
-                                    <td>{{ $entry['score'] ?? '-' }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @else
-                <p class="tich-text">No performance evaluations yet.</p>
-            @endif
-        </article>
+                        @endforeach
+                    </tbody>
+                </table>
+            </x-procurement.show-data-table>
+        @else
+            <x-procurement.show-kv-table title="Performance history">
+                <tr><td>Evaluations</td><td>No performance evaluations yet.</td></tr>
+            </x-procurement.show-kv-table>
+        @endif
     </div>
 
     @if($supplier->rfqs->isNotEmpty())
-        <article class="tich-card tich-mt-6">
-            <h2 class="tich-h3" style="margin-top:0;">Awarded RFQs</h2>
-            <div class="tich-table-wrap">
-                <table class="tich-admin-table">
+        <x-procurement.show-data-table title="Awarded RFQs" class="tich-mt-6">
+            <table class="tich-admin-table">
                     <thead>
                         <tr>
                             <th>RFQ #</th>
@@ -245,7 +208,6 @@
                         @endforelse
                     </tbody>
                 </table>
-            </div>
-        </article>
+        </x-procurement.show-data-table>
     @endif
 @endsection

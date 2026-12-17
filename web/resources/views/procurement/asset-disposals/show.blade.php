@@ -19,33 +19,29 @@
     </x-page-toolbar>
 
     <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Request</h2>
-            <dl class="tich-dl">
-                <dt>Asset</dt>
-                <dd>
+        <x-procurement.show-kv-table title="Request">
+            <tr>
+                <td>Asset</td>
+                <td>
                     @if ($record->asset)
                         <a href="{{ route('procurement.assets.show', $record->asset) }}" class="tich-link">{{ $record->asset->asset_name }}</a>
                     @else
                         <span class="tich-caption">Asset missing (id {{ $record->asset_id ?? '-' }})</span>
                     @endif
-                </dd>
-                <dt>Type</dt><dd>{{ $record->disposal_type }}</dd>
-                <dt>Value</dt><dd>KES {{ number_format((float) $record->disposed_value, 2) }}</dd>
-                <dt>Reason</dt><dd>{{ $record->reason }}</dd>
-                <dt>Requested by</dt><dd>{{ $record->requestedBy?->fullName() ?? '-' }}</dd>
-                <dt>Approval</dt><dd>{{ ucfirst($record->approval_status) }}</dd>
-                <dt>Status</dt><dd>{{ ucfirst($record->status) }}</dd>
-            </dl>
-        </article>
+                </td>
+            </tr>
+            <tr><td>Type</td><td>{{ $record->disposal_type }}</td></tr>
+            <tr><td>Value</td><td>KES {{ number_format((float) $record->disposed_value, 2) }}</td></tr>
+            <tr><td>Reason</td><td>{{ $record->reason }}</td></tr>
+            <tr><td>Requested by</td><td>{{ $record->requestedBy?->fullName() ?? '-' }}</td></tr>
+            <tr><td>Approval</td><td>{{ ucfirst($record->approval_status) }}</td></tr>
+            <tr><td>Status</td><td>{{ ucfirst($record->status) }}</td></tr>
+        </x-procurement.show-kv-table>
 
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Details</h2>
-            <dl class="tich-dl">
-                <dt>Disposal date</dt><dd>{{ $record->disposal_date?->format('d M Y') ?? '-' }}</dd>
-                <dt>Details</dt><dd>{{ $record->disposal_details ?? '-' }}</dd>
-                <dt>Approved by</dt><dd>{{ $record->approvedBy?->fullName() ?? '-' }}</dd>
-            </dl>
-        </article>
+        <x-procurement.show-kv-table title="Details">
+            <tr><td>Disposal date</td><td>{{ $record->disposal_date?->format('d M Y') ?? '-' }}</td></tr>
+            <tr><td>Details</td><td>{{ $record->disposal_details ?? '-' }}</td></tr>
+            <tr><td>Approved by</td><td>{{ $record->approvedBy?->fullName() ?? '-' }}</td></tr>
+        </x-procurement.show-kv-table>
     </div>
 @endsection

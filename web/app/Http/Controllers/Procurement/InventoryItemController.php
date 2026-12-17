@@ -76,7 +76,7 @@ class InventoryItemController extends Controller
 
     public function show(InventoryItem $item): View
     {
-        $item->load(['supplier', 'transactions', 'alerts']);
+        $item->load(['supplier', 'transactions.recordedBy', 'alerts']);
 
         return view('procurement.inventory.show', compact('item'));
     }

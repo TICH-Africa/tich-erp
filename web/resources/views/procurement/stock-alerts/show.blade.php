@@ -9,41 +9,37 @@
         </x-slot:actions>
     </x-page-toolbar>
 
-    <div class="tich-grid tich-grid--4 tich-mt-6">
-        <article class="tich-card tich-stat"><p class="tich-caption">Current stock</p><p class="tich-stat__value">{{ $alert->current_stock }}</p></article>
-        <article class="tich-card tich-stat"><p class="tich-caption">Reorder level</p><p class="tich-stat__value">{{ $alert->reorder_level }}</p></article>
-        <article class="tich-card tich-stat"><p class="tich-caption">Recommended</p><p class="tich-stat__value">{{ $alert->recommended_quantity }}</p></article>
-        <article class="tich-card tich-stat"><p class="tich-caption">Status</p><p class="tich-stat__value">{{ ucfirst($alert->status) }}</p></article>
-    </div>
+    <x-procurement.show-metrics-table :metrics="[
+        ['label' => 'Current stock', 'value' => $alert->current_stock],
+        ['label' => 'Reorder level', 'value' => $alert->reorder_level],
+        ['label' => 'Recommended', 'value' => $alert->recommended_quantity],
+        ['label' => 'Status', 'value' => ucfirst($alert->status)],
+    ]" />
 
     <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Item</h2>
-            <dl class="tich-dl">
-                <dt>Name</dt><dd>{{ $alert->inventoryItem?->item_name ?? '-' }}</dd>
-                <dt>Category</dt><dd>{{ $alert->inventoryItem?->category ?? '-' }}</dd>
-                <dt>Unit</dt><dd>{{ $alert->inventoryItem?->unit_of_measure ?? '-' }}</dd>
-                <dt>Supplier</dt><dd>{{ $alert->inventoryItem?->supplier?->supplier_name ?? '-' }}</dd>
-                <dt>Location</dt><dd>{{ $alert->inventoryItem?->store_location ?? '-' }}</dd>
-            </dl>
-        </article>
+        <x-procurement.show-kv-table title="Item">
+            <tr><td>Name</td><td>{{ $alert->inventoryItem?->item_name ?? '-' }}</td></tr>
+            <tr><td>Category</td><td>{{ $alert->inventoryItem?->category ?? '-' }}</td></tr>
+            <tr><td>Unit</td><td>{{ $alert->inventoryItem?->unit_of_measure ?? '-' }}</td></tr>
+            <tr><td>Supplier</td><td>{{ $alert->inventoryItem?->supplier?->supplier_name ?? '-' }}</td></tr>
+            <tr><td>Location</td><td>{{ $alert->inventoryItem?->store_location ?? '-' }}</td></tr>
+        </x-procurement.show-kv-table>
 
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Alert</h2>
-            <dl class="tich-dl">
-                <dt>Triggered</dt><dd>{{ $alert->triggered_at?->format('d M Y H:i') ?? '-' }}</dd>
-                <dt>Channels</dt><dd>{{ $alert->channels ? implode(', ', $alert->channels) : '-' }}</dd>
-                <dt>Requisition</dt>
-                <dd>
+        <x-procurement.show-kv-table title="Alert">
+            <tr><td>Triggered</td><td>{{ $alert->triggered_at?->format('d M Y H:i') ?? '-' }}</td></tr>
+            <tr><td>Channels</td><td>{{ $alert->channels ? implode(', ', $alert->channels) : '-' }}</td></tr>
+            <tr>
+                <td>Requisition</td>
+                <td>
                     @if($alert->requisition)
                         <a href="{{ route('procurement.requisitions.show', $alert->requisition_id) }}" class="tich-link">{{ $alert->requisition->requisition_number }}</a>
                     @else
                         -
                     @endif
-                </dd>
-                <dt>Notes</dt><dd>{{ $alert->notes ?? '-' }}</dd>
-            </dl>
-        </article>
+                </td>
+            </tr>
+            <tr><td>Notes</td><td>{{ $alert->notes ?? '-' }}</td></tr>
+        </x-procurement.show-kv-table>
     </div>
 
     @if($alert->status === 'active')

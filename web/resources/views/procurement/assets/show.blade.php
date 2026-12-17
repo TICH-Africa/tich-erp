@@ -15,12 +15,12 @@
         </x-slot:actions>
     </x-page-toolbar>
 
-    <div class="tich-grid tich-grid--4 tich-mt-6">
-        <article class="tich-card tich-stat"><p class="tich-caption">Acquisition cost</p><p class="tich-stat__value">KES {{ number_format((float) $asset->acquisition_cost, 2) }}</p></article>
-        <article class="tich-card tich-stat"><p class="tich-caption">Current value</p><p class="tich-stat__value">KES {{ number_format((float) $asset->current_value, 2) }}</p></article>
-        <article class="tich-card tich-stat"><p class="tich-caption">Custodian</p><p class="tich-stat__value">{{ $asset->custodian?->first_name ?? '' }} {{ $asset->custodian?->surname ?? '' }}</p></article>
-        <article class="tich-card tich-stat"><p class="tich-caption">Status</p><p class="tich-stat__value">{{ ucfirst($asset->asset_status) }}</p></article>
-    </div>
+    <x-procurement.show-metrics-table :metrics="[
+        ['label' => 'Acquisition cost', 'value' => 'KES '.number_format((float) $asset->acquisition_cost, 2)],
+        ['label' => 'Current value', 'value' => 'KES '.number_format((float) $asset->current_value, 2)],
+        ['label' => 'Custodian', 'value' => trim(($asset->custodian?->first_name ?? '').' '.($asset->custodian?->surname ?? '')) ?: '—'],
+        ['label' => 'Status', 'value' => ucfirst($asset->asset_status)],
+    ]" />
 
     @include('procurement.partials.item-images-gallery', [
         'imagePaths' => $asset->image_paths ?? [],
@@ -28,80 +28,74 @@
     ])
 
     <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Details</h2>
-            <dl class="tich-dl">
-                <dt>Asset number</dt><dd>{{ $asset->asset_number }}</dd>
-                <dt>Serial</dt><dd>{{ $asset->serial_number ?? '-' }}</dd>
-                <dt>Tag</dt><dd>{{ $asset->tag_number ?? '-' }}</dd>
-                <dt>Category</dt><dd>{{ $asset->asset_category }}</dd>
-                <dt>Description</dt><dd>{{ $asset->description ?? '-' }}</dd>
-                <dt>Acquisition date</dt><dd>{{ $asset->acquisition_date?->format('d M Y') ?? '-' }}</dd>
-                <dt>Depreciation/yr</dt><dd>KES {{ number_format((float) $asset->depreciation_per_year, 2) }}</dd>
-                <dt>Warranty</dt><dd>{{ $asset->warranty_expiry_date?->format('d M Y') ?? '-' }}</dd>
-                <dt>Location</dt><dd>{{ $asset->location_name ?? '-' }} {{ $asset->building ? '/ ' . $asset->building : '' }} {{ $asset->room ? '/ ' . $asset->room : '' }}</dd>
-                <dt>Supplier</dt><dd>{{ $asset->supplier?->supplier_name ?? '-' }}</dd>
-                <dt>Purchase order</dt><dd>{{ $asset->purchaseOrder?->po_number ?? '-' }}</dd>
-                @if($asset->procurementRequisition)
-                <dt>Requisition</dt><dd><a href="{{ route('procurement.requisitions.show', $asset->procurementRequisition) }}" class="tich-link">{{ $asset->procurementRequisition->requisition_number }}</a></dd>
-                @endif
-            </dl>
-        </article>
+        <x-procurement.show-kv-table title="Details">
+            <tr><td>Asset number</td><td>{{ $asset->asset_number }}</td></tr>
+            <tr><td>Serial</td><td>{{ $asset->serial_number ?? '-' }}</td></tr>
+            <tr><td>Tag</td><td>{{ $asset->tag_number ?? '-' }}</td></tr>
+            <tr><td>Category</td><td>{{ $asset->asset_category }}</td></tr>
+            <tr><td>Description</td><td>{{ $asset->description ?? '-' }}</td></tr>
+            <tr><td>Acquisition date</td><td>{{ $asset->acquisition_date?->format('d M Y') ?? '-' }}</td></tr>
+            <tr><td>Depreciation/yr</td><td>KES {{ number_format((float) $asset->depreciation_per_year, 2) }}</td></tr>
+            <tr><td>Warranty</td><td>{{ $asset->warranty_expiry_date?->format('d M Y') ?? '-' }}</td></tr>
+            <tr>
+                <td>Location</td>
+                <td>{{ $asset->location_name ?? '-' }}{{ $asset->building ? ' / '.$asset->building : '' }}{{ $asset->room ? ' / '.$asset->room : '' }}</td>
+            </tr>
+            <tr><td>Supplier</td><td>{{ $asset->supplier?->supplier_name ?? '-' }}</td></tr>
+            <tr><td>Purchase order</td><td>{{ $asset->purchaseOrder?->po_number ?? '-' }}</td></tr>
+            @if($asset->procurementRequisition)
+                <tr>
+                    <td>Requisition</td>
+                    <td><a href="{{ route('procurement.requisitions.show', $asset->procurementRequisition) }}" class="tich-link">{{ $asset->procurementRequisition->requisition_number }}</a></td>
+                </tr>
+            @endif
+        </x-procurement.show-kv-table>
 
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Transfer history</h2>
-            <div class="tich-table-wrap">
-                <table class="tich-admin-table">
-                    <thead><tr><th>From</th><th>To</th><th>Type</th><th>Date</th><th>Status</th></tr></thead>
-                    <tbody>
-                        @forelse($asset->movements as $m)
-                            <tr>
-                                <td>{{ $m->from_location ?? '-' }}</td>
-                                <td>{{ $m->to_location ?? '-' }}</td>
-                                <td>{{ ucfirst($m->movement_type) }}</td>
-                                <td>{{ $m->movement_date?->format('d M Y') ?? '-' }}</td>
-                                <td>{{ ucfirst($m->status) }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="5" class="tich-table-empty">No transfers yet</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </article>
+        <x-procurement.show-data-table title="Transfer history">
+            <table class="tich-admin-table">
+                <thead><tr><th>From</th><th>To</th><th>Type</th><th>Date</th><th>Status</th></tr></thead>
+                <tbody>
+                    @forelse($asset->movements as $m)
+                        <tr>
+                            <td>{{ $m->from_location ?? '-' }}</td>
+                            <td>{{ $m->to_location ?? '-' }}</td>
+                            <td>{{ ucfirst($m->movement_type) }}</td>
+                            <td>{{ $m->movement_date?->format('d M Y') ?? '-' }}</td>
+                            <td>{{ ucfirst($m->status) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="tich-table-empty">No transfers yet</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </x-procurement.show-data-table>
     </div>
 
-    <div class="tich-grid tich-grid--2 tich-mt-6" style="gap:1.5rem;">
-        <article class="tich-card">
-            <h2 class="tich-h3" style="margin-top:0;">Linked records</h2>
-            <p class="tich-caption">Disposals</p>
-            <div class="tich-table-wrap">
-                <table class="tich-admin-table">
-                    <thead><tr><th>Type</th><th>Date</th><th>Value</th><th>Status</th></tr></thead>
-                    <tbody>
-                        @forelse($asset->disposals as $d)
-                            <tr><td>{{ $d->disposal_type }}</td><td>{{ $d->disposal_date?->format('d M Y') ?? '-' }}</td><td>KES {{ number_format((float) $d->disposed_value, 2) }}</td><td>{{ ucfirst($d->status) }}</td></tr>
-                        @empty
-                            <tr><td colspan="4" class="tich-table-empty">None</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <p class="tich-caption tich-mt-4">Audits</p>
-            <div class="tich-table-wrap">
-                <table class="tich-admin-table">
-                    <thead><tr><th>Status</th><th>Condition</th><th>Date</th></tr></thead>
-                    <tbody>
-                        @forelse($asset->audits as $a)
-                            <tr><td>{{ $a->verification_status }}</td><td>{{ $a->condition }}</td><td>{{ $a->submitted_at?->format('d M Y') ?? '-' }}</td></tr>
-                        @empty
-                            <tr><td colspan="3" class="tich-table-empty">None</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </article>
-    </div>
+    <x-procurement.show-data-table title="Disposals" class="tich-mt-6">
+        <table class="tich-admin-table">
+            <thead><tr><th>Type</th><th>Date</th><th>Value</th><th>Status</th></tr></thead>
+            <tbody>
+                @forelse($asset->disposals as $d)
+                    <tr><td>{{ $d->disposal_type }}</td><td>{{ $d->disposal_date?->format('d M Y') ?? '-' }}</td><td>KES {{ number_format((float) $d->disposed_value, 2) }}</td><td>{{ ucfirst($d->status) }}</td></tr>
+                @empty
+                    <tr><td colspan="4" class="tich-table-empty">None</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </x-procurement.show-data-table>
+
+    <x-procurement.show-data-table title="Audits" class="tich-mt-6">
+        <table class="tich-admin-table">
+            <thead><tr><th>Status</th><th>Condition</th><th>Date</th></tr></thead>
+            <tbody>
+                @forelse($asset->audits as $a)
+                    <tr><td>{{ $a->verification_status }}</td><td>{{ $a->condition }}</td><td>{{ $a->submitted_at?->format('d M Y') ?? '-' }}</td></tr>
+                @empty
+                    <tr><td colspan="3" class="tich-table-empty">None</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </x-procurement.show-data-table>
 
     <div
         id="asset-transfer-modal"
