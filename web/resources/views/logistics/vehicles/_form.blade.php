@@ -1,15 +1,68 @@
+@php
+    $plateValue = old('plate_number');
+    if ($plateValue === null && ! empty($vehicle?->plate_number)) {
+        $plateValue = \App\Support\VehiclePlateNumber::normalize($vehicle->plate_number);
+    }
+@endphp
 <div class="tich-form-group">
     <label class="tich-label" for="plate_number">Plate number</label>
-    <input type="text" name="plate_number" id="plate_number" class="tich-input" required value="{{ old('plate_number', $vehicle->plate_number ?? '') }}">
+    <input
+        type="text"
+        name="plate_number"
+        id="plate_number"
+        class="tich-input"
+        required
+        maxlength="8"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        placeholder="KAA 123A"
+        style="text-transform: uppercase;"
+        value="{{ $plateValue ?? '' }}"
+    >
 </div>
+
+@once
+    @push('scripts')
+        <script>
+            (function () {
+                const input = document.getElementById('plate_number');
+                if (!input) return;
+
+                function formatPlate(raw) {
+                    const alnum = String(raw).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+                    const prefix = alnum.slice(0, 3);
+                    const suffix = alnum.slice(3, 7);
+                    return suffix ? prefix + ' ' + suffix : prefix;
+                }
+
+                input.addEventListener('input', function () {
+                    const formatted = formatPlate(input.value);
+                    if (formatted !== input.value) {
+                        input.value = formatted;
+                        input.setSelectionRange(formatted.length, formatted.length);
+                    }
+                });
+
+                input.addEventListener('blur', function () {
+                    input.value = formatPlate(input.value);
+                });
+
+                if (input.value) {
+                    input.value = formatPlate(input.value);
+                }
+            })();
+        </script>
+    @endpush
+@endonce
 <div class="tich-form-row">
     <div class="tich-form-group">
-        <label class="tich-label" for="make">Make</label>
-        <input type="text" name="make" id="make" class="tich-input" required value="{{ old('make', $vehicle->make ?? '') }}">
+        <label class="tich-label" for="make">Make (brand)</label>
+        <input type="text" name="make" id="make" class="tich-input" required placeholder="Toyota, Nissan" value="{{ old('make', $vehicle->make ?? '') }}">
     </div>
     <div class="tich-form-group">
-        <label class="tich-label" for="model">Model</label>
-        <input type="text" name="model" id="model" class="tich-input" required value="{{ old('model', $vehicle->model ?? '') }}">
+        <label class="tich-label" for="model">Model (nameplate)</label>
+        <input type="text" name="model" id="model" class="tich-input" required placeholder="Corolla, Navara" value="{{ old('model', $vehicle->model ?? '') }}">
     </div>
 </div>
 <div class="tich-form-row">
@@ -30,14 +83,6 @@
             <option value="{{ $driver->id }}" @selected((string) old('assigned_driver_staff_id', $vehicle->assigned_driver_staff_id ?? '') === (string) $driver->id)>
                 {{ $driver->fullName() }} ({{ $driver->employee_number }})
             </option>
-        @endforeach
-    </select>
-</div>
-<div class="tich-form-group">
-    <label class="tich-label" for="status">Status</label>
-    <select name="status" id="status" class="tich-input">
-        @foreach (\App\Models\LogisticsVehicle::STATUSES as $status)
-            <option value="{{ $status }}" @selected(old('status', $vehicle->status ?? 'available') === $status)>{{ ucfirst(str_replace('_', ' ', $status)) }}</option>
         @endforeach
     </select>
 </div>

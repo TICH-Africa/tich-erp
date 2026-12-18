@@ -51,16 +51,21 @@ class LogisticsVehicleService
                 unset($data['status']);
             }
 
-            $vehicle->update([
+            $updates = [
                 'plate_number' => $data['plate_number'],
                 'make' => $data['make'],
                 'model' => $data['model'],
                 'color' => $data['color'] ?? null,
                 'year_manufactured' => $data['year_manufactured'] ?? null,
-                'status' => $data['status'] ?? $vehicle->status,
                 'assigned_driver_staff_id' => $data['assigned_driver_staff_id'] ?? null,
                 'notes' => $data['notes'] ?? null,
-            ]);
+            ];
+
+            if (array_key_exists('status', $data)) {
+                $updates['status'] = $data['status'];
+            }
+
+            $vehicle->update($updates);
 
             if ($photos !== [] || $insurance) {
                 $this->syncAttachments($vehicle, $photos, $insurance, false);
