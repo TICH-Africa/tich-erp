@@ -68,6 +68,10 @@ class RestrictEmployeeUntilWeeklyTimeLogsComplete
             return true;
         }
 
+        if (str_starts_with($routeName, 'employee.logistics.')) {
+            return true;
+        }
+
         return $routeName === 'employee.sidebar-notifications';
     }
 }

@@ -5,13 +5,13 @@
 @section('subheadline', 'Use the one-time code from your email, then choose a new password.')
 
 @section('content')
-    <div class="tich-mb-8">
+    <header class="tich-auth-page-intro">
         <h2 class="tich-h2">Reset password</h2>
-        <p class="tich-text tich-mt-2">Enter the 6-digit code from your email, then set your new password.</p>
+        <p class="tich-text tich-mt-2 tich-auth-page-intro__lede">Enter the 6-digit code from your email, then set your new password.</p>
         @if (session('password_reset_dev_otp'))
             <p class="tich-caption tich-mt-2" style="color:#b45309;">Development code: {{ session('password_reset_dev_otp') }}</p>
         @endif
-    </div>
+    </header>
 
     <form method="POST" action="{{ route('password.update') }}" data-uf="skip">
         @csrf

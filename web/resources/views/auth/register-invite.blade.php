@@ -5,14 +5,14 @@
 @section('subheadline', 'Complete your TICH ERP staff account registration.')
 
 @section('content')
-    <div class="tich-mb-8">
+    <header class="tich-auth-page-intro">
         <h2 class="tich-h2">Create your ERP account</h2>
         @if ($staff)
-            <p class="tich-text tich-mt-2">Register as <strong>{{ $staff->fullName() }}</strong> ({{ $staff->employee_number }}).</p>
+            <p class="tich-text tich-mt-2 tich-auth-page-intro__lede">Register as <strong>{{ $staff->fullName() }}</strong> ({{ $staff->employee_number }}).</p>
         @else
-            <p class="tich-text tich-mt-2">Complete registration for <strong>{{ $invitation->email }}</strong>.</p>
+            <p class="tich-text tich-mt-2 tich-auth-page-intro__lede">Complete registration for <strong>{{ $invitation->email }}</strong>.</p>
         @endif
-    </div>
+    </header>
 
     <form method="POST" action="{{ route('register.invite.store', $invitation->token) }}" data-client-context data-uf="skip">
         @csrf
@@ -52,7 +52,7 @@
             />
         </div>
 
-        <div class="uf-field" style="flex-direction: row; align-items: flex-start; gap: 0.5rem;">
+        <div class="uf-field uf-field--check tich-auth-terms">
             <input
                 type="checkbox"
                 id="terms"
@@ -61,9 +61,8 @@
                 required
                 {{ old('terms') ? 'checked' : '' }}
                 class="tich-checkbox"
-                style="margin-top: 0.2rem;"
             >
-            <label for="terms" class="tich-text" style="font-weight: 400;">
+            <label for="terms" class="tich-text">
                 I agree to the
                 <a href="{{ route('privacy') }}" class="tich-link" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
                 and
@@ -77,7 +76,7 @@
         </button>
     </form>
 
-    <p class="tich-text tich-mt-8 tich-text-center">
+    <p class="tich-text tich-auth-footer-note tich-text-center">
         Already registered?
         <a href="{{ route('login') }}" class="tich-link">Sign in</a>
     </p>

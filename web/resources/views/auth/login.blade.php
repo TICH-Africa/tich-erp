@@ -5,12 +5,12 @@
 @section('subheadline', 'Sign in to access admissions, academics, finance, and HR modules across your campus.')
 
 @section('content')
-    <div class="tich-mb-8">
+    <header class="tich-auth-page-intro">
         <h2 class="tich-h2">Sign in</h2>
-        <p class="tich-text tich-mt-2">Enter your credentials to continue to the ERP portal.</p>
-    </div>
+        <p class="tich-text tich-mt-2 tich-auth-page-intro__lede">Enter your credentials to continue to the ERP portal.</p>
+    </header>
 
-    <form method="POST" action="{{ route('login') }}" data-client-context data-uf="skip">
+    <form method="POST" action="{{ route('login') }}" id="tich-login-form" data-client-context data-uf="skip" novalidate>
         @csrf
         @include('partials.client-context-fields')
 
@@ -23,7 +23,10 @@
                 value="{{ old('login') }}"
                 required
                 autofocus
-                autocomplete="email"
+                autocomplete="username"
+                inputmode="email"
+                data-testid="auth-login-email"
+                aria-label="Email address"
                 class="{{ $errors->has('login') ? 'is-invalid' : '' }}"
                 placeholder="you@tich.ac.ke"
             >
@@ -33,15 +36,17 @@
         </div>
 
         <div class="uf-field">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.375rem;">
-                <label for="password" style="margin: 0;">Password</label>
-                <a href="{{ route('password.request') }}" class="tich-link" style="font-size: var(--text-body);">Forgot password?</a>
+            <div class="tich-auth-label-row">
+                <label for="password">Password</label>
+                <a href="{{ route('password.request') }}" class="tich-link tich-auth-label-row__action">Forgot password?</a>
             </div>
             <x-password-input
                 id="password"
                 name="password"
                 placeholder="Enter your password"
                 autocomplete="current-password"
+                data-testid="auth-login-password"
+                aria-label="Password"
                 :has-error="$errors->has('password')"
             />
             @error('password')
@@ -61,12 +66,12 @@
             <label for="remember">Keep me signed in on this device</label>
         </div>
 
-        <button type="submit" class="tich-btn tich-btn-primary tich-btn-block">
+        <button type="submit" class="tich-btn tich-btn-primary tich-btn-block" data-busy-label="Signing in…" data-testid="auth-login-submit">
             Sign in
         </button>
     </form>
 
-    <p class="tich-text tich-mt-8 tich-text-center">
+    <p class="tich-text tich-auth-footer-note tich-text-center">
         Staff access is by invitation only. Contact ICT or HR if you need an ERP account.
     </p>
 @endsection

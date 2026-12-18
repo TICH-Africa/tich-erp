@@ -88,6 +88,9 @@
         if (form.method && form.method.toLowerCase() === 'get') {
             return;
         }
+        if (form.id === 'tich-login-form') {
+            return;
+        }
         if (form.hasAttribute('data-allow-resubmit')) {
             return;
         }

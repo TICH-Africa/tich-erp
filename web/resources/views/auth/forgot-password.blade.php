@@ -5,10 +5,10 @@
 @section('subheadline', 'Enter the email linked to your account and we will send a one-time reset code.')
 
 @section('content')
-    <div class="tich-mb-8">
+    <header class="tich-auth-page-intro">
         <h2 class="tich-h2">Forgot password</h2>
-        <p class="tich-text tich-mt-2">We'll email a 6-digit reset code so you can set a new password.</p>
-    </div>
+        <p class="tich-text tich-mt-2 tich-auth-page-intro__lede">We'll email a 6-digit reset code so you can set a new password.</p>
+    </header>
 
     <form method="POST" action="{{ route('password.email') }}" data-uf="skip">
         @csrf
@@ -36,7 +36,7 @@
         </button>
     </form>
 
-    <p class="tich-text tich-mt-8 tich-text-center">
+    <p class="tich-text tich-auth-footer-note tich-text-center">
         Remember your password?
         <a href="{{ route('login') }}" class="tich-link">Back to sign in</a>
     </p>

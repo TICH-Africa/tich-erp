@@ -15,7 +15,9 @@
         @if($required) required @endif
         autocomplete="{{ $autocomplete }}"
         placeholder="{{ $placeholder }}"
-        {{ $attributes->merge(['class' => 'tich-input tich-password-field__input' . ($hasError ? ' tich-input--error' : '')]) }}
+        {{ $attributes->merge([
+            'class' => 'tich-input tich-password-field__input' . ($hasError ? ' tich-input--error' : ''),
+        ]) }}
     >
     <button
         type="button"
