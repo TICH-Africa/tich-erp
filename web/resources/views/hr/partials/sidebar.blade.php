@@ -48,6 +48,7 @@
             'active' => request()->routeIs('hr.contracts.*'),
             'badgeKey' => 'contracts',
         ])
+        @include('partials.navigation.sidebar-logistics-links')
         @include('partials.navigation.department-budgeting-link', ['module' => 'hr'])
         @include('partials.navigation.department-technical-plan-link', ['module' => 'hr'])
         @include('partials.navigation.department-finance-policy-sign-link', ['module' => 'hr'])

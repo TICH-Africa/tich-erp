@@ -23,6 +23,7 @@
         @unless ($mustCompleteProfile ?? false)
             @include('partials.navigation.sidebar-link', ['href' => route('employee.dashboard'), 'label' => 'My profile', 'icon' => 'user', 'active' => request()->routeIs('employee.dashboard')])
             @include('partials.navigation.department-me-reports-link', ['module' => 'employee'])
+            @include('partials.navigation.sidebar-logistics-links')
             @include('partials.navigation.sidebar-link', [
                 'href' => route('employee.leave.index'),
                 'label' => 'Apply for leave',
@@ -105,6 +106,7 @@
                     auth()->user()->hasPermission('research.read') => route('research.dashboard'),
                     auth()->user()->hasPermission('qa.read') => route('qa.dashboard'),
                     auth()->user()->hasPermission('procurement.read') => route('procurement.dashboard'),
+                    auth()->user()->hasPermission('logistics.read') => route('logistics.dashboard'),
                     default => route('dashboard'),
                 };
             @endphp

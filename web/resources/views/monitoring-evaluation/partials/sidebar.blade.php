@@ -8,6 +8,7 @@
             @include('partials.navigation.sidebar-link', ['href' => route('monitoring_evaluation.plans.index'), 'label' => 'Technical plans', 'icon' => 'layers', 'active' => request()->routeIs('monitoring_evaluation.plans.*'), 'badgeKey' => 'plans'])
             @include('partials.navigation.sidebar-link', ['href' => route('monitoring_evaluation.dashboard').'#quarterly-workspace', 'label' => 'Quarterly reports', 'icon' => 'file-text', 'active' => request()->routeIs('monitoring_evaluation.reports.*') || request()->routeIs('monitoring_evaluation.dashboard'), 'badgeKey' => 'reports'])
             @include('partials.navigation.sidebar-link', ['href' => route('monitoring_evaluation.pime.index'), 'label' => 'PIME workspace', 'icon' => 'bar-chart', 'active' => request()->routeIs('monitoring_evaluation.pime.*')])
+            @include('partials.navigation.sidebar-logistics-links')
             @include('partials.navigation.department-budgeting-link', ['module' => 'monitoring_evaluation'])
             @include('partials.navigation.department-technical-plan-link', ['module' => 'monitoring_evaluation'])
         @endcan

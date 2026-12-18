@@ -350,3 +350,12 @@ Route::middleware(['auth:sanctum', 'mobile.verified', 'permission:procurement.re
 
     Route::get('/payment-verification', [\App\Http\Controllers\Api\Procurement\mobile\PaymentVerificationController::class, 'index']);
 });
+
+Route::middleware(['auth:sanctum', 'mobile.verified', 'permission:logistics.read'])->prefix('logistics')->group(function () {
+    Route::get('/dashboard', \App\Http\Controllers\Api\Logistics\mobile\DashboardController::class);
+    Route::get('/sidebar-notifications', \App\Http\Controllers\Api\Logistics\mobile\SidebarNotificationsController::class);
+    Route::get('/trip-requests', [\App\Http\Controllers\Api\Logistics\mobile\TripRequestsController::class, 'index']);
+    Route::get('/trip-requests/{tripRequest}', [\App\Http\Controllers\Api\Logistics\mobile\TripRequestsController::class, 'show']);
+    Route::post('/trip-requests/{tripRequest}/driver-approve', [\App\Http\Controllers\Api\Logistics\mobile\TripRequestsController::class, 'driverApprove']);
+    Route::post('/trip-requests/{tripRequest}/complete', [\App\Http\Controllers\Api\Logistics\mobile\TripRequestsController::class, 'complete']);
+});

@@ -10,6 +10,7 @@
             'icon' => 'dashboard',
             'active' => request()->routeIs('administration.dashboard'),
         ])
+        @include('partials.navigation.sidebar-logistics-links')
         @include('partials.navigation.department-budgeting-link', ['module' => 'administration'])
         @include('partials.navigation.department-technical-plan-link', ['module' => 'administration'])
         @include('partials.navigation.department-finance-policy-sign-link', ['module' => 'administration'])

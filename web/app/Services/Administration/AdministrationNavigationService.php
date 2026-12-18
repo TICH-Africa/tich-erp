@@ -89,6 +89,15 @@ class AdministrationNavigationService
                 ],
             ],
             [
+                'label' => 'Logistics',
+                'icon' => 'package',
+                'open' => request()->routeIs('administration.logistics.*'),
+                'active' => request()->routeIs('administration.logistics.*'),
+                'items' => [
+                    $this->item('Vehicle trip requests', 'clipboard-list', route('administration.logistics.trip-requests.index'), request()->routeIs('administration.logistics.trip-requests.*'), 'trip-requests'),
+                ],
+            ],
+            [
                 'label' => 'Financial Aid',
                 'icon' => 'heart-hand',
                 'open' => request()->routeIs('administration.financial-aid.*'),

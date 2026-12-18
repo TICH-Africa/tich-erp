@@ -5,6 +5,7 @@ import '../../data/tich_api_scope.dart';
 import '../../models/auth_user.dart';
 import '../../theme/tich_theme.dart';
 import '../shell/portal_shell.dart';
+import '../shell/logistics_portal_shell.dart';
 import '../shell/procurement_portal_shell.dart';
 import '../shell/staff_portal_shell.dart';
 import '../shell/tich_logout.dart';
@@ -49,7 +50,24 @@ class PortalChooserPage extends StatelessWidget {
               onTap: () => tichOpenPortalRoot(user, const PortalShell()),
             ),
           if (user.canAccessEmployeePortal &&
-              (user.canAccessStaffPortal || user.canAccessProcurementPortal))
+              (user.canAccessStaffPortal ||
+                  user.canAccessProcurementPortal ||
+                  user.canAccessLogisticsPortal))
+            const SizedBox(height: 12),
+          if (user.canAccessLogisticsPortal)
+            _PortalCard(
+              title: 'Logistics Portal',
+              description:
+                  'Fleet status, driver trip queue, and trip completion.',
+              icon: Icons.local_shipping_outlined,
+              color: TichColors.blueStrong,
+              onTap: () =>
+                  tichOpenPortalRoot(user, const LogisticsPortalShell()),
+            ),
+          if (user.canAccessLogisticsPortal &&
+              (user.canAccessEmployeePortal ||
+                  user.canAccessStaffPortal ||
+                  user.canAccessProcurementPortal))
             const SizedBox(height: 12),
           if (user.canAccessProcurementPortal)
             _PortalCard(

@@ -104,6 +104,10 @@ return [
             'manage_matching',
             'manage_discrepancies',
         ],
+        'logistics' => [
+            'manage_fleet',
+            'manage_trips',
+        ],
         'research' => [
             'manage_projects',
             'manage_grants',

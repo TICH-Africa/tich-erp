@@ -49,5 +49,6 @@
                 @endif
             @endif
         @endforeach
+        @include('partials.navigation.sidebar-logistics-links')
     </nav>
 </aside>

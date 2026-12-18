@@ -580,6 +580,7 @@ class AuthService
         $canEmployee = ! $isStudent && (bool) $this->staffPortalStaffId($user);
         $canStaff = ! $isStudent && $this->isTeachingStaff($user);
         $canProcurement = ! $isStudent && $this->rbacService->hasPermission($user, 'procurement.read');
+        $canLogistics = ! $isStudent && $this->rbacService->hasPermission($user, 'logistics.read');
 
         return [
             'id' => $user->id,
@@ -592,6 +593,7 @@ class AuthService
             'can_access_employee_portal' => $canEmployee,
             'can_access_staff_portal' => $canStaff,
             'can_access_procurement_portal' => $canProcurement,
+            'can_access_logistics_portal' => $canLogistics,
         ];
     }
 

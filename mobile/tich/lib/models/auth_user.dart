@@ -13,6 +13,7 @@ class AuthUser extends Equatable {
     this.canAccessEmployeePortal = false,
     this.canAccessStaffPortal = false,
     this.canAccessProcurementPortal = false,
+    this.canAccessLogisticsPortal = false,
   });
 
   final int id;
@@ -26,6 +27,7 @@ class AuthUser extends Equatable {
   final bool canAccessEmployeePortal;
   final bool canAccessStaffPortal;
   final bool canAccessProcurementPortal;
+  final bool canAccessLogisticsPortal;
 
   bool get isStudent =>
       userType.toLowerCase() == 'student' || studentId != null;
@@ -46,6 +48,7 @@ class AuthUser extends Equatable {
     if (canAccessEmployeePortal) n++;
     if (canAccessStaffPortal) n++;
     if (canAccessProcurementPortal) n++;
+    if (canAccessLogisticsPortal) n++;
     return n;
   }
 
@@ -86,6 +89,7 @@ class AuthUser extends Equatable {
     final canStaff = json['can_access_staff_portal'] == true || isTeaching;
     final canProcurement =
         json['can_access_procurement_portal'] == true;
+    final canLogistics = json['can_access_logistics_portal'] == true;
 
     return AuthUser(
       id: (json['id'] as num).toInt(),
@@ -100,6 +104,8 @@ class AuthUser extends Equatable {
       canAccessStaffPortal: canStaff && json['user_type'] != 'student',
       canAccessProcurementPortal:
           canProcurement && json['user_type'] != 'student',
+      canAccessLogisticsPortal:
+          canLogistics && json['user_type'] != 'student',
     );
   }
 
@@ -116,5 +122,6 @@ class AuthUser extends Equatable {
         canAccessEmployeePortal,
         canAccessStaffPortal,
         canAccessProcurementPortal,
+        canAccessLogisticsPortal,
       ];
 }

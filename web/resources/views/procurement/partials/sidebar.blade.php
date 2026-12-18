@@ -84,6 +84,7 @@
             'active' => request()->routeIs('procurement.payment-verification.*'),
             'badgeKey' => 'procurement.payments.pending',
         ])
+        @include('partials.navigation.sidebar-logistics-links')
         @include('partials.navigation.department-budgeting-link', ['module' => 'procurement'])
         @include('partials.navigation.department-technical-plan-link', ['module' => 'procurement'])
         @include('partials.navigation.department-finance-policy-sign-link', ['module' => 'procurement'])

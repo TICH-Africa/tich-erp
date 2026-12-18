@@ -8,6 +8,7 @@
             @include('partials.navigation.sidebar-link', ['href' => route('qa.course-evaluations.index'), 'label' => 'Course evaluations', 'icon' => 'clipboard-check', 'active' => request()->routeIs('qa.course-evaluations.*')])
             @include('partials.navigation.sidebar-link', ['href' => route('qa.lesson-plans.index'), 'label' => 'Lesson plans', 'icon' => 'notebook', 'active' => request()->routeIs('qa.lesson-plans.*')])
             @include('partials.navigation.sidebar-link', ['href' => route('qa.workplans.index'), 'label' => 'Workplans', 'icon' => 'clipboard-list', 'active' => request()->routeIs('qa.workplans.*')])
+            @include('partials.navigation.sidebar-logistics-links')
             @include('partials.navigation.department-budgeting-link', ['module' => 'qa'])
             @include('partials.navigation.department-technical-plan-link', ['module' => 'qa'])
             @include('partials.navigation.department-finance-policy-sign-link', ['module' => 'qa'])

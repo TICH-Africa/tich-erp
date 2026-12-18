@@ -12,17 +12,26 @@ import '../shell/tich_logout.dart';
 import '../procurement/procurement_web_handoff.dart';
 import '../settings/settings_hub_page.dart';
 import '../shell/portal_shell.dart';
+import '../shell/logistics_portal_shell.dart';
 import '../shell/procurement_portal_shell.dart';
 import '../shell/staff_portal_shell.dart';
 import 'tich_more_drawer.dart';
 import 'tich_theme_picker_sheet.dart';
 
-enum TichPortalMenuContext { employee, staff, student, procurement }
+enum TichPortalMenuContext {
+  employee,
+  staff,
+  student,
+  procurement,
+  logistics,
+}
 
 /// Choose portal when the user is not limited to the employee portal alone.
 bool tichShowChoosePortal(AuthUser? user) {
   if (user == null || user.isStudent) return false;
-  if (user.canAccessStaffPortal || user.canAccessProcurementPortal) {
+  if (user.canAccessStaffPortal ||
+      user.canAccessProcurementPortal ||
+      user.canAccessLogisticsPortal) {
     return true;
   }
   return user.hasMultiplePortals;
@@ -55,6 +64,12 @@ List<TichMoreItem> tichPortalSwitchFooterItems(
             icon: Icons.inventory_outlined,
             onTap: () => switchPortal(const ProcurementPortalShell()),
           ),
+        if (user?.canAccessLogisticsPortal == true)
+          TichMoreItem(
+            label: 'Switch to Logistics Portal',
+            icon: Icons.local_shipping_outlined,
+            onTap: () => switchPortal(const LogisticsPortalShell()),
+          ),
         if (user?.canAccessStaffPortal == true)
           TichMoreItem(
             label: 'Switch to Staff Portal',
@@ -69,6 +84,12 @@ List<TichMoreItem> tichPortalSwitchFooterItems(
             label: 'Switch to Procurement Portal',
             icon: Icons.inventory_outlined,
             onTap: () => switchPortal(const ProcurementPortalShell()),
+          ),
+        if (user?.canAccessLogisticsPortal == true)
+          TichMoreItem(
+            label: 'Switch to Logistics Portal',
+            icon: Icons.local_shipping_outlined,
+            onTap: () => switchPortal(const LogisticsPortalShell()),
           ),
         if (_canSwitchToEmployee(user))
           TichMoreItem(
@@ -89,6 +110,38 @@ List<TichMoreItem> tichPortalSwitchFooterItems(
             label: 'Switch to Employee Portal',
             icon: Icons.badge_outlined,
             onTap: () => switchPortal(const PortalShell()),
+          ),
+        if (user?.canAccessStaffPortal == true)
+          TichMoreItem(
+            label: 'Switch to Staff Portal',
+            icon: Icons.school_outlined,
+            onTap: () => switchPortal(const StaffPortalShell()),
+          ),
+        if (user?.canAccessLogisticsPortal == true)
+          TichMoreItem(
+            label: 'Switch to Logistics Portal',
+            icon: Icons.local_shipping_outlined,
+            onTap: () => switchPortal(const LogisticsPortalShell()),
+          ),
+      ];
+    case TichPortalMenuContext.logistics:
+      return [
+        TichMoreItem(
+          label: 'Logistics dashboard (web)',
+          icon: Icons.open_in_browser,
+          onTap: () => tichOpenWebHandoff(context, path: '/logistics'),
+        ),
+        if (user?.canAccessEmployeePortal == true)
+          TichMoreItem(
+            label: 'Switch to Employee Portal',
+            icon: Icons.badge_outlined,
+            onTap: () => switchPortal(const PortalShell()),
+          ),
+        if (user?.canAccessProcurementPortal == true)
+          TichMoreItem(
+            label: 'Switch to Procurement Portal',
+            icon: Icons.inventory_outlined,
+            onTap: () => switchPortal(const ProcurementPortalShell()),
           ),
         if (user?.canAccessStaffPortal == true)
           TichMoreItem(

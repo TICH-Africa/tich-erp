@@ -224,6 +224,7 @@
                     ])
 
                     @include('partials.navigation.sidebar-section', ['label' => 'Planning & budget'])
+                    @include('partials.navigation.sidebar-logistics-links')
                     @include('partials.navigation.department-budgeting-link', ['module' => 'academics'])
                     @include('partials.navigation.department-technical-plan-link', ['module' => 'academics'])
                     @include('partials.navigation.department-finance-policy-sign-link', ['module' => 'academics'])

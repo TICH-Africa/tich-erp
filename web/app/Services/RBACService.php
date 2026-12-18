@@ -56,6 +56,11 @@ class RBACService
             return $this->canAccessSiteSettings($user);
         }
 
+        if ($this->isAdministrationDepartmentLogisticsPermission($permission)
+            && $this->userBelongsToDepartmentsByCodes($user, ['ADM'])) {
+            return true;
+        }
+
         $slug = $this->resolvePermissionSlug($permission);
 
         if ($this->userHasPermissionSlug($user, $slug)) {
@@ -175,6 +180,15 @@ class RBACService
         $slug = $this->resolvePermissionSlug($permission);
 
         return str_starts_with($slug, 'site_settings_');
+    }
+
+    private function isAdministrationDepartmentLogisticsPermission(string $permission): bool
+    {
+        return in_array($permission, [
+            'logistics.read',
+            'logistics.manage',
+            'logistics.approve',
+        ], true);
     }
 
     /**
@@ -963,6 +977,7 @@ class RBACService
                 'qa' => 'qa',
                 'administration' => 'administration',
                 'procurement' => 'procurement',
+                'logistics' => 'logistics',
                 'research' => 'research',
                 'ict', 'marketing' => 'ict',
                 'monitoring_evaluation' => 'monitoring_evaluation',

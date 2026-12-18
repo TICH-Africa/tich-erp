@@ -3021,5 +3021,84 @@ CREATE TABLE IF NOT EXISTS `procurement_receipts` (
   CONSTRAINT `procurement_receipts_supplier_id_foreign` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- -----------------------------------------------------------------------------
+-- 57. Logistics module (fleet register + trip requests)
+--     (2026_12_18_090000_create_logistics_tables)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `logistics_vehicles` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `plate_number` varchar(32) NOT NULL,
+  `make` varchar(120) NOT NULL,
+  `model` varchar(120) NOT NULL,
+  `color` varchar(80) DEFAULT NULL,
+  `year_manufactured` smallint(5) unsigned DEFAULT NULL,
+  `status` varchar(32) NOT NULL DEFAULT 'available',
+  `assigned_driver_staff_id` bigint(20) unsigned DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `created_by_user_id` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `logistics_vehicles_plate_number_unique` (`plate_number`),
+  KEY `logistics_vehicles_assigned_driver_staff_id_foreign` (`assigned_driver_staff_id`),
+  KEY `logistics_vehicles_created_by_user_id_foreign` (`created_by_user_id`),
+  CONSTRAINT `logistics_vehicles_assigned_driver_staff_id_foreign` FOREIGN KEY (`assigned_driver_staff_id`) REFERENCES `staff` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `logistics_vehicles_created_by_user_id_foreign` FOREIGN KEY (`created_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `logistics_vehicle_attachments` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `vehicle_id` bigint(20) unsigned NOT NULL,
+  `attachment_type` varchar(32) NOT NULL,
+  `file_path` varchar(500) NOT NULL,
+  `label` varchar(200) DEFAULT NULL,
+  `display_order` int(10) unsigned NOT NULL DEFAULT 0,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `logistics_vehicle_attachments_vehicle_id_foreign` (`vehicle_id`),
+  CONSTRAINT `logistics_vehicle_attachments_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `logistics_vehicles` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `logistics_trip_requests` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `request_number` varchar(40) NOT NULL,
+  `requested_by_user_id` bigint(20) unsigned NOT NULL,
+  `requesting_department_id` bigint(20) unsigned DEFAULT NULL,
+  `vehicle_id` bigint(20) unsigned DEFAULT NULL,
+  `driver_staff_id` bigint(20) unsigned DEFAULT NULL,
+  `origin` varchar(500) NOT NULL,
+  `destination` varchar(500) NOT NULL,
+  `purpose` text NOT NULL,
+  `estimated_minutes` int(10) unsigned DEFAULT NULL,
+  `preferred_departure_at` datetime DEFAULT NULL,
+  `status` varchar(40) NOT NULL DEFAULT 'pending_admin',
+  `admin_reviewed_by_user_id` bigint(20) unsigned DEFAULT NULL,
+  `admin_reviewed_at` timestamp NULL DEFAULT NULL,
+  `admin_rejection_reason` text DEFAULT NULL,
+  `driver_reviewed_by_user_id` bigint(20) unsigned DEFAULT NULL,
+  `driver_reviewed_at` timestamp NULL DEFAULT NULL,
+  `driver_rejection_reason` text DEFAULT NULL,
+  `trip_started_at` timestamp NULL DEFAULT NULL,
+  `completed_at` timestamp NULL DEFAULT NULL,
+  `completion_notes` text DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `logistics_trip_requests_request_number_unique` (`request_number`),
+  KEY `logistics_trip_requests_requested_by_user_id_foreign` (`requested_by_user_id`),
+  KEY `logistics_trip_requests_requesting_department_id_foreign` (`requesting_department_id`),
+  KEY `logistics_trip_requests_vehicle_id_foreign` (`vehicle_id`),
+  KEY `logistics_trip_requests_driver_staff_id_foreign` (`driver_staff_id`),
+  KEY `logistics_trip_requests_admin_reviewed_by_user_id_foreign` (`admin_reviewed_by_user_id`),
+  KEY `logistics_trip_requests_driver_reviewed_by_user_id_foreign` (`driver_reviewed_by_user_id`),
+  CONSTRAINT `logistics_trip_requests_admin_reviewed_by_user_id_foreign` FOREIGN KEY (`admin_reviewed_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `logistics_trip_requests_driver_reviewed_by_user_id_foreign` FOREIGN KEY (`driver_reviewed_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `logistics_trip_requests_driver_staff_id_foreign` FOREIGN KEY (`driver_staff_id`) REFERENCES `staff` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `logistics_trip_requests_requested_by_user_id_foreign` FOREIGN KEY (`requested_by_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `logistics_trip_requests_requesting_department_id_foreign` FOREIGN KEY (`requesting_department_id`) REFERENCES `departments` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `logistics_trip_requests_vehicle_id_foreign` FOREIGN KEY (`vehicle_id`) REFERENCES `logistics_vehicles` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = @OLD_FOREIGN_KEY_CHECKS;
 SET time_zone = '+03:00';

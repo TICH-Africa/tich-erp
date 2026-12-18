@@ -31,6 +31,7 @@ import 'ui/auth/mobile_otp_page.dart';
 import 'ui/login_page.dart';
 import 'ui/portal/portal_chooser_page.dart';
 import 'ui/shell/portal_shell.dart';
+import 'ui/shell/logistics_portal_shell.dart';
 import 'ui/shell/procurement_portal_shell.dart';
 import 'ui/shell/staff_portal_shell.dart';
 import 'navigation/tich_root_nav.dart';
@@ -267,9 +268,16 @@ class _PortalForUser extends StatelessWidget {
     if (user.hasMultiplePortals) {
       return PortalChooserPage(user: user);
     }
+    if (user.canAccessLogisticsPortal &&
+        !user.canAccessEmployeePortal &&
+        !user.canAccessStaffPortal &&
+        !user.canAccessProcurementPortal) {
+      return const LogisticsPortalShell();
+    }
     if (user.canAccessProcurementPortal &&
         !user.canAccessEmployeePortal &&
-        !user.canAccessStaffPortal) {
+        !user.canAccessStaffPortal &&
+        !user.canAccessLogisticsPortal) {
       return const ProcurementPortalShell();
     }
     if (user.canAccessStaffPortal && !user.canAccessEmployeePortal) {

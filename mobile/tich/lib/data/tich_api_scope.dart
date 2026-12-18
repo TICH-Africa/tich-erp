@@ -7,6 +7,7 @@ import '../navigation/tich_root_nav.dart';
 import 'api_client.dart';
 import 'employee_api.dart';
 import 'employee_badge_service.dart';
+import 'logistics_api.dart';
 import 'procurement_api.dart';
 import 'staff_api.dart';
 import 'student_api.dart';
@@ -63,6 +64,10 @@ class TichApiScope extends StatelessWidget {
           RepositoryProvider<ProcurementApi>(
             create: (_) => ProcurementApi(client),
           ),
+        if (user.canAccessLogisticsPortal)
+          RepositoryProvider<LogisticsApi>(
+            create: (_) => LogisticsApi(client),
+          ),
       ],
       child: scoped,
     );
@@ -74,7 +79,8 @@ Key tichApiScopeKey(AuthUser user) => ValueKey(
       'api:${user.id}:${user.isStudent}:'
       '${user.canAccessEmployeePortal}:'
       '${user.canAccessStaffPortal}:'
-      '${user.canAccessProcurementPortal}',
+      '${user.canAccessProcurementPortal}:'
+      '${user.canAccessLogisticsPortal}',
     );
 
 /// Replaces the nav stack with [portal] and registers only APIs this user needs.

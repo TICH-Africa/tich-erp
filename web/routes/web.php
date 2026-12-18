@@ -844,6 +844,13 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
         Route::get('/procurement-pay', [\App\Http\Controllers\Administration\ProcurementLedgerController::class, 'procurementPay'])->name('administration.procurement-pay.index');
         Route::get('/ledger-sync', [\App\Http\Controllers\Administration\ProcurementLedgerController::class, 'ledgerSync'])->name('administration.ledger-sync.index');
         Route::post('/ledger-sync/run', [\App\Http\Controllers\Administration\ProcurementLedgerController::class, 'runSync'])->name('administration.ledger-sync.run');
+
+        Route::prefix('logistics/trip-requests')->name('administration.logistics.trip-requests.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Administration\LogisticsTripRequestController::class, 'index'])->name('index');
+            Route::get('/{tripRequest}', [\App\Http\Controllers\Administration\LogisticsTripRequestController::class, 'show'])->name('show');
+            Route::post('/{tripRequest}/approve', [\App\Http\Controllers\Administration\LogisticsTripRequestController::class, 'approve'])->name('approve');
+            Route::post('/{tripRequest}/reject', [\App\Http\Controllers\Administration\LogisticsTripRequestController::class, 'reject'])->name('reject');
+        });
     });
 
     Route::prefix('qa')->group(function () use ($registerModuleBudgeting, $registerModuleMeReports) {
@@ -1051,6 +1058,26 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
 
         $registerModuleBudgeting('procurement');
         $registerModuleMeReports('procurement');
+    });
+
+    Route::prefix('logistics')->middleware(['permission:logistics.read'])->group(function () {
+        Route::get('/', [\App\Http\Controllers\Logistics\DashboardController::class, '__invoke'])->name('logistics.dashboard');
+        Route::get('/sidebar-notifications', \App\Http\Controllers\Logistics\SidebarNotificationController::class)->name('logistics.sidebar-notifications');
+
+        Route::get('/vehicles', [\App\Http\Controllers\Logistics\VehicleController::class, 'index'])->name('logistics.vehicles.index');
+        Route::middleware(['permission:logistics.manage'])->group(function () {
+            Route::get('/vehicles/create', [\App\Http\Controllers\Logistics\VehicleController::class, 'create'])->name('logistics.vehicles.create');
+            Route::post('/vehicles', [\App\Http\Controllers\Logistics\VehicleController::class, 'store'])->name('logistics.vehicles.store');
+            Route::get('/vehicles/{vehicle}/edit', [\App\Http\Controllers\Logistics\VehicleController::class, 'edit'])->name('logistics.vehicles.edit');
+            Route::put('/vehicles/{vehicle}', [\App\Http\Controllers\Logistics\VehicleController::class, 'update'])->name('logistics.vehicles.update');
+        });
+        Route::get('/vehicles/{vehicle}', [\App\Http\Controllers\Logistics\VehicleController::class, 'show'])->name('logistics.vehicles.show');
+
+        Route::get('/trip-requests', [\App\Http\Controllers\Logistics\TripRequestController::class, 'index'])->name('logistics.trip-requests.index');
+        Route::get('/trip-requests/{tripRequest}', [\App\Http\Controllers\Logistics\TripRequestController::class, 'show'])->name('logistics.trip-requests.show');
+        Route::post('/trip-requests/{tripRequest}/driver-approve', [\App\Http\Controllers\Logistics\TripRequestController::class, 'driverApprove'])->name('logistics.trip-requests.driver-approve');
+        Route::post('/trip-requests/{tripRequest}/driver-reject', [\App\Http\Controllers\Logistics\TripRequestController::class, 'driverReject'])->name('logistics.trip-requests.driver-reject');
+        Route::post('/trip-requests/{tripRequest}/complete', [\App\Http\Controllers\Logistics\TripRequestController::class, 'complete'])->name('logistics.trip-requests.complete');
     });
 
     Route::prefix('research')->middleware(['permission:research.read'])->group(function () use ($registerModuleBudgeting, $registerModuleMeReports) {
@@ -1735,6 +1762,14 @@ Route::middleware(['auth', 'mfa.setup', 'mfa', 'employee.profile.complete', 'emp
         Route::get('/finances/payslips/{payrollItem}', [\App\Http\Controllers\Employee\EmployeePayslipController::class, 'show'])->name('employee.finances.payslips.show');
         Route::get('/finances/payslips/{payrollItem}/pdf', [\App\Http\Controllers\Employee\EmployeePayslipController::class, 'pdf'])->name('employee.finances.payslips.pdf');
         Route::get('/finances/payslips/{payrollItem}/pdf/view', [\App\Http\Controllers\Employee\EmployeePayslipController::class, 'pdfView'])->name('employee.finances.payslips.pdf.view');
+
+        Route::prefix('logistics/trip-requests')->name('employee.logistics.trip-requests.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Employee\EmployeeLogisticsTripRequestController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Employee\EmployeeLogisticsTripRequestController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Employee\EmployeeLogisticsTripRequestController::class, 'store'])->name('store');
+            Route::get('/{tripRequest}', [\App\Http\Controllers\Employee\EmployeeLogisticsTripRequestController::class, 'show'])->name('show');
+            Route::post('/{tripRequest}/cancel', [\App\Http\Controllers\Employee\EmployeeLogisticsTripRequestController::class, 'cancel'])->name('cancel');
+        });
 
         Route::get('/concerns', [\App\Http\Controllers\Employee\EmployeeConcernController::class, 'index'])->name('employee.concerns.index');
         Route::get('/concerns/create', [\App\Http\Controllers\Employee\EmployeeConcernController::class, 'create'])->name('employee.concerns.create');
